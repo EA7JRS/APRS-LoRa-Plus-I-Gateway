@@ -8,7 +8,11 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 
 > **English:** APRS LoRa+ iGate is the iGate and digipeater of the APRS LoRa+ ecosystem, for ESP32 boards with a LoRa radio. It is based on Ricardo Guzman's (CA2RXU) LoRa APRS iGate firmware (GPL-3.0) and adds full APRS iGate and digipeater rules, its own Web UI in Spanish and English and up-to-date dependencies. See [English summary](#english).
 
-> **Estado: en desarrollo.** El firmware compila para las placas probadas en compilación y el motor de reglas pasa sus pruebas en PC, pero **todavía no se ha probado en hardware ni contra un servidor APRS-IS real**. No hay release publicada.
+> **Versión preliminar 5.5.3.** El firmware compila para las 54 placas y el motor de reglas pasa sus pruebas en PC, pero **todavía no se ha probado en hardware ni contra un servidor APRS-IS real**.
+
+## Instalar
+
+**https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway** — instalador web del ecosistema (Chrome o Edge, placa por USB, dispositivo *Gateway*). Después: [guía rápida](docs/GUIA_RAPIDA.md) y [manual](docs/MANUAL_ES.md) · [quick guide](docs/QUICK_GUIDE_EN.md) and [manual](docs/MANUAL_EN.md).
 
 ## Qué hace
 
@@ -22,24 +26,24 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **Símbolo y SSID** | El símbolo sale del SSID y de las funciones activas según las tablas de APRS (`L&`, `R&`, `1#`, `L#`, `V#`, `I#`, `/_`…). |
 | **Emergencias** | Un Mic-E «Emergency» se destaca en el Panel, en la pantalla y por MQTT (`<tema>/emergency`). |
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
-| **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar y actualización del firmware desde un archivo `.bin`. |
+| **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva e instalación del firmware desde el navegador o desde un archivo `.bin`. |
 | **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
 | **Dependencias** | Plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 y el resto de librerías al nivel del tracker APRS LoRa+. |
 
 ## Pendiente
 
 - Modos de recepción del ecosistema: APRS FSK 9600 (G3RUH, FX.25, IL2P), AIS LoRa / MAPRS, SSDV y CW con locator, con modo fijo y escaneo opcional.
-- Aviso de versión nueva y actualización automática con franja horaria.
+- Actualización automática con franja horaria (el aviso de versión nueva y la instalación desde la WebUI ya están).
 - Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
 - Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
 - Identificador APRS propio (de momento usa `APLJRT`, el del tracker).
-- Manuales, guía rápida, instalador web y primera release.
+- Manuales en PDF.
 
 ## Placas
 
 Las 54 variantes ESP32 de la base (LilyGO T-Beam, T-Beam Supreme, LoRa32, T3S3, T-Deck; Heltec V2 / V3 / V4, Wireless Stick, Wireless Tracker, Wireless Paper; RAK3112 / RAK3312; QRP Labs LightGateway; XIAO ESP32-S3 + Wio SX1262; DIY con SX1278 o Ebyte E22 / E32 / E220…). Las variantes RP2350 y con módem 4G de la base no están incluidas.
 
-Compiladas hasta ahora: `heltec_wifi_lora_32_V3`, `ttgo-lora32-v21`, `ttgo-t-beam-v1_2`, `ttgo_t_beam_s3_SUPREME_v3` y `ESP32C3_DIY_1W_LoRa_E22_400M30S`.
+La CI compila las 54 en cada cambio.
 
 ## Compilar y probar
 
@@ -54,6 +58,9 @@ El motor de reglas (`lib/aprs_gate`) no depende de Arduino: digipeater, iGate, a
 
 ## Documentación
 
+- [Manual de usuario](docs/MANUAL_ES.md) · [User manual](docs/MANUAL_EN.md)
+- [Guía rápida](docs/GUIA_RAPIDA.md) · [Quick guide](docs/QUICK_GUIDE_EN.md)
+- [Notas de la versión 5.5.3 / Release notes](docs/releases/RELEASE_5.5.3.md)
 - [Servicios por mensaje APRS a través del iGate y órdenes de Winlink APRSLink](docs/SERVICIOS_APRS.md) · [English](docs/APRS_SERVICES_EN.md)
 
 ## Referencias
@@ -70,7 +77,7 @@ GNU GPL v3 (ver [`LICENSE`](LICENSE)). Cadena de autoría y componentes de terce
 <a name="english"></a>
 ## English
 
-**Status: under development.** The firmware builds for the boards listed above and the rules engine passes its PC tests, but it has **not been tested on hardware or against a real APRS-IS server yet**. There is no release.
+**Preliminary version 5.5.3.** The firmware builds for all 54 boards and the rules engine passes its PC tests, but it has **not been tested on hardware or against a real APRS-IS server yet**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
 
 What it adds to the base firmware:
 
@@ -84,4 +91,4 @@ What it adds to the base firmware:
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
 - **Up-to-date dependencies**: espressif32 8.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
 
-Still to do: the ecosystem receive modes (APRS FSK 9600, AIS LoRa / MAPRS, SSDV, CW), automatic updates, directed queries, manuals, web installer and the first release.
+Still to do: the ecosystem receive modes (APRS FSK 9600, AIS LoRa / MAPRS, SSDV, CW), automatic updates with a time window and directed queries.

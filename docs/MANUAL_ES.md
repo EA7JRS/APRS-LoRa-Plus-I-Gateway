@@ -1,0 +1,146 @@
+# APRS LoRa+ iGate · Manual de usuario
+
+Versión 5.5.3 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
+
+> **Versión preliminar.** El firmware compila para todas las placas y su motor de reglas pasa las pruebas en PC, pero todavía no se ha probado en hardware. Úsalo sabiendo que puede tener fallos y cuéntalos en el repositorio.
+
+## 1. Qué es
+
+Un iGate y digipeater APRS para placas ESP32 con radio LoRa. Hace tres cosas:
+
+- **Digipeater:** repite por radio los paquetes APRS que oye, con las reglas WIDEn-N.
+- **iGate de radio a Internet:** sube a la red APRS-IS lo que oye por radio.
+- **iGate de Internet a radio:** emite por radio los mensajes de Internet dirigidos a estaciones que ha oído hace poco.
+
+Se configura desde su página web (WebUI), en español o inglés.
+
+## 2. Instalar
+
+1. Abre **https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway** con Chrome o Edge en un ordenador.
+2. Conecta la placa por USB, elige **Gateway**, pulsa *Detectar placa* (o elige tu placa en la lista) e instala.
+3. La configuración que ya hubiera en la placa se conserva.
+
+Las placas son las 54 variantes ESP32 del proyecto (LilyGO T-Beam, T-Beam Supreme, LoRa32, T3S3 y T-Deck; Heltec V2, V3, V4, Wireless Stick, Wireless Tracker y Wireless Paper; RAK3112 y RAK3312; QRP Labs LightGateway; XIAO ESP32-S3 con Wio SX1262; montajes propios con SX1278 o Ebyte E22 / E32 / E220).
+
+## 3. Primera puesta en marcha
+
+1. Al arrancar sin WiFi configurada, la placa crea su propio punto de acceso: **`NOCALL-10-AP`**, clave **`1234567890`**.
+2. Conéctate a él con el móvil o el ordenador y abre **http://192.168.4.1**.
+3. En **Estación**, escribe tu indicativo con SSID (ver el apartado 5) y tu posición.
+4. En **Conectividad**, añade tu red WiFi.
+5. En **iGate (APRS-IS)**, escribe el passcode de tu indicativo.
+6. Pulsa **Guardar**. La placa se reinicia y se une a tu WiFi.
+7. Entra de nuevo por la IP que le haya dado tu red (sale en la pantalla de la placa) y **valida el indicativo** (apartado 4). Hasta entonces la placa solo recibe.
+
+## 4. Validación del indicativo (DMR ID / CCS7)
+
+En **Estación**, el botón *Validar en radioid.net* comprueba tu indicativo en la base de DMR ID / CCS7 y guarda su identificador.
+
+- **Sin validar, el equipo solo recibe:** no transmite por radio ni se conecta a APRS-IS.
+- La validación va con el indicativo, sin contar el SSID. Si cambias de indicativo hay que validar otra vez.
+- El navegador necesita Internet para consultar la base: hazlo con la placa ya en tu WiFi, no desde su punto de acceso.
+- Si tu indicativo no tiene DMR ID, se pide gratis en radioid.net.
+
+## 5. Estación: indicativo, SSID y símbolo
+
+El SSID dice qué tipo de estación es, según la recomendación de APRS:
+
+| SSID | Uso |
+|---|---|
+| -10 | iGates y estaciones de Internet |
+| -1 a -4, -15 | estación adicional: digipeater, meteo… |
+| -13 | estación meteorológica |
+| -0 | estación principal fija |
+
+El **símbolo** se elige solo a partir del SSID y de lo que tengas activado, y la WebUI muestra su icono:
+
+| Estación | Símbolo |
+|---|---|
+| -10, iGate con transmisión | `L&` iGate LoRa |
+| -10, iGate solo de recepción | `R&` |
+| -1 a -4, digipeater de relleno (WIDE1-1) | `1#` |
+| -1 a -4, digipeater WIDEn-N con corte de rutas | `L#` |
+| -1 a -4, digipeater viscoso | `V#` |
+| -1 a -4, digipeater con iGate | `I#` |
+| -13, estación meteorológica | `/_` |
+
+Puedes elegir a mano otro de los símbolos válidos para tu SSID. El **comentario** va con la posición; el **estado** es un paquete aparte. No pongas el mismo texto en los dos: se emitiría dos veces.
+
+## 6. Radio
+
+- **Frecuencia y perfil de recepción y de transmisión** (LoRa): 433,775 MHz, SF12, CR 4/5 y 125 kHz de serie.
+- Si la frecuencia de transmisión es distinta de la de recepción, el equipo trabaja como digipeater de frecuencia cruzada.
+- **CAD** (detección de actividad): escucha el canal antes de transmitir. Déjalo activado.
+- **Potencia:** la que admita tu placa (20–22 dBm sin amplificador).
+
+## 7. iGate (APRS-IS)
+
+**Servidor.** De serie, *Automático*: la dirección regional de la red APRS Tier 2 que corresponde a tu posición (en España, `euro.aprs2.net`). También puedes fijar una región, la mundial `rotate.aprs2.net` u otro servidor.
+
+**Radio → Internet.** Todo lo que se oye se sube tal cual, salvo los paquetes con `NOGATE`, `RFONLY` o `TCPIP` en la ruta y las consultas generales.
+
+**Internet → radio.**
+
+| Ajuste | Para qué |
+|---|---|
+| Mensajes a estaciones oídas | pasa a radio los mensajes para estaciones que has oído |
+| Objetos del filtro | pasa a radio los objetos y posiciones que deja entrar tu filtro |
+| Oída en los últimos (min) | cuánto tiempo «recuerda» a una estación (60 de serie) |
+| Saltos máximos de la estación | 0 = solo oída en directo; 2 de serie |
+| Paquetes IS→RF por minuto | límite de emisión (6 de serie) |
+| Posición del remitente tras su mensaje | pasa también la siguiente posición de quien escribió |
+
+Con *Mensajes a estaciones oídas* funcionan los servicios por mensaje (Winlink APRSLink, SMSGTE, WXBOT…): ver [SERVICIOS_APRS.md](SERVICIOS_APRS.md).
+
+**PSK Reporter.** Preparado para enviar las balizas CW recibidas; se activará cuando el firmware incluya el receptor CW.
+
+## 8. Digipeater
+
+| Modo | Qué repite |
+|---|---|
+| Apagado | nada |
+| Relleno | solo `WIDE1-1`, y de serie solo lo oído en directo |
+| Completo | `WIDEn-N` hasta el N máximo elegido (WIDE2 de serie) |
+| Solo con mi indicativo | solo los paquetes que lo nombran en la ruta |
+
+Protección del canal:
+
+- **Ventana de duplicados** (30 s): el mismo paquete no se repite dos veces.
+- **Retardo viscoso** (0 = apagado): espera unos segundos y solo repite si ningún otro digipeater lo ha hecho.
+- **Repeticiones por minuto** y **por estación**.
+- **Cortar rutas abusivas:** un `WIDE7-7` se repite una sola vez y su ruta queda gastada.
+- **Lista negra** de indicativos.
+
+El indicativo propio y los alias que pongas se repiten en cualquier modo.
+
+## 9. Emergencias
+
+Cuando llega un paquete Mic-E con el estado «Emergency», el equipo lo destaca en rojo en el Panel, lo muestra en su pantalla y, si tienes MQTT, lo publica en `<tema>/emergency`. El paquete sigue digipeteándose y subiéndose con normalidad.
+
+## 10. Conectividad
+
+- **WiFi:** varias redes; punto de acceso propio si no encuentra ninguna.
+- **Hora (NTP):** en España se recomienda `ntp.roa.es`.
+- **TNC KISS:** por TCP (puerto 8001) o por USB, para APRSDroid, Xastir, YAAC o aprx.
+- **MQTT** y **Syslog.**
+
+## 11. Comprobar
+
+La página **Comprobar** revisa la configuración antes de guardar: indicativo, SSID y símbolo, posición, passcode, frecuencias dentro de banda, rutas largas, digipeater sin transmisión, comentario y estado repetidos… Con errores no deja guardar; los avisos son solo recomendaciones.
+
+## 12. Actualizar
+
+- Al abrir la WebUI se consulta la versión publicada. Si hay una nueva, sale un aviso en el Panel y el botón *Instalar* en **Sistema**: el navegador baja el firmware de tu placa y se lo entrega al equipo.
+- También puedes instalar un archivo `.bin`.
+- El equipo solo acepta un firmware hecho para su misma placa.
+- Siempre queda el instalador web por USB.
+
+## 13. Qué falta todavía
+
+- Modos de recepción del ecosistema: APRS FSK 9600, AIS LoRa / MAPRS, SSDV y CW.
+- Actualización automática con franja horaria.
+- Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
+
+## 14. Créditos
+
+Basado en LoRa APRS iGate de Ricardo Guzmán (CA2RXU). Detalle en [CREDITS.md](../CREDITS.md).

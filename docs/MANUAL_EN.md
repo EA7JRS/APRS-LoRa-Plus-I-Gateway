@@ -1,0 +1,146 @@
+# APRS LoRa+ iGate · User manual
+
+Version 5.5.3 · © 2026 Manuel - EA7JRS · GPL-3.0 · *Español: [MANUAL_ES.md](MANUAL_ES.md)*
+
+> **Preliminary version.** The firmware builds for every board and its rules engine passes the PC tests, but it has not been tested on hardware yet. Use it knowing it may have bugs, and report them in the repository.
+
+## 1. What it is
+
+An APRS iGate and digipeater for ESP32 boards with a LoRa radio. It does three things:
+
+- **Digipeater:** repeats on RF the APRS packets it hears, following the WIDEn-N rules.
+- **iGate, RF to Internet:** gates what it hears on RF to the APRS-IS network.
+- **iGate, Internet to RF:** transmits Internet messages addressed to stations it heard recently.
+
+It is configured from its own web page (Web UI), in Spanish or English.
+
+## 2. Installing
+
+1. Open **https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway** with Chrome or Edge on a computer.
+2. Connect the board over USB, choose **Gateway**, press *Detect board* (or pick your board from the list) and install.
+3. Any configuration already stored in the board is kept.
+
+The boards are the project's 54 ESP32 variants (LilyGO T-Beam, T-Beam Supreme, LoRa32, T3S3 and T-Deck; Heltec V2, V3, V4, Wireless Stick, Wireless Tracker and Wireless Paper; RAK3112 and RAK3312; QRP Labs LightGateway; XIAO ESP32-S3 with Wio SX1262; home-built boards with SX1278 or Ebyte E22 / E32 / E220).
+
+## 3. First start
+
+1. When it boots with no WiFi configured, the board creates its own access point: **`NOCALL-10-AP`**, password **`1234567890`**.
+2. Join it with a phone or computer and open **http://192.168.4.1**.
+3. In **Station**, enter your callsign with SSID (see section 5) and your position.
+4. In **Connectivity**, add your WiFi network.
+5. In **iGate (APRS-IS)**, enter the passcode of your callsign.
+6. Press **Save**. The board reboots and joins your WiFi.
+7. Open it again at the IP your network gave it (shown on the board's display) and **validate the callsign** (section 4). Until then the board only receives.
+
+## 4. Callsign validation (DMR ID / CCS7)
+
+In **Station**, the *Validate at radioid.net* button looks your callsign up in the DMR ID / CCS7 database and stores its ID.
+
+- **Until validated, the device only receives:** no RF transmission and no APRS-IS connection.
+- Validation goes with the callsign, ignoring the SSID. Changing the callsign requires validating again.
+- The browser needs Internet access for the lookup: do it with the board on your WiFi, not from its access point.
+- If your callsign has no DMR ID, you can request one for free at radioid.net.
+
+## 5. Station: callsign, SSID and symbol
+
+The SSID tells what kind of station it is, per the APRS recommendation:
+
+| SSID | Use |
+|---|---|
+| -10 | iGates and Internet stations |
+| -1 to -4, -15 | additional station: digipeater, weather… |
+| -13 | weather station |
+| -0 | primary fixed station |
+
+The **symbol** is chosen automatically from the SSID and the enabled functions, and the Web UI shows its icon:
+
+| Station | Symbol |
+|---|---|
+| -10, iGate with transmit | `L&` LoRa iGate |
+| -10, receive-only iGate | `R&` |
+| -1 to -4, fill-in digipeater (WIDE1-1) | `1#` |
+| -1 to -4, WIDEn-N digipeater with path trapping | `L#` |
+| -1 to -4, viscous digipeater | `V#` |
+| -1 to -4, digipeater with iGate | `I#` |
+| -13, weather station | `/_` |
+
+You can pick another of the symbols valid for your SSID by hand. The **comment** travels with the position; the **status** is a separate packet. Do not put the same text in both: it would be sent twice.
+
+## 6. Radio
+
+- **Receive and transmit frequency and profile** (LoRa): 433.775 MHz, SF12, CR 4/5 and 125 kHz by default.
+- When the transmit frequency differs from the receive one, the device works as a cross-frequency digipeater.
+- **CAD** (channel activity detection): listens before transmitting. Leave it on.
+- **Power:** whatever your board supports (20–22 dBm without an amplifier).
+
+## 7. iGate (APRS-IS)
+
+**Server.** *Automatic* by default: the regional address of the APRS Tier 2 network for your position (in Spain, `euro.aprs2.net`). You can also set a region, the worldwide `rotate.aprs2.net` or another server.
+
+**RF → Internet.** Everything heard is gated as is, except packets with `NOGATE`, `RFONLY` or `TCPIP` in the path and general queries.
+
+**Internet → RF.**
+
+| Setting | Purpose |
+|---|---|
+| Messages to heard stations | gates to RF the messages for stations you have heard |
+| Objects from the filter | gates to RF the objects and positions your filter lets in |
+| Heard within (min) | how long a station is "remembered" (60 by default) |
+| Max hops of the station | 0 = heard direct only; 2 by default |
+| IS→RF packets per minute | transmit limit (6 by default) |
+| Sender position after its message | also gates the next position of whoever wrote |
+
+*Messages to heard stations* is what message services (Winlink APRSLink, SMSGTE, WXBOT…) need: see [APRS_SERVICES_EN.md](APRS_SERVICES_EN.md).
+
+**PSK Reporter.** Ready to send received CW beacons; it will become active when the firmware includes the CW receiver.
+
+## 8. Digipeater
+
+| Mode | What it repeats |
+|---|---|
+| Off | nothing |
+| Fill-in | `WIDE1-1` only and, by default, only stations heard direct |
+| Full | `WIDEn-N` up to the chosen largest N (WIDE2 by default) |
+| Only with my callsign | only packets naming it in the path |
+
+Channel protection:
+
+- **Duplicate window** (30 s): the same packet is not repeated twice.
+- **Viscous delay** (0 = off): waits a few seconds and repeats only if no other digipeater did.
+- **Repeats per minute** and **per station**.
+- **Trap abusive paths:** a `WIDE7-7` is repeated once and its path is used up.
+- **Blacklist** of callsigns.
+
+Your own callsign and the aliases you set are repeated in every mode.
+
+## 9. Emergencies
+
+When a Mic-E packet with the "Emergency" status arrives, the device highlights it in red on the Dashboard, shows it on its display and, if you use MQTT, publishes it to `<topic>/emergency`. The packet is still digipeated and gated as usual.
+
+## 10. Connectivity
+
+- **WiFi:** several networks; own access point when none is found.
+- **Time (NTP).**
+- **KISS TNC:** over TCP (port 8001) or USB, for APRSDroid, Xastir, YAAC or aprx.
+- **MQTT** and **Syslog.**
+
+## 11. Config check
+
+The **Config check** page reviews the configuration before saving: callsign, SSID and symbol, position, passcode, in-band frequencies, long paths, digipeater without transmit, repeated comment and status… Errors block saving; warnings are only recommendations.
+
+## 12. Updating
+
+- Opening the Web UI checks the published version. When there is a new one, a notice appears on the Dashboard and an *Install* button in **System**: the browser downloads the firmware for your board and hands it to the device.
+- You can also install a `.bin` file.
+- The device only accepts firmware built for its own board.
+- The USB web installer is always available.
+
+## 13. Still to come
+
+- The ecosystem receive modes: APRS FSK 9600, AIS LoRa / MAPRS, SSDV and CW.
+- Automatic update with a time window.
+- Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
+
+## 14. Credits
+
+Based on LoRa APRS iGate by Ricardo Guzman (CA2RXU). Details in [CREDITS.md](../CREDITS.md).

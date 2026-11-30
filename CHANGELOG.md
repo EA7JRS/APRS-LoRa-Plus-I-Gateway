@@ -1,8 +1,8 @@
 # Changelog
 
-## 5.5.3 — en desarrollo (sin publicar)
+## 5.5.3 — 2026-11-30 (versión preliminar)
 
-Primera versión del repositorio, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). Compila; sin probar en hardware.
+Primera versión publicada, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). Compila para las 54 placas; sin probar en hardware.
 
 - **Dependencias al día**: plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 (frecuencia y ancho de banda en Hz, TCXO antes de `begin()`), AsyncTCP 3.6.1, XPowersLib 0.3.3 y Adafruit GFX 1.13.0. Las T-Deck siguen en la plataforma 6.3.1, como en el tracker.
 - **Solo placas ESP32**: fuera las variantes RP2350 y con módem A7670.
@@ -15,4 +15,5 @@ Primera versión del repositorio, a partir de LoRa APRS iGate de CA2RXU (2026-11
 - **Respuesta a `?IGATE?`** con las capacidades del iGate.
 - **Actualización propia** desde un `.bin` (sustituye a ElegantOTA), con comprobación de la placa.
 - **WebUI propia** en español e inglés; se retiran Bootstrap y Leaflet.
+- **Instalador web**: respuesta a `APRS-INFO?` por USB (`device=gateway`), `web-site-gateway.zip` en la release y aviso de versión nueva en la WebUI, con instalación desde el navegador.
 - **Identificador APRS** provisional `APLJRT`.
