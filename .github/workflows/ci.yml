@@ -18,6 +18,7 @@ jobs:
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
+                  node tools/tests/test_webui_geo.js
 
     boards:
         runs-on: ubuntu-latest

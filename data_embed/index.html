@@ -344,13 +344,19 @@ function autoSym(){
 }
 // Dibujo del simbolo con las hojas oficiales de 24 px (16 x 6): 0 = tabla primaria "/", 1 = alternativa "\\", 2 = letra superpuesta
 // Distance (km) and bearing from the station of this iGate to a heard one; the record counts direct reception only
+// ---- GEO BEGIN ---- (the same great circle as geo.cpp of lib/aprs_formulas: haversine, IUGG mean radius; tools/tests/test_webui_geo.js)
+var EARTH_KM=6371.0088;
+function gcKm(la1,lo1,la2,lo2){ var r=Math.PI/180, p1=la1*r, p2=la2*r, dp=p2-p1, dl=(lo2-lo1)*r;
+  var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+  return EARTH_KM*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)); }
+function gcBearing(la1,lo1,la2,lo2){ var r=Math.PI/180, p1=la1*r, p2=la2*r, dl=(lo2-lo1)*r;
+  var d=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r;
+  return ((d%360)+360)%360; }
+// ---- GEO END ----
 function dxOf(call){ var st=null; STATIONS.forEach(function(x){ if(x.call===call) st=x; });
   var la=+CFG.beacon.latitude, lo=+CFG.beacon.longitude;
   if(!st||isNaN(st.lat)||isNaN(st.lon)||(st.lat===0&&st.lon===0)||isNaN(la)||isNaN(lo)||(la===0&&lo===0)) return null;
-  var r=Math.PI/180, p1=la*r, p2=st.lat*r, dl=(st.lon-lo)*r;
-  var a=Math.pow(Math.sin((p2-p1)/2),2)+Math.cos(p1)*Math.cos(p2)*Math.pow(Math.sin(dl/2),2);
-  var b=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r;
-  return {km:6371.0088*2*Math.asin(Math.min(1,Math.sqrt(a))),brg:(Math.round(b)+360)%360}; }
+  return {km:gcKm(la,lo,st.lat,st.lon),brg:Math.round(gcBearing(la,lo,st.lat,st.lon))%360}; }
 function direct(p){ var hdr=String(p.raw).split(":")[0]; return p.f!=="is"&&hdr.indexOf("*")<0&&String(p.raw).charAt(0)!=="}"; }
 function compass(d){ return ["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8]; }
 function kmText(k){ return (k<100?k.toFixed(1):Math.round(k))+" km"; }
