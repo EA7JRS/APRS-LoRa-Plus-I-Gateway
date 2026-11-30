@@ -31,6 +31,7 @@
 #endif
 #include "configuration.h"
 #include "lora_utils.h"
+#include "iaru_plan.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -197,7 +198,24 @@ namespace LoRa_Utils {
             Utils::println("LoRa frequency correction: " + String(Config.loramodule.freqCorrPpm, 3) + " ppm");
         }
 
+        if (Config.loramodule.txActive) {               // aviso del plan de banda (no bloquea: las normas de cada pais mandan)
+            const int region = iaruRegion();
+            const int warn   = IARU_Plan::txWarning(region, Config.loramodule.txFreq);
+            if (warn != IARU_Plan::WARN_OK) {
+                Utils::println("IARU Region " + String(region) + ": TX frequency " + String(Config.loramodule.txFreq) + " Hz " +
+                               (warn == IARU_Plan::WARN_OUTSIDE ? "is outside the amateur band" : (warn == IARU_Plan::WARN_BEACON ? "is in a beacon segment" : "is in the satellite segment")));
+            }
+        }
+
         Utils::println("init : LoRa Module    ...     done!");
+    }
+
+    // Las placas se instalan en cualquier parte del mundo: el plan de banda es el de la region IARU de la estacion
+    int iaruRegion() {
+        if (Config.loramodule.iaruRegion >= 1 && Config.loramodule.iaruRegion <= 3) return Config.loramodule.iaruRegion;
+        const double la = Config.beacon.latitude, lo = Config.beacon.longitude;
+        if ((la > -0.001 && la < 0.001 && lo > -0.001 && lo < 0.001) || la < -90 || la > 90) return 1;      // sin posicion
+        return IARU_Plan::regionAt((float)la, (float)lo);
     }
 
     // Correccion global del oscilador (ppm), igual en RX y TX: con ppm > 0 la frecuencia programada sube

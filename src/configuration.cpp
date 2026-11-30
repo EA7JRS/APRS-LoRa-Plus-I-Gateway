@@ -437,7 +437,7 @@ bool Configuration::readFile() {
         loramodule.power                = data["lora"]["power"] | 20;
         loramodule.cadActive            = data["lora"]["cadActive"] | true;
         loramodule.freqCorrPpm          = constrain((double)(data["lora"]["freqCorrPpm"] | 0.0), -50.0, 50.0);
-        loramodule.iaruRegion           = constrain((int)(data["lora"]["iaruRegion"] | 1), 1, 3);
+        loramodule.iaruRegion           = constrain((int)(data["lora"]["iaruRegion"] | 0), 0, 3);
 
         if (data["display"]["alwaysOn"].isNull() ||
             data["display"]["timeout"].isNull() ||
@@ -693,7 +693,7 @@ void Configuration::setDefaultValues() {
     loramodule.power                = 20;
     loramodule.cadActive            = true;
     loramodule.freqCorrPpm          = 0.0;
-    loramodule.iaruRegion           = 1;
+    loramodule.iaruRegion           = 0;
 
     display.alwaysOn                = true;
     display.timeout                 = 4;

@@ -85,6 +85,7 @@ namespace WEB_Utils {
         doc["board"]        = FW_Update::boardId();
         doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
+        doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
             doc["gnss"]["module"]   = GNSS_Config::module();
             doc["gnss"]["antenna"]  = GNSS_Config::antenna();
@@ -356,7 +357,7 @@ namespace WEB_Utils {
         if (Config.loramodule.txActive)
             Config.loramodule.cadActive     = request->hasParam("lora.cadActive", true);
         Config.loramodule.freqCorrPpm       = constrain(getParamDoubleSafe("lora.freqCorrPpm", Config.loramodule.freqCorrPpm), -50.0, 50.0);
-        Config.loramodule.iaruRegion        = constrain(getParamIntSafe("lora.iaruRegion", Config.loramodule.iaruRegion), 1, 3);
+        Config.loramodule.iaruRegion        = constrain(getParamIntSafe("lora.iaruRegion", Config.loramodule.iaruRegion), 0, 3);
 
         Config.display.alwaysOn             = request->hasParam("display.alwaysOn", true);
         if (!Config.display.alwaysOn) {

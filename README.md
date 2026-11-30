@@ -26,9 +26,9 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **Símbolo y SSID** | El símbolo sale del SSID y de las funciones activas según las tablas de APRS (`L&`, `R&`, `1#`, `L#`, `V#`, `I#`, `/_`…). |
 | **Emergencias** | Un Mic-E «Emergency» se destaca en el Panel, en la pantalla y por MQTT (`<tema>/emergency`). |
 | **Señal y distancia** | En los últimos paquetes: S-meter como en los trackers (S9 = −93 dBm, 6 dB por punto), distancia y rumbo de cada estación, y tarjeta con el récord de distancia por modo (solo recepción directa). |
-| **Frecuencia** | Canales del plan de banda según la región IARU, avisos de emisión fuera de banda o en segmentos de satélites y balizas, y calibración del oscilador en ppm con portadora de prueba. |
-| **Receptor GNSS** | En la T-Beam S3 Supreme (u-blox M10 o Quectel L76K), los mismos ajustes que en los trackers: constelaciones, SBAS, modelo dinámico, cadencia, PPS… |
-| **Baliza horaria** | Opcional: la baliza lleva la hora UTC del GPS de la placa o de NTP, y puede salir además a una hora fija (cada hora o cada día, en el segundo 0). |
+| **Frecuencia** | Canales del plan de banda según la región IARU, avisos de emisión fuera de banda o en segmentos de satélites y balizas, y calibración del oscilador en ppm con portadora de prueba. *(en `main`, tras la 5.5.3)* |
+| **Receptor GNSS** | En la T-Beam S3 Supreme (u-blox M10 o Quectel L76K), los mismos ajustes que en los trackers: constelaciones, SBAS, modelo dinámico, cadencia, PPS… *(en `main`, tras la 5.5.3)* |
+| **Baliza horaria** | Opcional: la baliza lleva la hora UTC del GPS de la placa o de NTP, y puede salir además a una hora fija (cada hora o cada día, en el segundo 0). *(en `main`, tras la 5.5.3)* |
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
 | **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva e instalación del firmware desde el navegador o desde un archivo `.bin`. |
 | **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
@@ -92,9 +92,9 @@ What it adds to the base firmware:
 - **Callsign validation** against the DMR ID / CCS7 database (radioid.net) from the Web UI. Until validated the device only receives: no RF transmission and no APRS-IS connection.
 - **Symbol from SSID** and enabled functions, per the APRS tables.
 - **Mic-E emergency** alerts on the dashboard, the display and MQTT.
-- **Frequency**: band-plan channels by IARU region, warnings for out-of-band, satellite-segment or beacon-segment transmission, and oscillator calibration in ppm with a test carrier.
-- **GNSS receiver settings** on the T-Beam S3 Supreme (u-blox M10 or Quectel L76K), the same as on the trackers: constellations, SBAS, dynamic model, rate, PPS…
-- **Time beacon** (optional): the beacon carries the UTC time from the board GPS or NTP, and can also go out at a set time (every hour or every day, at second 0).
+- **Frequency**: band-plan channels by IARU region, warnings for out-of-band, satellite-segment or beacon-segment transmission, and oscillator calibration in ppm with a test carrier. *(on `main`, after 5.5.3)*
+- **GNSS receiver settings** on the T-Beam S3 Supreme (u-blox M10 or Quectel L76K), the same as on the trackers: constellations, SBAS, dynamic model, rate, PPS… *(on `main`, after 5.5.3)*
+- **Time beacon** (optional): the beacon carries the UTC time from the board GPS or NTP, and can also go out at a set time (every hour or every day, at second 0). *(on `main`, after 5.5.3)*
 - **Signal and distance** in the last packets: S-meter as on the trackers (S9 = −93 dBm, 6 dB per S unit), distance and bearing of each station, and a card with the distance record per mode (direct reception only).
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
 - **Up-to-date dependencies**: espressif32 8.0.0 (Arduino core 3.x) and RadioLib 8.0.0.

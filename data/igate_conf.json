@@ -67,7 +67,7 @@
         "power": 20,
         "cadActive": true,
         "freqCorrPpm": 0,
-        "iaruRegion": 1
+        "iaruRegion": 0
     },
     "display": {
         "alwaysOn": true,

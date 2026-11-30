@@ -151,7 +151,7 @@ var CFG = {
   pskReporter:{active:false,antenna:""},
   gps:{useGps:true,useGalileo:true,useBeidou:false,useGlonass:false,useQzss:false,useSbas:true,assistNow:true,sbasDiffCorr:true,sbasRanging:true,sbasIntegrity:false,ppsEnabled:true,ppsRising:true,nmeaLean:true,dynModel:0,rateMs:1000,minElev:5,staticHoldCms:0,staticHoldDistM:0,ppsFreqHz:1,ppsLenMs:100,ppsCableDelayNs:50,ppsUserDelayNs:0},
   validation:{callsign:"",dmrId:0},
-  lora:{iaruRegion:1,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
+  lora:{iaruRegion:0,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:15600,fx25:true,il2p:false},
   scan:{returnMain:true,p:[
     {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"ssdv",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
@@ -194,7 +194,19 @@ var IARU_CHANNELS={
      [438.025,"D"],[438.05,"D"],[438.075,"D"],[438.1,"D"],[438.125,"D"],[438.15,"D"],[438.175,"D"],[439.9125,"LoRa APRS UK"]],
   2:[[433.775,"LoRa APRS (plan local / check local plan)"],[915,"33 cm (plan local / check local plan)"]],
   3:[[433.775,"LoRa APRS (plan local / check local plan)"],[439.1,"APRS (Australia)"],[439.125,"Pasarelas / gateways (Australia)"],[439.15,"Pasarelas / gateways (Australia)"]]};
-function iaruRegion(){ var r=+((CFG.lora||{}).iaruRegion); return r>=1&&r<=3?r:1; }
+// Limites de las regiones (UIT RR art. 5.2): los mismos poligonos {lon, lat} que src/iaru_region_data.inc (tools/gen_iaru_region.py del tracker)
+var IARU_R2=[[-10,90],[-10,72],[-14.85,70.77],[-19.12,69.43],[-22.87,67.99],[-26.17,66.48],[-29.09,64.91],[-31.68,63.29],[-33.99,61.63],[-36.06,59.93],[-37.93,58.2],[-39.62,56.45],[-41.17,54.67],[-42.58,52.88],[-43.88,51.07],[-45.08,49.25],[-46.2,47.42],[-47.24,45.58],[-48.22,43.73],[-49.14,41.87],[-50,40],[-48.53,38.39],[-47.12,36.77],[-45.77,35.12],[-44.47,33.47],[-43.22,31.8],[-42.02,30.12],[-40.85,28.43],[-39.73,26.73],[-38.63,25.02],[-37.57,23.3],[-36.53,21.58],[-35.52,19.85],[-34.53,18.11],[-33.56,16.37],[-32.61,14.62],[-31.67,12.87],[-30.74,11.12],[-29.83,9.37],[-28.93,7.61],[-28.03,5.85],[-27.14,4.09],[-26.25,2.33],[-25.36,0.56],[-24.48,-1.2],[-23.59,-2.96],[-22.7,-4.72],[-21.81,-6.48],[-20.91,-8.24],[-20,-10],[-20,-90],[-120,-90],[-120,10],[-170,10],[-170,10],[-170.92,11.82],[-171.85,13.64],[-172.79,15.45],[-173.75,17.26],[-174.73,19.07],[-175.73,20.87],[-176.75,22.66],[-177.8,24.45],[-178.88,26.23],[-180,28],[-180.95,29.89],[-181.93,31.78],[-182.95,33.66],[-184.02,35.53],[-185.14,37.39],[-186.31,39.23],[-187.55,41.07],[-188.86,42.89],[-190.25,44.7],[-191.73,46.49],[-193.31,48.26],[-195,50],[-193.28,51.74],[-191.43,53.45],[-189.42,55.14],[-187.23,56.78],[-184.85,58.39],[-182.25,59.94],[-179.39,61.44],[-176.25,62.88],[-172.8,64.23],[-169,65.5],[-169,90]];
+var IARU_R1=[[-10,90],[-10,72],[-14.85,70.77],[-19.12,69.43],[-22.87,67.99],[-26.17,66.48],[-29.09,64.91],[-31.68,63.29],[-33.99,61.63],[-36.06,59.93],[-37.93,58.2],[-39.62,56.45],[-41.17,54.67],[-42.58,52.88],[-43.88,51.07],[-45.08,49.25],[-46.2,47.42],[-47.24,45.58],[-48.22,43.73],[-49.14,41.87],[-50,40],[-48.53,38.39],[-47.12,36.77],[-45.77,35.12],[-44.47,33.47],[-43.22,31.8],[-42.02,30.12],[-40.85,28.43],[-39.73,26.73],[-38.63,25.02],[-37.57,23.3],[-36.53,21.58],[-35.52,19.85],[-34.53,18.11],[-33.56,16.37],[-32.61,14.62],[-31.67,12.87],[-30.74,11.12],[-29.83,9.37],[-28.93,7.61],[-28.03,5.85],[-27.14,4.09],[-26.25,2.33],[-25.36,0.56],[-24.48,-1.2],[-23.59,-2.96],[-22.7,-4.72],[-21.81,-6.48],[-20.91,-8.24],[-20,-10],[-20,-90],[60,-90],[60,24],[57.6,25.8],[56.4,26.85],[54.5,26.6],[52.5,27.2],[50.5,28.3],[48.5,29.9],[48.05,30.45],[47.7,31],[46.2,32.9],[45.6,34.4],[45.2,35.6],[44.9,36.6],[44.4,37.2],[44.3,38.4],[44.6,39.6],[45.4,39.1],[46.5,38.85],[48,38.9],[48.9,38.4],[51.5,38],[53.9,37.35],[55.5,38],[57.4,37.65],[59.2,37.5],[60,36.65],[61.25,35.62],[61.3,36.5],[62.5,37.4],[64.5,37.1],[67,37.35],[68.5,37.2],[70,37.5],[71.5,37.9],[72.5,37.3],[74,37.2],[74.9,37.2],[75,38.4],[74,39.5],[75.5,40.5],[78,41],[80.2,42.2],[80.4,44.8],[82.5,45.2],[83,47.2],[85.5,47],[87.3,49.1],[88.7,48.2],[90.5,47.7],[91,46],[90.7,45.5],[93,44.9],[95.5,44.2],[96.8,42.8],[100.5,42.6],[105,41.6],[107.5,42.4],[110.2,43],[111.9,43.7],[113.6,44.7],[116,45.7],[117.4,46.6],[119.9,46.7],[119.6,47.6],[118.5,48],[117,49.5],[117.8,49.5],[119.5,50.3],[120.3,52],[122,53.4],[124,53.3],[126,52.8],[127.5,50.3],[130,48.9],[132.5,47.7],[134.7,48.3],[134.2,47.5],[133.8,46.2],[133.1,45.2],[131.9,43.5],[131.2,42.9],[130.7,42.3],[139,45.3],[142,45.7],[145.4,43.7],[150,43],[165,50],[165,50],[166.72,51.74],[168.57,53.45],[170.58,55.14],[172.77,56.78],[175.15,58.39],[177.75,59.94],[180.61,61.44],[183.75,62.88],[187.2,64.23],[191,65.5],[191,90]];
+function iaruInside(poly,x,y){ var c=false; for(var i=0,j=poly.length-1;i<poly.length;j=i++){ var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+// Region IARU (1, 2 o 3) de una posicion en grados decimales: igual que IARU_Plan::regionAt del firmware
+function iaruRegionAt(lat,lon){ while(lon>180) lon-=360; while(lon<-180) lon+=360;
+  if(iaruInside(IARU_R2,lon>165?lon-360:lon,lat)) return 2;
+  return iaruInside(IARU_R1,(lon<-168.9&&lat>=65)?lon+360:lon,lat)?1:3; }
+function iaruHasPosition(){ var b=CFG.beacon||{}, la=+b.latitude, lo=+b.longitude; return isFinite(la)&&isFinite(lo)&&!(Math.abs(la)<0.001&&Math.abs(lo)<0.001); }
+function iaruDetected(){ return iaruHasPosition()?iaruRegionAt(+CFG.beacon.latitude,+CFG.beacon.longitude):0; }
+// Region en uso: la elegida o, en automatico (0), la de la posicion de la estacion (sin posicion, la 1)
+function iaruRegion(){ var r=+((CFG.lora||{}).iaruRegion); if(r>=1&&r<=3) return r; return iaruDetected()||1; }
 function iaruInBand(region,hz){ var m=hz/1e6; return (IARU_REGIONS[region]||IARU_REGIONS[1]).bands.some(function(b){ return m>=b[0]&&m<=b[1]; }); }
 // Aviso de plan de banda para una frecuencia de emision (igual que IARU_Plan::txWarning del tracker): [es, en] o null
 function iaruTxWarning(region,hz){
@@ -208,7 +220,8 @@ function iaruIsChannel(region,hz){ return IARU_CHANNELS[region].some(function(c)
 function iaruFreqOptions(v){ var reg=iaruRegion(), o=IARU_CHANNELS[reg].map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):c[1])]; });
   if(v&&!iaruIsChannel(reg,v)) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]);
   return o; }
-function iaruRegionOptions(){ return [1,2,3].map(function(r){ return [r,IARU_REGIONS[r].name]; }); }
+function iaruRegionOptions(){ var d=iaruDetected();
+  return [[0,d?[ "Automática, según la posición: Región "+d, "Automatic, from the position: Region "+d ]:["Automática (sin posición todavía: Región 1)","Automatic (no position yet: Region 1)"]]].concat([1,2,3].map(function(r){ return [r,IARU_REGIONS[r].name]; })); }
 var SFS=[7,8,9,10,11,12].map(function(n){return [n,"SF"+n];});
 var CRS=[5,6,7,8].map(function(n){return [n,"4/"+n];});
 var BWS=[[62500,"62.5 kHz"],[125000,"125 kHz"],[250000,"250 kHz"],[500000,"500 kHz"]];
@@ -228,7 +241,7 @@ var SECTIONS = [
      ["beacon.comment","t",["Comentario","Comment"],null,null,1],
      ["personalNote","t",["Nota personal (no se emite)","Personal note (not transmitted)"],null,null,1]]},
    {h:["Posición","Position"],f:[
-     ["beacon.latitude","n",["Latitud","Latitude"],["Grados decimales, hasta 8 decimales; sur negativo","Decimal degrees, up to 8 decimals; south negative"]],["beacon.longitude","n",["Longitud","Longitude"],["Grados decimales, hasta 8 decimales; oeste negativo","Decimal degrees, up to 8 decimals; west negative"]],
+     ["beacon.latitude","nr",["Latitud","Latitude"],["Grados decimales, hasta 8 decimales; sur negativo","Decimal degrees, up to 8 decimals; south negative"]],["beacon.longitude","nr",["Longitud","Longitude"],["Grados decimales, hasta 8 decimales; oeste negativo","Decimal degrees, up to 8 decimals; west negative"]],
      ["beacon.gpsActive","b",["Usar el GPS de la placa","Use the board GPS"]],
      ["beacon.ambiguityLevel","s",["Ambigüedad","Ambiguity"],null,[[0,["Ninguna","None"]],[1,"~200 m"],[2,"~2 km"],[3,"~20 km"]]]]},
    {h:["Receptor GNSS de la placa","Board GNSS receiver"],cap:"gnss",custom:"gnss",p:["u-blox M10 o Quectel L76K: los mismos ajustes que en los trackers APRS LoRa+. Se envían al receptor al arrancar, con «Usar el GPS de la placa» activado.","u-blox M10 or Quectel L76K: the same settings as on the APRS LoRa+ trackers. They are sent to the receiver at start-up, with \"Use the board GPS\" on."],f:[
@@ -613,7 +626,9 @@ function checks(){
   if(/WIDE[3-7]-|WIDE2-2/.test(String(c.beacon.path).toUpperCase())) add("w","Ruta de baliza larga para una estación fija: usa WIDE2-1 o déjala vacía.","Long beacon path for a fixed station: use WIDE2-1 or leave it empty.");
   if((c.beacon.timestamp||+c.beacon.timeBeaconMode>0)&&!DEMO&&STATUS&&STATUS.timeSrc===0) add("w","Baliza horaria activada, pero el equipo no tiene hora fiable todavía (ni GPS ni NTP): saldrá sin hora.","Time beacon enabled, but the device has no reliable time yet (no GPS, no NTP): it will go out without it.");
   if(+c.beacon.timeBeaconMode>0&&!c.beacon.sendViaRF&&!c.beacon.sendViaAPRSIS) add("w","Baliza a una hora fija activada, pero la baliza no se envía ni por radio ni por APRS-IS.","Beacon at a set time enabled, but the beacon is sent neither over RF nor over APRS-IS.");
-  if(cap("iaru")){ var reg=iaruRegion(), wt=c.lora.txActive?iaruTxWarning(reg,+tx):null;
+  if(cap("iaru")){ var det=iaruDetected(), man=+c.lora.iaruRegion;
+    if(det&&man>=1&&man<=3&&man!==det) add("w","La posición de la estación está en la Región "+det+" de la IARU, pero has elegido la Región "+man+": revisa el plan de banda.","The station position is in IARU Region "+det+", but Region "+man+" is selected: check the band plan.");
+    var reg=iaruRegion(), wt=c.lora.txActive?iaruTxWarning(reg,+tx):null;
     if(wt) add("w","La frecuencia de emisión "+(tx/1e6).toFixed(4)+" MHz "+wt[0]+". Las normas de tu país mandan.","The transmit frequency "+(tx/1e6).toFixed(4)+" MHz "+wt[1]+". Your national rules prevail.");
     else if(c.lora.txActive&&reg===1&&!iaruIsChannel(1,+tx)) add("w","La frecuencia de emisión "+(tx/1e6).toFixed(4)+" MHz no es un canal de comunicaciones digitales del plan de banda de la Región 1.","The transmit frequency "+(tx/1e6).toFixed(4)+" MHz is not a digital-communications channel of the Region 1 band plan.");
     if(!iaruInBand(reg,+f)) add("w","La frecuencia de recepción "+(f/1e6).toFixed(4)+" MHz está fuera de la banda de aficionado de la Región "+reg+".","The receive frequency "+(f/1e6).toFixed(4)+" MHz is outside the amateur band of Region "+reg+".");
