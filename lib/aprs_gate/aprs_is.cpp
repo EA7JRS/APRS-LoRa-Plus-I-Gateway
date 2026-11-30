@@ -49,6 +49,14 @@ namespace AprsIs {
         return hash & 0x7fff;
     }
 
+    bool callsignValidated(const std::string& configured, const std::string& validated, uint32_t dmrId) {
+        if (dmrId == 0 || validated.empty()) return false;
+        std::string a, b;
+        for (size_t i = 0; i < configured.size() && configured[i] != '-'; i++) a += (char)toupper((unsigned char)configured[i]);
+        for (size_t i = 0; i < validated.size() && validated[i] != '-'; i++) b += (char)toupper((unsigned char)validated[i]);
+        return a.size() >= 3 && a == b;
+    }
+
     static std::string clean(const std::string& s) {        // un campo de la linea de acceso: sin espacios ni caracteres de control
         std::string r;
         for (size_t i = 0; i < s.size(); i++) { const unsigned char c = (unsigned char)s[i]; if (c > 32 && c < 127) r += (char)c; }

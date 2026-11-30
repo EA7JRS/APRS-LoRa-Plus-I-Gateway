@@ -33,6 +33,8 @@ public:
 
 namespace Utils {
 
+    bool    callsignVerified();     // indicativo validado con DMR ID / CCS7: sin eso el equipo solo recibe (EA7JRS)
+
     void    processStatus();
     String  getLocalIP();
     void    setupDisplay();

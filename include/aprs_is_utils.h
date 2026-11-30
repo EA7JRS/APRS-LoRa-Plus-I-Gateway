@@ -27,7 +27,7 @@ namespace APRS_IS_Utils {
     String  serverName();
     struct Stats { uint32_t rfToIs, isToRf, rateLimited, messagesToRf; };
     const Stats& stats();
-    int     state();            // 0 apagado, 1 sin conexion, 2 esperando respuesta, 3 verificado, 4 codigo rechazado
+    int     state();            // 0 apagado, 1 sin conexion, 2 esperando respuesta, 3 verificado, 4 codigo rechazado, 5 indicativo sin validar
     String  serverId();         // nombre del servidor al que se ha entrado (T2...)
     void    noteHeardOnRF();    // apunta la estacion del ultimo paquete recibido por radio
 

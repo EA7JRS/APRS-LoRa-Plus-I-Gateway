@@ -82,7 +82,8 @@ namespace WEB_Utils {
         JsonDocument doc;
         doc["version"]      = versionNumber;
         doc["board"]        = FW_Update::boardId();
-        doc["caps"]         = "digi,igate,psk,emergency";      // lo que este firmware ya hace: la WebUI oculta el resto
+        doc["caps"]         = "digi,igate,psk,emergency,validation";
+        doc["validated"]    = Utils::callsignVerified();      // lo que este firmware ya hace: la WebUI oculta el resto
         doc["uptimeSec"]    = (uint32_t)(millis() / 1000);
         doc["is"]           = APRS_IS_Utils::state() == 3;
         doc["isState"]      = APRS_IS_Utils::state();
@@ -285,6 +286,9 @@ namespace WEB_Utils {
         Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
         Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
         Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+
+        Config.validation.callsign          = getParamStringSafe("validation.callsign", "");
+        Config.validation.dmrId             = (uint32_t)getParamIntSafe("validation.dmrId", 0);
 
         Config.pskReporter.active           = request->hasParam("pskReporter.active", true);
         Config.pskReporter.antenna          = getParamStringSafe("pskReporter.antenna", Config.pskReporter.antenna);

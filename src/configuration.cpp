@@ -200,6 +200,9 @@ bool Configuration::writeFile() {
         data["ota"]["username"]                     = ota.username;
         data["ota"]["password"]                     = ota.password;
 
+        data["validation"]["callsign"]              = validation.callsign;
+        data["validation"]["dmrId"]                 = validation.dmrId;
+
         data["webadmin"]["active"]                  = webadmin.active;
         data["webadmin"]["username"]                = webadmin.username;
         data["webadmin"]["password"]                = webadmin.password;
@@ -464,6 +467,9 @@ bool Configuration::readFile() {
         if (data["webadmin"]["active"].isNull() ||
             data["webadmin"]["username"].isNull() ||
             data["webadmin"]["password"].isNull()) needsRewrite = true;
+        validation.callsign             = data["validation"]["callsign"] | "";
+        validation.dmrId                = data["validation"]["dmrId"] | 0;
+
         webadmin.active                 = data["webadmin"]["active"] | false;
         webadmin.username               = data["webadmin"]["username"] | "admin";
         webadmin.password               = data["webadmin"]["password"] | "";
@@ -572,6 +578,9 @@ void Configuration::setDefaultValues() {
     igate.maxHops                   = 2;
     igate.txLimitPerMin             = 6;
     igate.courtesyPosit             = true;
+
+    validation.callsign             = "";
+    validation.dmrId                = 0;
 
     pskReporter.active              = false;
     pskReporter.antenna             = "";

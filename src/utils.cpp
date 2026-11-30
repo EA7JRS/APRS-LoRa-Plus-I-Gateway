@@ -21,6 +21,7 @@
 #include "telemetry_utils.h"
 #include "configuration.h"
 #include "fw_update.h"
+#include "aprs_is.h"
 #include "aprs_tocall.h"
 #include "network_manager.h"
 #include "station_utils.h"
@@ -77,6 +78,12 @@ uint32_t    rfBeaconCounter         = 0;
 
 
 namespace Utils {
+
+    // Sin el indicativo validado con DMR ID / CCS7 el equipo no transmite por radio ni entra en APRS-IS: solo recibe.
+    bool callsignVerified() {
+        return AprsIs::callsignValidated(Config.callsign.c_str(), Config.validation.callsign.c_str(), Config.validation.dmrId);
+    }
+
 
     void processStatus() {
         bool sendOverAPRSIS = Config.beacon.sendViaAPRSIS && Config.aprs_is.active && networkManager->isConnected();
@@ -136,6 +143,10 @@ namespace Utils {
             Serial.println("ON / Only Serial Output)");
         }
         displayShow(" APRS LoRa+", "", "", "   ( iGATE & DIGI )", "", "" , "  EA7JRS  v" + versionNumber, 4000);
+        if (!callsignVerified()) {
+            Serial.println("Callsign not validated with DMR ID / CCS7: receive only (no RF transmission, no APRS-IS)");
+            displayShow(" APRS LoRa+", "", " CALLSIGN NOT VALIDATED", "", "  receive only: validate", "  it in the Web UI", "", 4000);
+        }
         #ifdef INTERNAL_LED_PIN
             digitalWrite(INTERNAL_LED_PIN,LOW);
         #endif

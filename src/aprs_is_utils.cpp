@@ -107,6 +107,7 @@ namespace APRS_IS_Utils {
     int state() {
         if (!Config.aprs_is.active && !passcodeRejected) return 0;
         if (passcodeRejected) return 4;
+        if (!Utils::callsignVerified()) return 5;
         if (!aprsIsClient.connected()) return 1;
         return passcodeValid ? 3 : 2;
     }
@@ -133,6 +134,7 @@ namespace APRS_IS_Utils {
     void connect() {
         const uint32_t now = millis();
         if (passcodeRejected) return;
+        if (!Utils::callsignVerified()) return;     // indicativo sin validar con DMR ID / CCS7: no se entra en APRS-IS
         if (isWasConnected) {                       // la conexion se ha caido
             isWasConnected = false;
             passcodeValid = false;

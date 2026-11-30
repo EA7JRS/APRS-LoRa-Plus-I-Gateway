@@ -167,6 +167,12 @@ public:
     String  password;
 };
 
+class VALIDATION {              // APRS LoRa+ iGate: indicativo validado con DMR ID / CCS7 desde la WebUI
+public:
+    String      callsign;       // indicativo que se valido
+    uint32_t    dmrId;          // su identificador (0 = sin validar)
+};
+
 class WEBADMIN {
 public:
     bool    active;
@@ -223,6 +229,7 @@ public:
     APRS_IS                 aprs_is;
     DIGI                    digi;
     PSKREPORTER             pskReporter;
+    VALIDATION              validation;
     IGATE                   igate;
     LoraModule              loramodule;
     Display                 display;

@@ -139,5 +139,9 @@
     "pskReporter": {
         "active": false,
         "antenna": ""
+    },
+    "validation": {
+        "callsign": "",
+        "dmrId": 0
     }
 }

@@ -244,6 +244,7 @@ namespace LoRa_Utils {
 
     void sendNewPacket(const String& newPacket) {
         if (!Config.loramodule.txActive) return;
+        if (!Utils::callsignVerified()) return;     // indicativo sin validar: solo recepcion
         #ifdef FAN_CTRL_PIN
             if (THERMAL_Utils::isTxBlocked()) {
                 Utils::println("Thermal: Tx blocked (over-temperature), packet dropped: " + newPacket);

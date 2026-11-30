@@ -31,6 +31,11 @@ namespace AprsIs {
     // "user CALL pass 12345 vers Programa 1.2.3 filter m/10" ("" si el indicativo no vale). Sin codigo valido entra con -1 (solo lectura).
     std::string loginLine(const std::string& call, const std::string& pass, const std::string& software, const std::string& version, const std::string& filter);
 
+    // Validacion del indicativo con DMR ID / CCS7 (radioid.net): la WebUI consulta la base y guarda el indicativo
+    // validado y su identificador. El equipo solo transmite y entra en APRS-IS si el indicativo configurado es ese mismo
+    // (sin contar el SSID) y hay identificador.
+    bool        callsignValidated(const std::string& configured, const std::string& validated, uint32_t dmrId);
+
     enum LogResp { LOGRESP_NONE = 0, LOGRESP_VERIFIED, LOGRESP_UNVERIFIED };
     // "# logresp EA7JRS-10 verified, server T2SPAIN"; server recibe el nombre del servidor si viene
     LogResp     parseLogresp(const std::string& line, const std::string& call, std::string* server = nullptr);

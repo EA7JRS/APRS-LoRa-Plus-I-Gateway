@@ -39,6 +39,9 @@ int main() {
     ok("login bad call", loginLine("NOCALL!", "1", "X", "1", "") == "");
     ok("login multi filter", loginLine("EA7JRS-10", "1", "X", "1", "m/10 b/EA7*") == "user EA7JRS-10 pass 1 vers X 1 filter m/10 b/EA7*");
 
+    ok("validated same call, any ssid", callsignValidated("EA7JRS-10", "ea7jrs", 2147003) && callsignValidated("EA7JRS", "EA7JRS-9", 1));
+    ok("not validated", !callsignValidated("EA7JRS-10", "EA7JRS", 0) && !callsignValidated("EA7JRS-10", "", 5) && !callsignValidated("EA7XXX-10", "EA7JRS", 5) && !callsignValidated("EA7JR", "EA7JRS", 5) && !callsignValidated("", "", 5));
+
     std::string srv;
     ok("logresp verified", parseLogresp("# logresp EA7JRS-10 verified, server T2SPAIN", "ea7jrs-10", &srv) == LOGRESP_VERIFIED && srv == "T2SPAIN");
     ok("logresp unverified", parseLogresp("# logresp EA7JRS-10 unverified, server T2SPAIN", "EA7JRS-10") == LOGRESP_UNVERIFIED);

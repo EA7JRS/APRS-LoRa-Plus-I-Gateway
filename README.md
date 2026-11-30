@@ -18,6 +18,7 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **iGate, radio → Internet** | Los paquetes se suben sin modificar (byte a byte), con qAR / qAO. Nunca con NOGATE, RFONLY o TCPIP en la ruta; de un paquete de terceros se sube el interior. Sin filtro de duplicados hacia el servidor. |
 | **iGate, Internet → radio** | Solo mensajes para estaciones oídas por radio hace poco y a pocos saltos, cuyo remitente no esté en radio; formato de terceros, límite por minuto y posición de cortesía del remitente. Es lo que necesitan los servicios por mensaje (Winlink APRSLink, SMSGTE, WXBOT…). |
 | **Acceso a APRS-IS** | Según las notas de aprsc para autores de iGates: una sola conexión, DNS en cada intento, reintentos de 5 s a 5 min, respuesta de acceso comprobada, vigilancia del enlace (90 s) y servidor regional de aprs2.net elegido por la posición. |
+| **Validación del indicativo** | La WebUI comprueba el indicativo en la base de DMR ID / CCS7 (radioid.net). Sin validar, el equipo solo recibe: no transmite por radio ni se conecta a APRS-IS. |
 | **Símbolo y SSID** | El símbolo sale del SSID y de las funciones activas según las tablas de APRS (`L&`, `R&`, `1#`, `L#`, `V#`, `I#`, `/_`…). |
 | **Emergencias** | Un Mic-E «Emergency» se destaca en el Panel, en la pantalla y por MQTT (`<tema>/emergency`). |
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
@@ -77,6 +78,7 @@ What it adds to the base firmware:
 - **iGate RF → Internet**: packets are gated unmodified, byte for byte, with qAR / qAO; never with NOGATE, RFONLY or TCPIP in the path; the inner packet of a third-party frame is gated.
 - **iGate Internet → RF**: only messages to stations recently heard on RF within a few hops, whose sender is not on RF; third-party format, a per-minute limit and the sender's courtesy position. This is what message services (Winlink APRSLink, SMSGTE, WXBOT…) need.
 - **APRS-IS access** following the aprsc notes for iGate authors: single connection, DNS on every attempt, 5 s to 5 min back-off, checked login response, link watchdog and regional aprs2.net server chosen from the station position.
+- **Callsign validation** against the DMR ID / CCS7 database (radioid.net) from the Web UI. Until validated the device only receives: no RF transmission and no APRS-IS connection.
 - **Symbol from SSID** and enabled functions, per the APRS tables.
 - **Mic-E emergency** alerts on the dashboard, the display and MQTT.
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
