@@ -4,6 +4,7 @@
 
 Primera versión publicada, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). Compila para las 54 placas; sin probar en hardware.
 
+- **Baliza horaria** (apagada de serie): la baliza de posición lleva la hora UTC (`@HHMMSSh`), del GPS de la placa o, sin él, de NTP. Opción de **baliza a una hora fija**: cada hora en el minuto elegido o cada día a la hora elegida (UTC), emitida en el segundo 0.
 - Panel > Últimos paquetes: **distancia y rumbo** de cada estación desde la del iGate, y tarjeta **Récord de distancia por modo** con la más lejana oída en directo en cada modo (las que llegan por digipeater llevan «via» y no cuentan; los récords se guardan en el navegador).
 - Panel > Últimos paquetes: columna **S** con el S-meter de cada señal, como en los trackers (S9 = −93 dBm, 6 dB por punto, por encima S9+dB).
 - **Dependencias al día**: plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 (frecuencia y ancho de banda en Hz, TCXO antes de `begin()`), AsyncTCP 3.6.1, XPowersLib 0.3.3 y Adafruit GFX 1.13.0. Las T-Deck siguen en la plataforma 6.3.1, como en el tracker.

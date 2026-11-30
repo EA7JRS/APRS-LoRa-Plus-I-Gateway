@@ -35,6 +35,9 @@
 #include "lora_utils.h"
 #include "wifi_utils.h"
 #include "gps_utils.h"
+#include "aprs_gate.h"
+#include <string>
+#include <time.h>
 #include "wx_utils.h"
 #include "display.h"
 #include "utils.h"
@@ -44,6 +47,7 @@
 extern Configuration        Config;
 extern NetManager       *networkManager;
 extern TinyGPSPlus          gps;
+extern bool                 ntpSynced;
 extern String               versionDate;
 extern String               versionNumber;
 extern String               firstLine;
@@ -164,10 +168,39 @@ namespace Utils {
         fourthLine = buffer;
     }
 
+    // Hora UTC para la baliza horaria. 1 = GPS (posicion fijada hace menos de 2 s), 2 = NTP, 0 = sin hora fiable
+    int utcSource(int& hour, int& minute, int& second) {
+        #ifdef HAS_GPS
+            if (Config.beacon.gpsActive && gps.time.isValid() && gps.date.isValid() && gps.date.year() >= 2024 && gps.time.age() < 2000) {
+                hour = gps.time.hour(); minute = gps.time.minute(); second = gps.time.second();
+                return 1;
+            }
+        #endif
+        if (ntpSynced) {
+            const time_t t = time(nullptr);
+            struct tm utc;
+            if (t > 1704067200 && gmtime_r(&t, &utc) != nullptr) {      // 2024 o despues
+                hour = utc.tm_hour; minute = utc.tm_min; second = utc.tm_sec;
+                return 2;
+            }
+        }
+        return 0;
+    }
+
+    bool utcNow(int& hour, int& minute, int& second) { return utcSource(hour, minute, second) != 0; }
+
     void checkBeaconInterval() {
         uint32_t lastTx = millis() - lastBeaconTx;
         if (lastBeaconTx == 0 || lastTx >= Config.beacon.interval * 60 * 1000) {
             beaconUpdate = true;
+        }
+
+        if (Config.beacon.timeBeaconMode != 0) {    // baliza a una hora fija (UTC): sale en el segundo 0 de ese minuto
+            static int lastSlot = -1;
+            int hh, mm, ss;
+            if (utcNow(hh, mm, ss) && AprsGate::timeBeaconDue(Config.beacon.timeBeaconMode, Config.beacon.timeBeaconHour, Config.beacon.timeBeaconMinute, hh, mm, ss, lastSlot)) {
+                beaconUpdate = true;
+            }
         }
 
         bool configLocationIsValid = !(Config.beacon.latitude == 0.0 && Config.beacon.longitude == 0.0);
@@ -217,6 +250,15 @@ namespace Utils {
                     }
                 }
             #endif
+
+            if (Config.beacon.timestamp || Config.beacon.timeBeaconMode != 0) {     // baliza horaria: la hora UTC del GPS o, sin el, la de NTP
+                int hh, mm, ss;
+                if (Utils::utcNow(hh, mm, ss)) {
+                    std::string rf(loraBeaconPacket.c_str()), is(aprsisBeaconPacket.c_str());
+                    if (AprsGate::stampPosition(rf, hh, mm, ss)) loraBeaconPacket = rf.c_str();
+                    if (AprsGate::stampPosition(is, hh, mm, ss)) aprsisBeaconPacket = is.c_str();
+                }
+            }
 
             if (Config.wxsensor.active) {
                 String sensorData = (wxModuleType == 0) ? ".../...g...t..." : WX_Utils::readDataSensor();

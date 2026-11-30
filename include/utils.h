@@ -40,6 +40,8 @@ namespace Utils {
     void    setupDisplay();
     void    showActiveStations();
     void    checkBeaconInterval();
+    int     utcSource(int& hour, int& minute, int& second);    // 1 = GPS, 2 = NTP, 0 = sin hora fiable
+    bool    utcNow(int& hour, int& minute, int& second);
     void    checkDisplayInterval();
     void    validateFreqs();
     String  padForDisplay(const String& text);

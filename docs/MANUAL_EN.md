@@ -66,6 +66,12 @@ The **symbol** is chosen automatically from the SSID and the enabled functions, 
 
 You can pick another of the symbols valid for your SSID by hand. The **comment** travels with the position; the **status** is a separate packet. Do not put the same text in both: it would be sent twice.
 
+**Time beacon.** Off by default. With *Time beacon* on, every position beacon carries the UTC time in the APRS format (`@HHMMSSh`). The time comes from the board GPS if it has one in use; otherwise from NTP. With no reliable time the beacon goes out as usual, without it.
+
+With *Beacon at a set time* the device also sends a beacon right at second 0 of the chosen minute: every hour (for instance at minute 0) or once a day at the set time. Times are UTC.
+
+Keep in mind: the stamp has one-second resolution and a LoRa frame takes several seconds on the air, so it is good for setting a clock within a few seconds, not as a standard. The format carries hour, minute and second, but no date.
+
 ## 6. Radio
 
 - **Receive and transmit frequency and profile** (LoRa): 433.775 MHz, SF12, CR 4/5 and 125 kHz by default.

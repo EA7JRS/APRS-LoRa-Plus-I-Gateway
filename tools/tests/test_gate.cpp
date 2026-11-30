@@ -196,6 +196,41 @@ int main() {
     ok("mic-e third party", micEStatus(parse("EA7AAA-10>APLJRT:}EA7KDU-9>363352,TCPIP,EA7AAA-10*:`(_fn\"Oj/")) == 0);
     eq("mic-e text", micEStatusText(0), "Emergency");
 
+    // --- baliza horaria
+    {
+        std::string p = "EA7JRS-10>APLJRT,WIDE2-1:=L5L!!<*e7&  Q";
+        ok("stamp ok", stampPosition(p, 9, 3, 7));
+        eq("stamp =", p.c_str(), "EA7JRS-10>APLJRT,WIDE2-1:@090307hL5L!!<*e7&  Q");
+        ok("stamp twice", !stampPosition(p, 9, 3, 8));
+        std::string q = "EA7JRS-10>APLJRT:!4903.50N/07201.75W-x";
+        ok("stamp ! ok", stampPosition(q, 23, 59, 59));
+        eq("stamp !", q.c_str(), "EA7JRS-10>APLJRT:/235959h4903.50N/07201.75W-x");
+        std::string r = "EA7JRS-10>APLJRT:>status", r0 = r;
+        ok("stamp status", !stampPosition(r, 1, 2, 3) && r == r0);
+        std::string t = "EA7JRS-10>APLJRT:=L5L!!<*e7&  Q", t0 = t;
+        ok("stamp bad hour", !stampPosition(t, 24, 0, 0) && t == t0);
+        ok("stamp bad second", !stampPosition(t, 0, 0, 60) && t == t0);
+        std::string u = "no colon";
+        ok("stamp no info", !stampPosition(u, 1, 1, 1));
+    }
+
+    {
+        int last = -1;
+        ok("due off", !timeBeaconDue(0, 12, 0, 12, 0, 0, last));
+        ok("hourly not yet", !timeBeaconDue(1, 0, 30, 9, 29, 59, last));
+        ok("hourly due", timeBeaconDue(1, 0, 30, 9, 30, 0, last));
+        ok("hourly once", !timeBeaconDue(1, 0, 30, 9, 30, 1, last));
+        ok("hourly next minute", !timeBeaconDue(1, 0, 30, 9, 31, 0, last));
+        ok("hourly next hour", timeBeaconDue(1, 0, 30, 10, 30, 3, last));
+        ok("hourly late in the minute", (last = -1, !timeBeaconDue(1, 0, 30, 11, 30, 10, last)));
+        last = -1;
+        ok("daily other hour", !timeBeaconDue(2, 12, 0, 11, 0, 0, last));
+        ok("daily due", timeBeaconDue(2, 12, 0, 12, 0, 2, last));
+        ok("daily once", !timeBeaconDue(2, 12, 0, 12, 0, 5, last));
+        ok("daily next day", (timeBeaconDue(2, 12, 0, 12, 1, 0, last), timeBeaconDue(2, 12, 0, 12, 0, 0, last)));
+        ok("bad time", !timeBeaconDue(1, 0, 30, 25, 30, 0, last));
+    }
+
     // --- servidor regional
     eq("srv Cadiz",     regionalServer(36.53, -6.29),   "euro.aprs2.net");
     eq("srv Canarias",  regionalServer(28.1, -15.4),    "euro.aprs2.net");

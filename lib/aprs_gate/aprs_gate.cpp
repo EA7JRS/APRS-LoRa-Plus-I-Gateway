@@ -377,6 +377,31 @@ namespace AprsGate {
         return (status >= 0 && status <= 9) ? names[status] : "";
     }
 
+    bool stampPosition(std::string& packet, int hour, int minute, int second) {
+        if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return false;
+        const size_t colon = packet.find(':');
+        if (colon == std::string::npos || colon + 1 >= packet.size()) return false;
+        char& dti = packet[colon + 1];
+        if (dti == '=') dti = '@';              // con mensajeria
+        else if (dti == '!') dti = '/';         // sin mensajeria
+        else return false;
+        char stamp[8];
+        snprintf(stamp, sizeof(stamp), "%02d%02d%02dh", hour, minute, second);
+        packet.insert(colon + 2, stamp);
+        return true;
+    }
+
+    bool timeBeaconDue(int mode, int cfgHour, int cfgMinute, int hour, int minute, int second, int& lastSlot) {
+        if (mode != 1 && mode != 2) return false;
+        if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) return false;
+        const int slot = hour * 60 + minute;
+        if (slot != lastSlot && lastSlot >= 0 && !(minute == cfgMinute && (mode == 1 || hour == cfgHour))) lastSlot = -1;   // otro minuto: listo para el siguiente
+        if (minute != cfgMinute || (mode == 2 && hour != cfgHour)) return false;
+        if (second > 9 || slot == lastSlot) return false;
+        lastSlot = slot;
+        return true;
+    }
+
     const char* regionalServer(double lat, double lon) {
         if ((lat > -0.001 && lat < 0.001 && lon > -0.001 && lon < 0.001) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return "rotate.aprs2.net";
         if (lat < 30 && (lon >= 160 || lon < -140) && !(lat > 15 && lon < -140 && lon > -165)) return "aunz.aprs2.net";  // Pacifico (Hawai queda en Norteamerica)

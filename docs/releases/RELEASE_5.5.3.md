@@ -16,6 +16,7 @@ https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway (Chrome o Edge, placa p
 - **Validación del indicativo** con DMR ID / CCS7: sin validar, el equipo solo recibe.
 - **Símbolo según el SSID**, con su icono en la WebUI.
 - **Emergencias Mic-E** en el Panel, la pantalla y MQTT.
+- **Baliza horaria** opcional: hora UTC del GPS o de NTP en la baliza, también a una hora fija.
 - **Señal y distancia** en los últimos paquetes: S-meter como en los trackers, distancia y rumbo de cada estación y récord de distancia por modo (solo recepción directa).
 - **WebUI propia** en español e inglés, con comprobación de la configuración, aviso de versión nueva e instalación desde el navegador.
 - **Dependencias al día**: espressif32 8.0.0 y RadioLib 8.0.0.
@@ -44,6 +45,7 @@ https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway (Chrome or Edge, board 
 - **Callsign validation** with DMR ID / CCS7: until validated, the device only receives.
 - **Symbol from the SSID**, with its icon in the Web UI.
 - **Mic-E emergencies** on the Dashboard, the display and MQTT.
+- **Time beacon** (optional): UTC time from GPS or NTP in the beacon, also at a set time.
 - **Signal and distance** in the last packets: S-meter as on the trackers, distance and bearing of each station and the distance record per mode (direct reception only).
 - **Own Web UI** in Spanish and English, with a configuration check, new-version notice and installation from the browser.
 - **Up-to-date dependencies**: espressif32 8.0.0 and RadioLib 8.0.0.

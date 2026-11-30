@@ -93,6 +93,10 @@ bool Configuration::writeFile() {
         data["beacon"]["statusPacket"]              = beacon.statusPacket;
 
         data["beacon"]["gpsActive"]                 = beacon.gpsActive;
+        data["beacon"]["timestamp"]                 = beacon.timestamp;
+        data["beacon"]["timeBeaconMode"]            = beacon.timeBeaconMode;
+        data["beacon"]["timeBeaconHour"]            = beacon.timeBeaconHour;
+        data["beacon"]["timeBeaconMinute"]          = beacon.timeBeaconMinute;
         #if !defined(HAS_GPS)
             data["beacon"]["gpsActive"]             = false;
         #endif
@@ -321,6 +325,10 @@ bool Configuration::readFile() {
         beacon.statusActive             = data["beacon"]["statusActive"] | false;
         beacon.statusPacket             = data["beacon"]["statusPacket"] | "";
         beacon.gpsActive                = data["beacon"]["gpsActive"] | false;
+        beacon.timestamp                = data["beacon"]["timestamp"] | false;
+        beacon.timeBeaconMode           = data["beacon"]["timeBeaconMode"] | 0;
+        beacon.timeBeaconHour           = data["beacon"]["timeBeaconHour"] | 12;
+        beacon.timeBeaconMinute         = data["beacon"]["timeBeaconMinute"] | 0;
         beacon.ambiguityLevel           = data["beacon"]["ambiguityLevel"] | 0;
 
         if (data["personalNote"].isNull()) needsRewrite = true;
@@ -568,6 +576,10 @@ void Configuration::setDefaultValues() {
     beacon.statusPacket             = "";
 
     beacon.gpsActive                = false;
+    beacon.timestamp                = false;
+    beacon.timeBeaconMode           = 0;
+    beacon.timeBeaconHour           = 12;
+    beacon.timeBeaconMinute         = 0;
     beacon.ambiguityLevel           = 0;
 
     personalNote                    = "";

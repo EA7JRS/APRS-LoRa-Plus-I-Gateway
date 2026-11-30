@@ -21,6 +21,10 @@
         "statusActive": false,
         "statusPacket": "",
         "gpsActive": false,
+        "timestamp": false,
+        "timeBeaconMode": 0,
+        "timeBeaconHour": 12,
+        "timeBeaconMinute": 0,
         "ambiguityLevel": 0
     },
     "aprs_is": {

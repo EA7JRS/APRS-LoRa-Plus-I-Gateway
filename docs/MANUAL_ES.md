@@ -66,6 +66,12 @@ El **símbolo** se elige solo a partir del SSID y de lo que tengas activado, y l
 
 Puedes elegir a mano otro de los símbolos válidos para tu SSID. El **comentario** va con la posición; el **estado** es un paquete aparte. No pongas el mismo texto en los dos: se emitiría dos veces.
 
+**Baliza horaria.** Apagada de serie. Con *Baliza horaria* activada, cada baliza de posición lleva la hora UTC en el formato de APRS (`@HHMMSSh`). La hora sale del GPS de la placa si lo tiene y está en uso; si no, de NTP. Sin hora fiable la baliza sale como siempre, sin hora.
+
+Con *Baliza a una hora fija* el equipo emite además una baliza justo en el segundo 0 del minuto elegido: cada hora (por ejemplo, en el minuto 0) o una vez al día a la hora indicada. Las horas son UTC.
+
+A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segundos en el aire, así que sirve para poner un reloj en hora con pocos segundos de error, no como patrón. El formato lleva hora, minuto y segundo, pero no la fecha.
+
 ## 6. Radio
 
 - **Frecuencia y perfil de recepción y de transmisión** (LoRa): 433,775 MHz, SF12, CR 4/5 y 125 kHz de serie.

@@ -142,7 +142,7 @@ function cap(c){ return !c||!CAPS||CAPS.indexOf(c)>=0; }
 var STATIONS = [];
 var CFG = {
   callsign:"EA7JRS-10", tacticalCallsign:"", personalNote:"",
-  beacon:{latitude:36.5298,longitude:-6.2927,comment:"APRS LoRa+ iGate",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
+  beacon:{latitude:36.5298,longitude:-6.2927,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
   aprs_is:{active:true,messagesToRF:true,objectsToRF:false,is2Metadata:false,server:"rotate.aprs2.net",serverAuto:true,port:14580,passcode:"",filter:"m/10"},
   igate:{heardWindowMin:60,maxHops:2,txLimitPerMin:6,courtesyPosit:true,gateFsk:true,gateAis:true,gateCw:true},
   digi:{mode:2,maxHops:2,aliases:"",directOnly:true,dupeSec:30,viscousSec:0,ratePerMin:12,srcRatePerMin:4,trapExcess:true,ecoMode:0,backupDigiMode:false},
@@ -213,6 +213,10 @@ var SECTIONS = [
      ["beacon.sendViaAPRSIS","b",["Enviar por APRS-IS","Send over APRS-IS"]],
      ["beacon.beaconFreq","s",["Frecuencia de la baliza","Beacon frequency"],null,[[0,["La de recepción","RX frequency"]],[1,["La de transmisión","TX frequency"]]]],
      ["beacon.rfCommentEveryXBeacons","n",["Comentario cada N balizas RF","Comment every N RF beacons"]],
+     ["beacon.timestamp","b",["Baliza horaria: hora UTC en cada baliza","Time beacon: UTC time in every beacon"],["Del GPS de la placa o, sin él, de NTP. Sin hora fiable la baliza sale sin ella.","From the board GPS or, without it, NTP. With no reliable time the beacon goes out without it."]],
+     ["beacon.timeBeaconMode","s",["Baliza a una hora fija","Beacon at a set time"],["Una baliza más, con la hora, justo en el segundo 0. Hora UTC.","One more beacon, with the time, right at second 0. UTC time."],[[0,["No","No"]],[1,["Cada hora, en el minuto indicado","Every hour, at the set minute"]],[2,["Cada día, a la hora indicada","Every day, at the set time"]]]],
+     ["beacon.timeBeaconHour","n",["Hora UTC (0–23)","UTC hour (0–23)"]],
+     ["beacon.timeBeaconMinute","n",["Minuto (0–59)","Minute (0–59)"]],
      ["beacon.statusActive","b",["Enviar estado","Send status"]],
      ["beacon.statusPacket","t",["Estado","Status"],null,null,1]]}]},
  {id:"radio",g:1,ico:"M12 20V10M8.500 13.500a5 5 0 010-7M15.500 6.500a5 5 0 010 7M5.500 16.500a9.500 9.500 0 010-13M18.500 3.500a9.500 9.500 0 010 13",n:["Radio y formatos","Radio & formats"],
@@ -532,6 +536,8 @@ function checks(){
   if(c.digi.mode===2&&c.digi.maxHops>2) add("w","WIDE3 carga mucho un canal LoRa lento; lo recomendado es WIDE2.","WIDE3 loads a slow LoRa channel heavily; WIDE2 is recommended.");
   if(c.digi.mode>0&&c.digi.dupeSec<30) add("w","Ventana de duplicados menor de 30 s: puede repetir dos veces el mismo paquete.","Duplicate window under 30 s: the same packet may be repeated twice.");
   if(/WIDE[3-7]-|WIDE2-2/.test(String(c.beacon.path).toUpperCase())) add("w","Ruta de baliza larga para una estación fija: usa WIDE2-1 o déjala vacía.","Long beacon path for a fixed station: use WIDE2-1 or leave it empty.");
+  if((c.beacon.timestamp||+c.beacon.timeBeaconMode>0)&&!DEMO&&STATUS&&STATUS.timeSrc===0) add("w","Baliza horaria activada, pero el equipo no tiene hora fiable todavía (ni GPS ni NTP): saldrá sin hora.","Time beacon enabled, but the device has no reliable time yet (no GPS, no NTP): it will go out without it.");
+  if(+c.beacon.timeBeaconMode>0&&!c.beacon.sendViaRF&&!c.beacon.sendViaAPRSIS) add("w","Baliza a una hora fija activada, pero la baliza no se envía ni por radio ni por APRS-IS.","Beacon at a set time enabled, but the beacon is sent neither over RF nor over APRS-IS.");
   var cm=String(c.beacon.comment||"").trim().toLowerCase(),st=String(c.beacon.statusPacket||"").trim().toLowerCase();
   if(c.beacon.statusActive&&!st) add("w","Estado activado pero vacío: no se enviará ningún estado.","Status is enabled but empty: no status will be sent.");
   if(c.beacon.statusActive&&st&&cm&&(st===cm||st.indexOf(cm)>=0||cm.indexOf(st)>=0)) add("w","El comentario y el estado dicen lo mismo: el texto saldría dos veces. Usa uno de los dos.","Comment and status say the same: the text would be sent twice. Use only one of them.");
@@ -682,7 +688,7 @@ function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] in
 var DEMO_STATIONS=[{call:"EA7KDU-7",lat:36.552,lon:-6.27,sym:"/["},{call:"EA7JRS-9",lat:36.535,lon:-6.245,sym:"/k"},{call:"EA7JRS-8",lat:36.505,lon:-6.335,sym:"/s"},{call:"CW-EA7ABC",lat:36.585,lon:-6.2,sym:"/n"},{call:"EA7HNP-12",lat:36.48,lon:-6.21,sym:"/b"}];
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
 }

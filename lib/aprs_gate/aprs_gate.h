@@ -154,6 +154,14 @@ namespace AprsGate {
     // Devuelve -1 si el paquete no es Mic-E. De un paquete de terceros se mira el interior.
     int         micEStatus(const Packet& p);
     const char* micEStatusText(int status);
+
+    // Baliza horaria: pone la hora UTC en una posicion sin hora (APRS 1.0.1, cap. 6 y 8): "=..." pasa a "@HHMMSSh..." y
+    // "!..." a "/HHMMSSh...". Devuelve false (y no toca el paquete) si no es una posicion sin hora o la hora no es valida.
+    bool stampPosition(std::string& packet, int hour, int minute, int second);
+
+    // Baliza a una hora fija (UTC). mode 0 = no, 1 = cada hora en el minuto cfgMinute, 2 = cada dia a cfgHour:cfgMinute.
+    // Vale durante los 10 primeros segundos de ese minuto y una sola vez: lastSlot guarda el minuto del dia ya servido (-1 al empezar).
+    bool timeBeaconDue(int mode, int cfgHour, int cfgMinute, int hour, int minute, int second, int& lastSlot);
     inline bool micEEmergency(const Packet& p) { return micEStatus(p) == 0; }
 
     // Direccion regional de la red APRS Tier 2 (aprs2.net) que corresponde a una posicion: noam, soam, euro (Europa y

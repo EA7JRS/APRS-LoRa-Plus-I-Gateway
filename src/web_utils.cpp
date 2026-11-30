@@ -93,6 +93,7 @@ namespace WEB_Utils {
         doc["isLimited"]    = APRS_IS_Utils::stats().rateLimited;
         doc["server"]       = APRS_IS_Utils::serverName();
         doc["wifi"]         = WiFi.RSSI();
+        { int hh, mm, ss; doc["timeSrc"] = Utils::utcSource(hh, mm, ss); }      // 1 = GPS, 2 = NTP, 0 = sin hora (baliza horaria)
         const DIGI_Utils::Stats& d = DIGI_Utils::stats();
         doc["digi"]         = d.repeated;
         doc["dupes"]        = d.duplicates;
@@ -276,6 +277,10 @@ namespace WEB_Utils {
         }
 
         Config.beacon.gpsActive             = request->hasParam("beacon.gpsActive", true);
+        Config.beacon.timestamp             = request->hasParam("beacon.timestamp", true);
+        Config.beacon.timeBeaconMode        = constrain(getParamIntSafe("beacon.timeBeaconMode", Config.beacon.timeBeaconMode), 0, 2);
+        Config.beacon.timeBeaconHour        = constrain(getParamIntSafe("beacon.timeBeaconHour", Config.beacon.timeBeaconHour), 0, 23);
+        Config.beacon.timeBeaconMinute      = constrain(getParamIntSafe("beacon.timeBeaconMinute", Config.beacon.timeBeaconMinute), 0, 59);
         Config.beacon.ambiguityLevel        = getParamIntSafe("beacon.ambiguityLevel", Config.beacon.ambiguityLevel);
 
         Config.personalNote                 = getParamStringSafe("personalNote", Config.personalNote);

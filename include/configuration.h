@@ -53,6 +53,10 @@ public:
     bool    statusActive;
     String  statusPacket;
     bool    gpsActive;
+    int     timeBeaconMode;             // 0 = no, 1 = cada hora en el minuto fijado, 2 = cada dia a la hora fijada (UTC)
+    int     timeBeaconHour;
+    int     timeBeaconMinute;
+    bool    timestamp;                  // APRS LoRa+ iGate: baliza horaria (posicion con la hora UTC del GPS o de NTP)
     int     ambiguityLevel;
 };
 
