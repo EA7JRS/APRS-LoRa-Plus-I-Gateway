@@ -101,6 +101,7 @@ td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Co
 .symchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 9px 4px 5px;cursor:pointer;font-size:.78rem}
 .symchip.on{border-color:var(--accent);background:var(--accent-soft)}
 .emg{background:var(--accent);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:3px}.emg b{font-size:1.05rem}.emg span{font-size:.84rem}.emg .mono{opacity:.9;word-break:break-all;font-size:.74rem}
+.sm{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.sm i{display:inline-flex;gap:1px;align-items:flex-end;height:14px}.sm u{display:block;width:3px;background:var(--border);text-decoration:none;border-radius:1px}.sm u.on{background:var(--ok)}.sm u.ov{background:var(--accent)}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
 @media(max-width:820px){
  .shell{display:block}
@@ -342,6 +343,14 @@ function autoSym(){
   return n===0?"/-":"/#";
 }
 // Dibujo del simbolo con las hojas oficiales de 24 px (16 x 6): 0 = tabla primaria "/", 1 = alternativa "\\", 2 = letra superpuesta
+// S-meter as on the trackers (IARU R1 above 30 MHz): S9 = -93 dBm, 6 dB per S unit, over S9 in dB
+function sUnits(rssi){ if(rssi>=-93) return {s:9,over:Math.round(rssi+93)}; return {s:Math.max(0,9+Math.floor((rssi+93)/6)),over:0}; }
+function sMeter(rssi){
+  if(rssi==null||isNaN(rssi)) return "–";
+  var m=sUnits(+rssi), txt="S"+m.s+(m.over>0?"+"+m.over:""), h='<span class="sm" title="'+rssi+' dBm"><i>';
+  for(var k=1;k<=12;k++){ var on=k<=9?k<=m.s:m.over>=(k-9)*10; h+='<u class="'+(on?(k>9?"ov":"on"):"")+'" style="height:'+(3+k)+'px"></u>'; }
+  return h+'</i><span class="mono">'+txt+'</span></span>';
+}
 function symIcon(k,px){
   px=px||24; var t=k.charAt(0),i=k.charCodeAt(1)-33; if(i<0||i>93) return "";
   function bg(sheet,idx){ return "background-image:url(aprs-symbols-24-"+sheet+".png);background-size:"+(16*px)+"px "+(6*px)+"px;background-position:-"+(idx%16*px)+"px -"+(Math.floor(idx/16)*px)+"px"; }
@@ -438,8 +447,8 @@ function panel(){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
   ["lora","fsk","ais","ssdv","cw"].forEach(function(f){ var n=s.fmt[f]; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
-  h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>RSSI</th><th>SNR</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
-  PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td><td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
+  h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
+  PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td><td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
   return h+'</table></div></div>';
 }
 function mapa(){

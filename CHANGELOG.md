@@ -4,6 +4,7 @@
 
 Primera versión publicada, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). Compila para las 54 placas; sin probar en hardware.
 
+- Panel > Últimos paquetes: columna **S** con el S-meter de cada señal, como en los trackers (S9 = −93 dBm, 6 dB por punto, por encima S9+dB).
 - **Dependencias al día**: plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 (frecuencia y ancho de banda en Hz, TCXO antes de `begin()`), AsyncTCP 3.6.1, XPowersLib 0.3.3 y Adafruit GFX 1.13.0. Las T-Deck siguen en la plataforma 6.3.1, como en el tracker.
 - **Solo placas ESP32**: fuera las variantes RP2350 y con módem A7670.
 - **Digipeater** con las reglas New-N (`lib/aprs_gate`): WIDEn-N, relleno, alias, indicativo propio, corte de rutas abusivas, duplicados sin contar la ruta ni el SSID del destino, retardo viscoso y límites. NOGATE / RFONLY ya no impiden digipetear. El digipeater de frecuencia cruzada conserva la lógica de la base.
