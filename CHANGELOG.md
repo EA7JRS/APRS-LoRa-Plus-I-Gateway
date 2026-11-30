@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar (tras la 5.5.4)
+
+- **APRS LoRa+ Digi para la FakeTec** (nRF52840 + SX1262 / SX1268): digipeater autónomo, sin WiFi ni Internet, con las mismas reglas de digipeater del iGate, baliza propia y configuración por el puerto serie USB. Proyecto aparte en `nrf52/`; se instala con un `.uf2`. Ver [`docs/FAKETEC_DIGI.md`](docs/FAKETEC_DIGI.md). Sin probar en hardware.
+
 ## 5.5.4 — 2026-11-30 (versión preliminar)
 
 Versión alineada con el tracker 5.5.4 y la app Android 5.5.4. Compila para las 54 placas; sin probar en hardware.
