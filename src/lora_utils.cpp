@@ -32,6 +32,7 @@
 #include "configuration.h"
 #include "lora_utils.h"
 #include "iaru_plan.h"
+#include "freq_corr.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -221,7 +222,7 @@ namespace LoRa_Utils {
     // Correccion global del oscilador (ppm), igual en RX y TX: con ppm > 0 la frecuencia programada sube
     // (el oscilador real iba por debajo del nominal). Misma convencion que el tracker APRS LoRa+.
     uint32_t correctedHz(long hz) {
-        return (uint32_t)llround((double)hz * (1.0 + Config.loramodule.freqCorrPpm / 1e6));
+        return FreqCorr::correctedHz(hz, Config.loramodule.freqCorrPpm);        // toda frecuencia que va al chip pasa por aqui, en cualquier modo
     }
 
     // ---- Portadora de calibracion: sin modular, en la frecuencia de emision ya corregida. Se pide desde la WebUI y la

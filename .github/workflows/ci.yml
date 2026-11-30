@@ -22,6 +22,7 @@ jobs:
                   node tools/tests/test_webui_iaru.js
                   g++ -std=c++11 -Iinclude -Isrc tools/tests/test_iaru_plan.cpp src/iaru_plan.cpp -o test_iaru && ./test_iaru
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_gnss.cpp -o test_gnss && ./test_gnss
+                  g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_freq.cpp -o test_freq && ./test_freq
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_casic.cpp -o test_casic && ./test_casic
 
     boards:
