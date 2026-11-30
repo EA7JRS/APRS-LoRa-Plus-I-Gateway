@@ -1,0 +1,1 @@
+{ "name": "aprs_formulas", "version": "1.0.0", "description": "Formulas comunes del ecosistema APRS LoRa+ (aqui solo la meteorologia)", "authors": [{ "name": "Manuel - EA7JRS" }], "license": "GPL-3.0-or-later", "frameworks": "*", "platforms": "*" }

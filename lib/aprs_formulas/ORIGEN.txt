@@ -1,0 +1,4 @@
+Formulas comunes del ecosistema APRS LoRa+ (Copyright (C) 2026 Manuel - EA7JRS, GPL-3.0-or-later).
+Vienen de lib/aprs_formulas del tracker (EA7JRS/APRS-LoRa-Plus), que a su vez las toma del plotter.
+Aqui solo se incluye la meteorologia (wxcalc): el iGate la usa para reducir la presion al nivel del mar
+con la misma formula que el tracker. No se editan aqui: los cambios se hacen en el origen y se copian.

@@ -22,6 +22,7 @@
 #ifdef HAS_SHTC3
 #include "Adafruit_SHTC3.h"
 #endif
+#include "wxcalc.h"
 #include "wx_utils.h"
 #include "display.h"
 
@@ -328,7 +329,9 @@ namespace WX_Utils {
 
             String presStr = (wxModuleType == 4 || wxModuleType == 5)
                 ? "....."
-                : generatePresString(newPress + getAltitudeCorrection() / CORRECTION_FACTOR);
+                // Presion reducida al nivel del mar con la formula hipsometrica comun del ecosistema APRS LoRa+ (la misma
+                // que el tracker): tiene en cuenta la altitud de la estacion y la temperatura. (EA7JRS)
+                : generatePresString(plotter::seaLevelPressureHpa(newPress, getAltitudeCorrection(), newTemp + Config.wxsensor.temperatureCorrection));
 
             fifthLine = "BME-> ";
             fifthLine += String(int(newTemp + Config.wxsensor.temperatureCorrection));

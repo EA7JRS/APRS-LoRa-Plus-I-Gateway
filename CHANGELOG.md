@@ -10,6 +10,7 @@ Primera versión publicada, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). 
 - **iGate**: radio → Internet sin modificar el paquete (lectura de la trama en bytes); Internet → radio solo a estaciones oídas, en formato de terceros, con límite por minuto y posición de cortesía.
 - **APRS-IS** según aprsc: un intento por vez con esperas crecientes, respuesta de acceso comprobada, vigilancia del enlace, líneas de hasta 510 bytes, servidor regional por posición.
 - **Validación del indicativo con DMR ID / CCS7** desde la WebUI (radioid.net): sin validar, el equipo no transmite por radio ni entra en APRS-IS.
+- **Presión al nivel del mar** con la fórmula común del ecosistema (`lib/aprs_formulas`, la misma del tracker), que cuenta con la altitud y la temperatura; antes era una corrección lineal.
 - **Emergencias Mic-E** en el Panel, la pantalla y MQTT.
 - **PSK Reporter**: codificador IPFIX y cola (a falta del receptor CW).
 - **Respuesta a `?IGATE?`** con las capacidades del iGate.
