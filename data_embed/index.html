@@ -343,6 +343,30 @@ function autoSym(){
   return n===0?"/-":"/#";
 }
 // Dibujo del simbolo con las hojas oficiales de 24 px (16 x 6): 0 = tabla primaria "/", 1 = alternativa "\\", 2 = letra superpuesta
+// Distance (km) and bearing from the station of this iGate to a heard one; the record counts direct reception only
+function dxOf(call){ var st=null; STATIONS.forEach(function(x){ if(x.call===call) st=x; });
+  var la=+CFG.beacon.latitude, lo=+CFG.beacon.longitude;
+  if(!st||isNaN(st.lat)||isNaN(st.lon)||(st.lat===0&&st.lon===0)||isNaN(la)||isNaN(lo)||(la===0&&lo===0)) return null;
+  var r=Math.PI/180, p1=la*r, p2=st.lat*r, dl=(st.lon-lo)*r;
+  var a=Math.pow(Math.sin((p2-p1)/2),2)+Math.cos(p1)*Math.cos(p2)*Math.pow(Math.sin(dl/2),2);
+  var b=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r;
+  return {km:6371.0088*2*Math.asin(Math.min(1,Math.sqrt(a))),brg:(Math.round(b)+360)%360}; }
+function direct(p){ var hdr=String(p.raw).split(":")[0]; return p.f!=="is"&&hdr.indexOf("*")<0&&String(p.raw).charAt(0)!=="}"; }
+function compass(d){ return ["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8]; }
+function kmText(k){ return (k<100?k.toFixed(1):Math.round(k))+" km"; }
+function dxRecord(){ var best=null;
+  try{ best=JSON.parse(localStorage.getItem("dxRecord")||"null"); }catch(e){}
+  if(DEMO) best=null;
+  var now=null; PACKETS.forEach(function(p){ if(!direct(p)) return; var d=dxOf(p.from); if(d&&(!now||d.km>now.km)) now={call:p.from,km:d.km,brg:d.brg,rssi:p.rssi,when:p.t}; });
+  if(now&&(!best||now.km>best.km)){ best=now; best.day=new Date().toISOString().slice(0,10); if(!DEMO) try{ localStorage.setItem("dxRecord",JSON.stringify(best)); }catch(e){} }
+  return {best:best,now:now}; }
+function dxReset(){ try{ localStorage.removeItem("dxRecord"); }catch(e){} render(); }
+function dxLine(){ var r=dxRecord().best; if(!r) return "";
+  return '<p><span class="chip c-cw">DX</span> '+T(["Récord en directo: ","Direct record: "])+'<b>'+esc(r.call)+'</b> · '+kmText(r.km)+' · '+r.brg+'° '+compass(r.brg)+(r.rssi!=null?' · '+sUnitsText(r.rssi):'')+(r.day?' · '+r.day:'')+' <a href="#" onclick="dxReset();return false">'+T(["borrar","reset"])+'</a></p>'; }
+function dxCells(p,rec){ var d=dxOf(p.from); if(!d) return '<td>–</td><td>–</td>';
+  var top=rec.now&&direct(p)&&rec.now.call===p.from, all=top&&rec.best&&rec.best.call===p.from&&Math.abs(rec.best.km-d.km)<0.05;
+  return '<td class="mono" style="white-space:nowrap">'+kmText(d.km)+(top?' <span class="chip c-cw" title="'+T(all?["Récord de distancia en directo","Direct distance record"]:["La más lejana de la lista, en directo","Farthest in the list, direct"])+'">'+(all?"DX":"▲")+'</span>':'')+(direct(p)?'':' <span class="c-is" title="'+T(["Por digipeater: no cuenta para el récord","Via digipeater: does not count for the record"])+'">via</span>')+'</td><td class="mono" style="white-space:nowrap">'+d.brg+'° '+compass(d.brg)+'</td>'; }
+function sUnitsText(rssi){ var m=sUnits(+rssi); return "S"+m.s+(m.over>0?"+"+m.over:""); }
 // S-meter as on the trackers (IARU R1 above 30 MHz): S9 = -93 dBm, 6 dB per S unit, over S9 in dB
 function sUnits(rssi){ if(rssi>=-93) return {s:9,over:Math.round(rssi+93)}; return {s:Math.max(0,9+Math.floor((rssi+93)/6)),over:0}; }
 function sMeter(rssi){
@@ -447,8 +471,9 @@ function panel(){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
   ["lora","fsk","ais","ssdv","cw"].forEach(function(f){ var n=s.fmt[f]; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
-  h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
-  PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td><td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
+  h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3>'+dxLine()+'<div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
+  var rec=dxRecord();
+  PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td>'+dxCells(p,rec)+'<td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
   return h+'</table></div></div>';
 }
 function mapa(){
