@@ -15,6 +15,7 @@ Los archivos que vienen de la base conservan su aviso de copyright original; los
 - `lib/aprs_gate/` (motor de digipeater e iGate, acceso a APRS-IS, Mic-E, PSK Reporter)
 - `src/fw_update.cpp`, `src/psk_reporter.cpp`, `src/emergency_utils.cpp` y sus cabeceras; `include/aprs_tocall.h`, `include/radiolib_compat.h`
 - `data_embed/index.html` (WebUI) y `tools/tests/`
+- `lib/aprs_formulas/` (fórmulas comunes del ecosistema APRS LoRa+, del núcleo del plotter: `wxcalc` para la presión al nivel del mar y `geo` para distancia y rumbo)
 
 ## Referencias seguidas
 

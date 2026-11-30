@@ -117,30 +117,47 @@ Your own callsign and the aliases you set are repeated in every mode.
 
 When a Mic-E packet with the "Emergency" status arrives, the device highlights it in red on the Dashboard, shows it on its display and, if you use MQTT, publishes it to `<topic>/emergency`. The packet is still digipeated and gated as usual.
 
-## 10. Connectivity
+## 10. Dashboard: signal, distance and records
+
+The **Last packets** table of the Dashboard shows, for every frame received:
+
+- **S**: the S-meter of the signal, on the same scale as the APRS LoRa+ trackers (S9 = −93 dBm, 6 dB per S unit; above that, "S9+dB"). RSSI and SNR follow as figures.
+- **Dist.** and **Bearing**: distance in kilometres and bearing (degrees and compass point) from your station to the sender. The sender must have sent its position and yours must be set in **Station**; otherwise it shows "–".
+- **DX**: marks the station that holds the distance record of its mode. "▲" is the farthest in the list without reaching the stored record. "via" means the frame came through a digipeater: its distance is shown but it does not count for the record.
+
+Above it, the **Distance record by mode** card keeps the farthest station heard **directly** in each mode, with callsign, distance, bearing, signal, date and time. Each record has its own reset link.
+
+Two things to know:
+
+- Records are stored **in the browser**, not in the device: on another phone or computer they start from zero.
+- With the current firmware there is only a LoRa record; the other modes will appear when the device receives them (section 14).
+
+Distance and bearing are great-circle values, with the same formula as the rest of the ecosystem (`geo` of the common formulas).
+
+## 11. Connectivity
 
 - **WiFi:** several networks; own access point when none is found.
 - **Time (NTP).**
 - **KISS TNC:** over TCP (port 8001) or USB, for APRSDroid, Xastir, YAAC or aprx.
 - **MQTT** and **Syslog.**
 
-## 11. Config check
+## 12. Config check
 
 The **Config check** page reviews the configuration before saving: callsign, SSID and symbol, position, passcode, in-band frequencies, long paths, digipeater without transmit, repeated comment and status… Errors block saving; warnings are only recommendations.
 
-## 12. Updating
+## 13. Updating
 
 - Opening the Web UI checks the published version. When there is a new one, a notice appears on the Dashboard and an *Install* button in **System**: the browser downloads the firmware for your board and hands it to the device.
 - You can also install a `.bin` file.
 - The device only accepts firmware built for its own board.
 - The USB web installer is always available.
 
-## 13. Still to come
+## 14. Still to come
 
 - The ecosystem receive modes: APRS FSK 9600, AIS LoRa / MAPRS, SSDV and CW.
 - Automatic update with a time window.
 - Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
 
-## 14. Credits
+## 15. Credits
 
 Based on LoRa APRS iGate by Ricardo Guzman (CA2RXU). Details in [CREDITS.md](../CREDITS.md).

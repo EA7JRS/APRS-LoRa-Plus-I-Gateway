@@ -117,30 +117,47 @@ El indicativo propio y los alias que pongas se repiten en cualquier modo.
 
 Cuando llega un paquete Mic-E con el estado «Emergency», el equipo lo destaca en rojo en el Panel, lo muestra en su pantalla y, si tienes MQTT, lo publica en `<tema>/emergency`. El paquete sigue digipeteándose y subiéndose con normalidad.
 
-## 10. Conectividad
+## 10. Panel: señal, distancia y récords
+
+La tabla **Últimos paquetes** del Panel muestra, para cada trama recibida:
+
+- **S**: el S-meter de la señal, con la misma escala que los trackers APRS LoRa+ (S9 = −93 dBm, 6 dB por punto; por encima, «S9+dB»). Al lado siguen el RSSI y el SNR en cifras.
+- **Dist.** y **Rumbo**: distancia en kilómetros y rumbo (grados y punto cardinal) desde la posición de tu estación hasta la que emite. Hace falta que la estación haya enviado su posición y que la tuya esté puesta en **Estación**; si no, sale «–».
+- **DX**: marca la estación que tiene el récord de distancia de su modo. «▲» es la más lejana de la lista sin llegar al récord guardado. «via» indica que la trama llegó por un digipeater: se muestra su distancia, pero no cuenta para el récord.
+
+Encima, la tarjeta **Récord de distancia por modo** guarda la estación más lejana oída **en directo** en cada modo, con indicativo, distancia, rumbo, señal, fecha y hora. Cada récord se puede borrar con su enlace.
+
+Dos cosas a saber:
+
+- Los récords se guardan **en el navegador**, no en el equipo: en otro móvil u ordenador empiezan de cero.
+- Con el firmware actual solo hay récord de LoRa; los demás modos aparecerán cuando el equipo los reciba (apartado 14).
+
+La distancia y el rumbo son los del círculo máximo, con la misma fórmula que el resto del ecosistema (`geo` de las fórmulas comunes).
+
+## 11. Conectividad
 
 - **WiFi:** varias redes; punto de acceso propio si no encuentra ninguna.
 - **Hora (NTP):** en España se recomienda `ntp.roa.es`.
 - **TNC KISS:** por TCP (puerto 8001) o por USB, para APRSDroid, Xastir, YAAC o aprx.
 - **MQTT** y **Syslog.**
 
-## 11. Comprobar
+## 12. Comprobar
 
 La página **Comprobar** revisa la configuración antes de guardar: indicativo, SSID y símbolo, posición, passcode, frecuencias dentro de banda, rutas largas, digipeater sin transmisión, comentario y estado repetidos… Con errores no deja guardar; los avisos son solo recomendaciones.
 
-## 12. Actualizar
+## 13. Actualizar
 
 - Al abrir la WebUI se consulta la versión publicada. Si hay una nueva, sale un aviso en el Panel y el botón *Instalar* en **Sistema**: el navegador baja el firmware de tu placa y se lo entrega al equipo.
 - También puedes instalar un archivo `.bin`.
 - El equipo solo acepta un firmware hecho para su misma placa.
 - Siempre queda el instalador web por USB.
 
-## 13. Qué falta todavía
+## 14. Qué falta todavía
 
 - Modos de recepción del ecosistema: APRS FSK 9600, AIS LoRa / MAPRS, SSDV y CW.
 - Actualización automática con franja horaria.
 - Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
 
-## 14. Créditos
+## 15. Créditos
 
 Basado en LoRa APRS iGate de Ricardo Guzmán (CA2RXU). Detalle en [CREDITS.md](../CREDITS.md).
