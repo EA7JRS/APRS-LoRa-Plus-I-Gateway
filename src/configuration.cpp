@@ -79,8 +79,9 @@ bool Configuration::writeFile() {
         data["beacon"]["comment"]                   = beacon.comment;
         data["beacon"]["rfCommentEveryXBeacons"]    = beacon.rfCommentEveryXBeacons;
         data["beacon"]["interval"]                  = beacon.interval;
-        data["beacon"]["latitude"]                  = beacon.latitude;
-        data["beacon"]["longitude"]                 = beacon.longitude;
+        // 8 decimales siempre: ArduinoJson guarda 9 cifras significativas en total y a una longitud de tres cifras le quitaba el octavo
+        data["beacon"]["latitude"]                  = serialized(String(beacon.latitude, 8));
+        data["beacon"]["longitude"]                 = serialized(String(beacon.longitude, 8));
         data["beacon"]["overlay"]                   = beacon.overlay;
         data["beacon"]["symbol"]                    = beacon.symbol;
         data["beacon"]["path"]                      = beacon.path;

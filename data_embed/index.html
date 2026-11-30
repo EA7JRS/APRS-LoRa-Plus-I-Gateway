@@ -142,7 +142,7 @@ function cap(c){ return !c||!CAPS||CAPS.indexOf(c)>=0; }
 var STATIONS = [];
 var CFG = {
   callsign:"EA7JRS-10", tacticalCallsign:"", personalNote:"",
-  beacon:{latitude:36.5298,longitude:-6.2927,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
+  beacon:{latitude:36.52981234,longitude:-6.29271234,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
   aprs_is:{active:true,messagesToRF:true,objectsToRF:false,is2Metadata:false,server:"rotate.aprs2.net",serverAuto:true,port:14580,passcode:"",filter:"m/10"},
   igate:{heardWindowMin:60,maxHops:2,txLimitPerMin:6,courtesyPosit:true,gateFsk:true,gateAis:true,gateCw:true},
   digi:{mode:2,maxHops:2,aliases:"",directOnly:true,dupeSec:30,viscousSec:0,ratePerMin:12,srcRatePerMin:4,trapExcess:true,ecoMode:0,backupDigiMode:false},
@@ -228,7 +228,7 @@ var SECTIONS = [
      ["beacon.comment","t",["Comentario","Comment"],null,null,1],
      ["personalNote","t",["Nota personal (no se emite)","Personal note (not transmitted)"],null,null,1]]},
    {h:["Posición","Position"],f:[
-     ["beacon.latitude","n",["Latitud","Latitude"]],["beacon.longitude","n",["Longitud","Longitude"]],
+     ["beacon.latitude","n",["Latitud","Latitude"],["Grados decimales, hasta 8 decimales; sur negativo","Decimal degrees, up to 8 decimals; south negative"]],["beacon.longitude","n",["Longitud","Longitude"],["Grados decimales, hasta 8 decimales; oeste negativo","Decimal degrees, up to 8 decimals; west negative"]],
      ["beacon.gpsActive","b",["Usar el GPS de la placa","Use the board GPS"]],
      ["beacon.ambiguityLevel","s",["Ambigüedad","Ambiguity"],null,[[0,["Ninguna","None"]],[1,"~200 m"],[2,"~2 km"],[3,"~20 km"]]]]},
    {h:["Receptor GNSS de la placa","Board GNSS receiver"],cap:"gnss",custom:"gnss",p:["u-blox M10 o Quectel L76K: los mismos ajustes que en los trackers APRS LoRa+. Se envían al receptor al arrancar, con «Usar el GPS de la placa» activado.","u-blox M10 or Quectel L76K: the same settings as on the APRS LoRa+ trackers. They are sent to the receiver at start-up, with \"Use the board GPS\" on."],f:[

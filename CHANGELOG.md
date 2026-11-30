@@ -4,6 +4,7 @@
 
 Primera versión publicada, a partir de LoRa APRS iGate de CA2RXU (2026-11-23). Compila para las 54 placas; sin probar en hardware.
 
+- Latitud y longitud de la estación con **hasta 8 decimales** (al guardar se perdía el octavo en longitudes de tres cifras).
 - **Calibración de frecuencia** como en los trackers: corrección del oscilador en ppm (recepción y emisión), calculadora «medido en / error» y portadora de 10 s para medir con un SDR (familia SX126x; indicativo validado y emisión activa).
 - **Región IARU**: los canales que se ofrecen salen del plan de banda de la región elegida (los mismos que en el tracker), con frecuencia a mano si hace falta; *Comprobar* avisa de una emisión fuera de banda, en el segmento de satélites o de balizas, o fuera de los canales digitales de la Región 1.
 - **Receptor GNSS configurable** en la T-Beam S3 Supreme (u-blox M10 o Quectel L76K), con los ajustes del tracker: constelaciones, SBAS, AssistNow Autonomous, modelo dinámico, cadencia, elevación mínima, retención en estático y pulso (PPS) en el M10; constelaciones y salida NMEA en el L76K. La WebUI muestra el receptor detectado y el estado de la antena.
