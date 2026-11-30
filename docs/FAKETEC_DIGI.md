@@ -10,7 +10,14 @@ Digipeater APRS LoRa **autónomo** para la [FakeTec](https://github.com/gargomom
 
 Los módulos habituales de la FakeTec, **HT-RA62** y **RA-01SH**, son de **868 / 915 MHz**. APRS LoRa en Europa va en **433,775 MHz**, y ahí esos módulos no funcionan. Para 433 MHz hace falta un módulo de esa banda con la misma huella, por ejemplo el **RA-01S** (SX1268) o un **E22-400M22S**. En la Región 2 de la IARU, un módulo de 915 MHz sirve para la banda de 33 cm.
 
-El firmware detecta solo si el chip es SX1262 o SX1268 y si lleva TCXO o cristal.
+Módulos de 433 MHz comprobados sobre el papel (los dos llevan un SX1268):
+
+| Módulo | Oscilador | Conmutador de antena | Ajuste |
+|---|---|---|---|
+| **RA-01S** | Cristal | Interno | Ninguno: el firmware pasa a cristal él solo (`tcxo 0` ahorra el intento) |
+| **E22-400M22S** | TCXO | Externo | `tcxo 1.8`. La placa tiene que llevar **DIO2 unido a TXEN** y RXEN en P0.17; sin ese puente el módulo recibe pero no emite |
+
+El firmware detecta solo si el chip es SX1262 o SX1268 y, si el módulo no lleva TCXO, pasa a cristal.
 
 ## Instalar
 
@@ -78,7 +85,14 @@ A **standalone** APRS LoRa digipeater for the [FakeTec](https://github.com/gargo
 
 The usual FakeTec modules, **HT-RA62** and **RA-01SH**, are **868 / 915 MHz** parts. APRS LoRa in Europe is on **433.775 MHz**, where those modules do not work. For 433 MHz you need a module for that band with the same footprint, for instance the **RA-01S** (SX1268) or an **E22-400M22S**. In IARU Region 2, a 915 MHz module works for the 33 cm band.
 
-The firmware detects by itself whether the chip is an SX1262 or an SX1268 and whether it has a TCXO or a crystal.
+433 MHz modules checked on paper (both carry an SX1268):
+
+| Module | Oscillator | Antenna switch | Setting |
+|---|---|---|---|
+| **RA-01S** | Crystal | Internal | None: the firmware falls back to crystal by itself (`tcxo 0` saves the attempt) |
+| **E22-400M22S** | TCXO | External | `tcxo 1.8`. The board must have **DIO2 tied to TXEN** and RXEN on P0.17; without that bridge the module receives but does not transmit |
+
+The firmware detects by itself whether the chip is an SX1262 or an SX1268 and, if the module has no TCXO, falls back to crystal.
 
 ## Install
 

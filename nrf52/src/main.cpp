@@ -74,8 +74,11 @@ static bool saveConfig() {
 }
 
 // ---- radio ----------------------------------------------------------------------------------------------------------
+// La tension del TCXO va en el campo de configuracion de RadioLib antes de begin(); si el modulo lleva cristal (RA-01S),
+// RadioLib lo detecta al arrancar y pasa el solo a cristal.
 template <class T> static int16_t beginChip(T& r, float tcxoV) {
-    return RLCompat::beginLoRaDefault(r, (float)cfg.freqHz / 1e6f, tcxoV);
+    r.tcxoVoltage = RLCompat::tcxoVoltage(tcxoV);
+    return RLCompat::beginLoRaDefault(r, (float)cfg.freqHz / 1e6f, 0.0f);
 }
 
 static void startReceive() {
@@ -87,22 +90,20 @@ static void startReceive() {
 static bool setupRadio() {
     radioOk = false;
     receiving = false;
-    // El modulo puede ser SX1262 o SX1268, con TCXO (HT-RA62) o con cristal (RA-01S / RA-01SH): se prueban las combinaciones
-    const float tcxoFirst = (float)cfg.tcxoV, tcxoSecond = cfg.tcxoV > 0.5 ? 0.0f : 1.8f;
+    // El chip puede ser SX1268 (433 MHz: RA-01S, E22-400M22S) o SX1262 (868 / 915 MHz: HT-RA62, RA-01SH): por la frecuencia
+    // se prueba primero el que toca y, si no contesta, el otro
+    const bool first68 = cfg.freqHz < 600000000L;
     int16_t state = RADIOLIB_ERR_UNKNOWN;
-    for (int attempt = 0; attempt < 4 && state != RADIOLIB_ERR_NONE; attempt++) {
-        isSx1268 = (attempt & 1) != 0;
-        const float tcxo = attempt < 2 ? tcxoFirst : tcxoSecond;
-        state = isSx1268 ? beginChip(radio68, tcxo) : beginChip(radio62, tcxo);
-        if (state == RADIOLIB_ERR_NONE) {
-            Serial.print("Radio: "); Serial.print(isSx1268 ? "SX1268" : "SX1262");
-            Serial.println(tcxo > 0.5f ? ", TCXO" : ", crystal");
-        }
+    for (int attempt = 0; attempt < 2 && state != RADIOLIB_ERR_NONE; attempt++) {
+        isSx1268 = (attempt == 0) == first68;
+        state = isSx1268 ? beginChip(radio68, (float)cfg.tcxoV) : beginChip(radio62, (float)cfg.tcxoV);
     }
     if (state != RADIOLIB_ERR_NONE) {
         Serial.print("ERROR radio not found, state "); Serial.println(state);
         return false;
     }
+    Serial.print("Radio: "); Serial.print(isSx1268 ? "SX1268" : "SX1262");
+    Serial.println((isSx1268 ? radio68.tcxoVoltage : radio62.tcxoVoltage) != VoltageNone ? ", TCXO" : ", crystal");
     RADIO(setDio2AsRfSwitch(true));
     RADIO(setRfSwitchPins(LORA_RXEN, RADIOLIB_NC));
     RADIO(setFrequency(FreqCorr::correctedHz(cfg.freqHz, cfg.ppm)));
