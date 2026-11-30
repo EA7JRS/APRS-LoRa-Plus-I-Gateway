@@ -1,0 +1,459 @@
+/* Copyright (C) 2026 Ricardo Guzman - CA2RXU
+ *
+ * This file is part of LoRa APRS iGate.
+ *
+ * LoRa APRS iGate is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * LoRa APRS iGate is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with LoRa APRS iGate. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include <ArduinoJson.h>
+#include <WiFi.h>
+#include "network_manager.h"
+#include "configuration.h"
+#include "lora_utils.h"
+#include "fw_update.h"
+#include "digi_utils.h"
+#include "aprs_is_utils.h"
+#include "psk_reporter.h"
+#include "emergency_utils.h"
+#include "web_utils.h"
+#include "map_utils.h"
+#include "display.h"
+#include "utils.h"
+
+
+extern Configuration               Config;
+extern String                      versionNumber;
+extern WiFiClient                  aprsIsClient;
+extern NetManager              *networkManager;
+extern uint32_t                    lastBeaconTx;
+extern std::vector<ReceivedPacket> receivedPackets;
+
+extern const char web_index_html[] asm("_binary_data_embed_index_html_gz_start");
+extern const char web_index_html_end[] asm("_binary_data_embed_index_html_gz_end");
+extern const size_t web_index_html_len = web_index_html_end - web_index_html;
+
+// Declare external symbols for the embedded image data
+extern const unsigned char favicon_data[] asm("_binary_data_embed_favicon_png_gz_start");
+extern const unsigned char favicon_data_end[] asm("_binary_data_embed_favicon_png_gz_end");
+extern const size_t favicon_data_len = favicon_data_end - favicon_data;
+
+extern const unsigned char aprs_symbols_24_0_data[] asm("_binary_data_embed_aprs_symbols_24_0_png_gz_start");
+extern const unsigned char aprs_symbols_24_0_data_end[] asm("_binary_data_embed_aprs_symbols_24_0_png_gz_end");
+extern const size_t aprs_symbols_24_0_data_len = aprs_symbols_24_0_data_end - aprs_symbols_24_0_data;
+
+extern const unsigned char aprs_symbols_24_1_data[] asm("_binary_data_embed_aprs_symbols_24_1_png_gz_start");
+extern const unsigned char aprs_symbols_24_1_data_end[] asm("_binary_data_embed_aprs_symbols_24_1_png_gz_end");
+extern const size_t aprs_symbols_24_1_data_len = aprs_symbols_24_1_data_end - aprs_symbols_24_1_data;
+
+extern const unsigned char aprs_symbols_24_2_data[] asm("_binary_data_embed_aprs_symbols_24_2_png_gz_start");
+extern const unsigned char aprs_symbols_24_2_data_end[] asm("_binary_data_embed_aprs_symbols_24_2_png_gz_end");
+extern const size_t aprs_symbols_24_2_data_len = aprs_symbols_24_2_data_end - aprs_symbols_24_2_data;
+
+
+namespace WEB_Utils {
+
+    AsyncWebServer server(80);
+
+    void handleNotFound(AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse(404, "text/plain", "Not found");
+        response->addHeader("Cache-Control", "max-age=3600");
+        request->send(response);
+    }
+
+    void handleStatus(AsyncWebServerRequest *request) {
+        request->send(200, "text/plain", "OK");
+    }
+
+    // Estado para el Panel de la WebUI (APRS LoRa+ iGate, EA7JRS)
+    void handleStatusJson(AsyncWebServerRequest *request) {
+        if(Config.webadmin.active && !request->authenticate(Config.webadmin.username.c_str(), Config.webadmin.password.c_str()))
+            return request->requestAuthentication();
+        JsonDocument doc;
+        doc["version"]      = versionNumber;
+        doc["board"]        = FW_Update::boardId();
+        doc["caps"]         = "digi,igate,psk,emergency";      // lo que este firmware ya hace: la WebUI oculta el resto
+        doc["uptimeSec"]    = (uint32_t)(millis() / 1000);
+        doc["is"]           = APRS_IS_Utils::state() == 3;
+        doc["isState"]      = APRS_IS_Utils::state();
+        doc["isServer"]     = APRS_IS_Utils::serverId();
+        doc["isUp"]         = APRS_IS_Utils::stats().rfToIs;
+        doc["isDown"]       = APRS_IS_Utils::stats().isToRf;
+        doc["isLimited"]    = APRS_IS_Utils::stats().rateLimited;
+        doc["server"]       = APRS_IS_Utils::serverName();
+        doc["wifi"]         = WiFi.RSSI();
+        const DIGI_Utils::Stats& d = DIGI_Utils::stats();
+        doc["digi"]         = d.repeated;
+        doc["dupes"]        = d.duplicates;
+        doc["viscous"]      = d.viscousDropped;
+        doc["limited"]      = d.rateLimited;
+        doc["pskSent"]      = PSK_Reporter::reported();
+        doc["pskPending"]   = PSK_Reporter::pending();
+        EMERGENCY_Utils::toJson(doc["emergencies"].to<JsonArray>());
+        String out;
+        serializeJson(doc, out);
+        AsyncWebServerResponse *response = request->beginResponse(200, "application/json", out);
+        response->addHeader("Cache-Control", "no-store");
+        request->send(response);
+    }
+
+    void handleHome(AsyncWebServerRequest *request) {
+        if(Config.webadmin.active && !request->authenticate(Config.webadmin.username.c_str(), Config.webadmin.password.c_str()))
+            return request->requestAuthentication();
+
+        AsyncWebServerResponse *response = request->beginResponse(200, "text/html", (const uint8_t*)web_index_html, web_index_html_len);
+        response->addHeader("Content-Encoding", "gzip");
+        request->send(response);
+    }
+
+    void handleFavicon(AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse(200, "image/x-icon", (const uint8_t*)favicon_data, favicon_data_len);
+        response->addHeader("Content-Encoding", "gzip");
+        request->send(response);
+    }
+
+    void handleAprsSymbols24Primary(AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse(
+            200,
+            "image/png",
+            (const uint8_t*)aprs_symbols_24_0_data,
+            aprs_symbols_24_0_data_len
+        );
+        response->addHeader("Content-Encoding", "gzip");
+        response->addHeader("Cache-Control", "max-age=3600");
+        request->send(response);
+    }
+
+    void handleAprsSymbols24Alternate(AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse(
+            200,
+            "image/png",
+            (const uint8_t*)aprs_symbols_24_1_data,
+            aprs_symbols_24_1_data_len
+        );
+        response->addHeader("Content-Encoding", "gzip");
+        response->addHeader("Cache-Control", "max-age=3600");
+        request->send(response);
+    }
+
+    void handleAprsSymbols24Overlay(AsyncWebServerRequest *request) {
+        AsyncWebServerResponse *response = request->beginResponse(
+            200,
+            "image/png",
+            (const uint8_t*)aprs_symbols_24_2_data,
+            aprs_symbols_24_2_data_len
+        );
+        response->addHeader("Content-Encoding", "gzip");
+        response->addHeader("Cache-Control", "max-age=3600");
+        request->send(response);
+    }
+
+    void handleReadConfiguration(AsyncWebServerRequest *request) {
+        if(Config.webadmin.active && !request->authenticate(Config.webadmin.username.c_str(), Config.webadmin.password.c_str()))
+            return request->requestAuthentication();
+
+        File file = SPIFFS.open("/igate_conf.json");
+
+        String fileContent;
+        while(file.available()){
+            fileContent += String((char)file.read());
+        }
+
+        request->send(200, "application/json", fileContent);
+    }
+
+    void handleReceivedPackets(AsyncWebServerRequest *request) {
+        JsonDocument data;
+
+        for (int i = 0; i < receivedPackets.size(); i++) {
+            data[i]["rxDate"]   = receivedPackets[i].rxDate;
+            data[i]["rxTime"]   = receivedPackets[i].rxTime;
+            data[i]["packet"]   = receivedPackets[i].packet;
+            data[i]["RSSI"]     = receivedPackets[i].RSSI;
+            data[i]["SNR"]      = receivedPackets[i].SNR;
+        }
+
+        String buffer;
+
+        serializeJson(data, buffer);
+
+        request->send(200, "application/json", buffer);
+    }
+
+    void handleStations(AsyncWebServerRequest *request) {
+        request->send(200, "application/json", MAP_Utils::getStationsJson());
+    }
+
+    void handleWriteConfiguration(AsyncWebServerRequest *request) {
+        Serial.println("Got new Configuration Data from www");
+
+        auto getParamStringSafe = [&](const String& name, const String& defaultValue = "") -> String {
+            if (request->hasParam(name, true)) {
+                return request->getParam(name, true)->value();
+            }
+            return defaultValue;
+        };
+
+        auto getParamIntSafe = [&](const String& name, int defaultValue = 0) -> int {
+            if (request->hasParam(name, true)) {
+                return request->getParam(name, true)->value().toInt();
+            }
+            return defaultValue;
+        };
+
+        auto getParamFloatSafe = [&](const String& name, float defaultValue = 0.0) -> float {
+            if (request->hasParam(name, true)) {
+                return request->getParam(name, true)->value().toFloat();
+            }
+            return defaultValue;
+        };
+
+        auto getParamDoubleSafe = [&](const String& name, double defaultValue = 0.0) -> double {
+            if (request->hasParam(name, true)) {
+                return request->getParam(name, true)->value().toDouble();
+            }
+            return defaultValue;
+        };
+
+        int networks = getParamIntSafe("wifi.APs");
+
+        Config.wifiAPs = {};
+
+        for (int i = 0; i < networks; i++) {
+            WiFi_AP wifiap;
+            wifiap.ssid                   = getParamStringSafe("wifi.AP." + String(i) + ".ssid");
+            wifiap.password               = getParamStringSafe("wifi.AP." + String(i) + ".password");
+
+            Config.wifiAPs.push_back(wifiap);
+        }
+
+        Config.startupDelay                 = getParamIntSafe("startupDelay", Config.startupDelay);
+
+        Config.callsign                     = getParamStringSafe("callsign", Config.callsign);
+        Config.tacticalCallsign             = getParamStringSafe("tacticalCallsign", Config.tacticalCallsign);
+        Config.wifiAutoAP.enabled           = request->hasParam("wifi.autoAP.enabled", true);
+        Config.wifiAutoAP.password          = getParamStringSafe("wifi.autoAP.password", Config.wifiAutoAP.password);
+        Config.wifiAutoAP.timeout           = getParamIntSafe("wifi.autoAP.timeout", Config.wifiAutoAP.timeout);
+
+        Config.aprs_is.active               = request->hasParam("aprs_is.active", true);
+        if (Config.aprs_is.active) {
+            Config.aprs_is.messagesToRF     = request->hasParam("aprs_is.messagesToRF", true);
+            Config.aprs_is.objectsToRF      = request->hasParam("aprs_is.objectsToRF", true);
+            Config.aprs_is.is2Metadata      = request->hasParam("aprs_is.is2Metadata", true);
+            Config.aprs_is.server           = getParamStringSafe("aprs_is.server", Config.aprs_is.server);
+            Config.aprs_is.serverAuto       = request->hasParam("aprs_is.serverAuto", true);
+            Config.aprs_is.passcode         = getParamStringSafe("aprs_is.passcode", Config.aprs_is.passcode);
+            Config.aprs_is.port             = getParamIntSafe("aprs_is.port", Config.aprs_is.port);
+            Config.aprs_is.filter           = getParamStringSafe("aprs_is.filter", Config.aprs_is.filter);
+        }
+
+        Config.beacon.interval              = getParamIntSafe("beacon.interval", Config.beacon.interval);
+        Config.beacon.sendViaAPRSIS         = request->hasParam("beacon.sendViaAPRSIS", true);
+        Config.beacon.sendViaRF             = request->hasParam("beacon.sendViaRF", true);
+        Config.beacon.beaconFreq            = getParamIntSafe("beacon.beaconFreq", Config.beacon.beaconFreq);
+        Config.beacon.latitude              = getParamDoubleSafe("beacon.latitude", Config.beacon.latitude);
+        Config.beacon.longitude             = getParamDoubleSafe("beacon.longitude", Config.beacon.longitude);
+        Config.beacon.comment               = getParamStringSafe("beacon.comment", Config.beacon.comment);
+        Config.beacon.rfCommentEveryXBeacons = getParamIntSafe("beacon.rfCommentEveryXBeacons", Config.beacon.rfCommentEveryXBeacons);
+        Config.beacon.overlay               = getParamStringSafe("beacon.overlay", Config.beacon.overlay);
+        Config.beacon.symbol                = getParamStringSafe("beacon.symbol", Config.beacon.symbol);
+        Config.beacon.path                  = getParamStringSafe("beacon.path", Config.beacon.path);
+
+        Config.beacon.statusActive          = request->hasParam("beacon.statusActive", true);
+        if (Config.beacon.statusActive) {
+            Config.beacon.statusPacket      = getParamStringSafe("beacon.statusPacket", Config.beacon.statusPacket);
+        }
+
+        Config.beacon.gpsActive             = request->hasParam("beacon.gpsActive", true);
+        Config.beacon.ambiguityLevel        = getParamIntSafe("beacon.ambiguityLevel", Config.beacon.ambiguityLevel);
+
+        Config.personalNote                 = getParamStringSafe("personalNote", Config.personalNote);
+
+        Config.blacklist                    = getParamStringSafe("blacklist", Config.blacklist);
+
+        Config.igate.heardWindowMin         = constrain(getParamIntSafe("igate.heardWindowMin", Config.igate.heardWindowMin), 5, 240);
+        Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
+        Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
+        Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+
+        Config.pskReporter.active           = request->hasParam("pskReporter.active", true);
+        Config.pskReporter.antenna          = getParamStringSafe("pskReporter.antenna", Config.pskReporter.antenna);
+
+        Config.digi.mode                    = getParamIntSafe("digi.mode", Config.digi.mode);
+        Config.digi.ecoMode                 = getParamIntSafe("digi.ecoMode", Config.digi.ecoMode);
+        Config.digi.backupDigiMode          = request->hasParam("digi.backupDigiMode", true);
+        Config.digi.maxHops                 = constrain(getParamIntSafe("digi.maxHops", Config.digi.maxHops), 1, 3);
+        Config.digi.aliases                 = getParamStringSafe("digi.aliases", Config.digi.aliases);
+        Config.digi.directOnly              = request->hasParam("digi.directOnly", true);
+        Config.digi.dupeSec                 = constrain(getParamIntSafe("digi.dupeSec", Config.digi.dupeSec), 5, 120);
+        Config.digi.viscousSec              = constrain(getParamIntSafe("digi.viscousSec", Config.digi.viscousSec), 0, 8);
+        Config.digi.ratePerMin              = constrain(getParamIntSafe("digi.ratePerMin", Config.digi.ratePerMin), 0, 60);
+        Config.digi.srcRatePerMin           = constrain(getParamIntSafe("digi.srcRatePerMin", Config.digi.srcRatePerMin), 0, 30);
+        Config.digi.trapExcess              = request->hasParam("digi.trapExcess", true);
+
+        Config.loramodule.rxActive          = request->hasParam("lora.rxActive", true);
+        Config.loramodule.rxFreq            = getParamIntSafe("lora.rxFreq", Config.loramodule.rxFreq);
+        Config.loramodule.rxSpreadingFactor = getParamIntSafe("lora.rxSpreadingFactor", Config.loramodule.rxSpreadingFactor);
+        Config.loramodule.rxCodingRate4     = getParamIntSafe("lora.rxCodingRate4", Config.loramodule.rxCodingRate4);
+        Config.loramodule.rxSignalBandwidth = getParamIntSafe("lora.rxSignalBandwidth", Config.loramodule.rxSignalBandwidth);
+        Config.loramodule.txActive          = request->hasParam("lora.txActive", true);
+        Config.loramodule.txFreq            = getParamIntSafe("lora.txFreq", Config.loramodule.txFreq);
+        Config.loramodule.txSpreadingFactor = getParamIntSafe("lora.txSpreadingFactor", Config.loramodule.txSpreadingFactor);
+        Config.loramodule.txCodingRate4     = getParamIntSafe("lora.txCodingRate4", Config.loramodule.txCodingRate4);
+        Config.loramodule.txSignalBandwidth = getParamIntSafe("lora.txSignalBandwidth", Config.loramodule.txSignalBandwidth);
+        Config.loramodule.power             = LoRa_Utils::validPower(getParamIntSafe("lora.power", Config.loramodule.power));  // saved as the power the radio chip really uses
+        if (Config.loramodule.txActive)
+            Config.loramodule.cadActive     = request->hasParam("lora.cadActive", true);
+
+        Config.display.alwaysOn             = request->hasParam("display.alwaysOn", true);
+        if (!Config.display.alwaysOn) {
+            Config.display.timeout          = getParamIntSafe("display.timeout", Config.display.timeout);
+        }
+        Config.display.turn180              = request->hasParam("display.turn180", true);
+
+        Config.battery.sendInternalVoltage          = request->hasParam("battery.sendInternalVoltage", true);
+        Config.battery.monitorInternalVoltage       = request->hasParam("battery.monitorInternalVoltage", true);
+        if (Config.battery.monitorInternalVoltage) {
+            Config.battery.internalSleepVoltage     = getParamFloatSafe("battery.internalSleepVoltage", Config.battery.internalSleepVoltage);
+        }
+
+        Config.battery.sendExternalVoltage          = request->hasParam("battery.sendExternalVoltage", true);
+        if (Config.battery.sendExternalVoltage) {
+            Config.battery.useExternalI2CSensor     = request->hasParam("battery.useExternalI2CSensor", true);
+        }
+        if (Config.battery.sendExternalVoltage) {
+            Config.battery.externalVoltagePin       = getParamIntSafe("battery.externalVoltagePin", Config.battery.externalVoltagePin);
+            Config.battery.voltageDividerR1         = getParamFloatSafe("battery.voltageDividerR1", Config.battery.voltageDividerR1);
+            Config.battery.voltageDividerR2         = getParamFloatSafe("battery.voltageDividerR2", Config.battery.voltageDividerR2);
+        }
+        Config.battery.monitorExternalVoltage       = request->hasParam("battery.monitorExternalVoltage", true);
+        if (Config.battery.monitorExternalVoltage) {
+            Config.battery.externalSleepVoltage     = getParamFloatSafe("battery.externalSleepVoltage", Config.battery.externalSleepVoltage);
+        }
+        Config.battery.sendVoltageAsTelemetry       = request->hasParam("battery.sendVoltageAsTelemetry", true);
+
+        Config.wxsensor.active                      = request->hasParam("wxsensor.active", true);
+        if (Config.wxsensor.active) {
+            Config.wxsensor.heightCorrection        = getParamIntSafe("wxsensor.heightCorrection", Config.wxsensor.heightCorrection);
+            Config.wxsensor.temperatureCorrection   = getParamFloatSafe("wxsensor.temperatureCorrection", Config.wxsensor.temperatureCorrection);
+            Config.beacon.symbol = "_";
+        }
+
+        Config.syslog.active                    = request->hasParam("syslog.active", true);
+        if (Config.syslog.active) {
+            Config.syslog.server                = getParamStringSafe("syslog.server", Config.syslog.server);
+            Config.syslog.port                  = getParamIntSafe("syslog.port", Config.syslog.port);
+            Config.syslog.logBeaconOverTCPIP    = request->hasParam("syslog.logBeaconOverTCPIP", true);
+        }
+
+        Config.tnc.enableServer             = request->hasParam("tnc.enableServer", true);
+        Config.tnc.enableSerial             = request->hasParam("tnc.enableSerial", true);
+        Config.tnc.acceptOwn                = request->hasParam("tnc.acceptOwn", true);
+        Config.tnc.aprsBridgeActive         = request->hasParam("tnc.aprsBridgeActive", true);
+        Config.tnc.kissProtocol             = getParamStringSafe("tnc.kissProtocol", Config.tnc.kissProtocol ? "KISS" : "TNC2") != "TNC2";
+
+        Config.mqtt.active                  = request->hasParam("mqtt.active", true);
+        if (Config.mqtt.active) {
+            Config.mqtt.server              = getParamStringSafe("mqtt.server", Config.mqtt.server);
+            Config.mqtt.topic               = getParamStringSafe("mqtt.topic", Config.mqtt.topic);
+            Config.mqtt.username            = getParamStringSafe("mqtt.username", Config.mqtt.username);
+            Config.mqtt.password            = getParamStringSafe("mqtt.password", Config.mqtt.password);
+            Config.mqtt.port                = getParamIntSafe("mqtt.port", Config.mqtt.port);
+            Config.mqtt.beaconOverMqtt      = request->hasParam("mqtt.beaconOverMqtt", true);
+            Config.mqtt.emergency           = request->hasParam("mqtt.emergency", true);
+        }
+
+        Config.rebootMode                   = request->hasParam("other.rebootMode", true);
+        if (Config.rebootMode) {
+            Config.rebootModeTime           = getParamIntSafe("other.rebootModeTime", Config.rebootModeTime);
+        }
+
+        Config.ota.username                 = getParamStringSafe("ota.username", Config.ota.username);
+        Config.ota.password                 = getParamStringSafe("ota.password", Config.ota.password);
+
+        Config.webadmin.active              = request->hasParam("webadmin.active", true);
+        if (Config.webadmin.active) {
+            Config.webadmin.username        = getParamStringSafe("webadmin.username", Config.webadmin.username);
+            Config.webadmin.password        = getParamStringSafe("webadmin.password", Config.webadmin.password);
+        }
+
+        Config.remoteManagement.managers    = getParamStringSafe("remoteManagement.managers", Config.remoteManagement.managers);
+        Config.remoteManagement.rfOnly      = request->hasParam("remoteManagement.rfOnly", true);
+
+        Config.ntp.server                   = getParamStringSafe("ntp.server", Config.ntp.server);
+        Config.ntp.gmtCorrection            = getParamFloatSafe("ntp.gmtCorrection", Config.ntp.gmtCorrection);
+
+        Config.rememberStationTime          = getParamIntSafe("other.rememberStationTime", Config.rememberStationTime);
+
+        bool saveSuccess = Config.writeFile();
+
+        if (saveSuccess) {
+            Serial.println("Configuration saved successfully");
+            AsyncWebServerResponse *response = request->beginResponse(302, "text/html", "");
+            response->addHeader("Location", "/?success=1");
+            request->send(response);
+
+            displayToggle(false);
+            delay(500);
+            ESP.restart();
+        } else {
+            Serial.println("Error saving configuration!");
+            String errorPage = "<!DOCTYPE html><html><head><title>Error</title></head><body>";
+            errorPage += "<h1>Configuration Error:</h1>";
+            errorPage += "<p>Couldn't save new configuration. Please try again.</p>";
+            errorPage += "<a href='/'>Back</a></body></html>";
+
+            AsyncWebServerResponse *response = request->beginResponse(500, "text/html", errorPage);
+            request->send(response);
+        }
+    }
+
+    void handleAction(AsyncWebServerRequest *request) {
+        String type = request->getParam("type", false)->value();
+
+        if (type == "send-beacon") {
+            lastBeaconTx = 0;
+
+            request->send(200, "text/plain", "Beacon will be sent in a while");
+        } else if (type == "reboot") {
+            displayToggle(false);
+            ESP.restart();
+        } else {
+            request->send(404, "text/plain", "Not Found");
+        }
+    }
+
+    void setup() {
+        if (Config.digi.ecoMode == 0 && networkManager->hasActiveInterface()) {  // no WiFi STA/AP or Ethernet started = no TCP/IP stack
+            server.on("/", HTTP_GET, handleHome);
+            server.on("/status", HTTP_GET, handleStatus);
+            server.on("/status.json", HTTP_GET, handleStatusJson);
+            server.on("/received-packets.json", HTTP_GET, handleReceivedPackets);
+            server.on("/stations.json", HTTP_GET, handleStations);
+            server.on("/configuration.json", HTTP_GET, handleReadConfiguration);
+            server.on("/configuration.json", HTTP_POST, handleWriteConfiguration);
+            server.on("/action", HTTP_POST, handleAction);
+            server.on("/favicon.png", HTTP_GET, handleFavicon);
+            server.on("/aprs-symbols-24-0.png", HTTP_GET, handleAprsSymbols24Primary);
+            server.on("/aprs-symbols-24-1.png", HTTP_GET, handleAprsSymbols24Alternate);
+            server.on("/aprs-symbols-24-2.png", HTTP_GET, handleAprsSymbols24Overlay);
+
+            FW_Update::registerRoutes(server);     // informacion y actualizacion propias (sustituyen a ElegantOTA)
+
+            server.onNotFound(handleNotFound);
+
+            server.begin();
+        }
+    }
+
+}

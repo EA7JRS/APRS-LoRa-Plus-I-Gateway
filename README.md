@@ -1,0 +1,85 @@
+# APRS LoRa+ iGate
+
+![license](https://img.shields.io/badge/license-GPL--3.0-blue) ![platform](https://img.shields.io/badge/platform-ESP32%20%7C%20ESP32--S2%20%7C%20ESP32--S3%20%7C%20ESP32--C3-lightgrey) [![Donate · PayPal.me](https://img.shields.io/badge/Donate-paypal.me%2Fea7jrs-0070E0?logo=paypal&logoColor=white)](https://paypal.me/ea7jrs)
+
+**APRS LoRa+ iGate** es el iGate y digipeater del ecosistema [APRS LoRa+](https://github.com/EA7JRS/APRS-LoRa-Plus), para placas ESP32 con radio LoRa. © 2026 Manuel - EA7JRS.
+
+Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_iGate) de Ricardo Guzmán (CA2RXU), GPL-3.0, y le añade las reglas de un iGate y un digipeater APRS completos, una WebUI propia en español e inglés y las dependencias al día.
+
+> **English:** APRS LoRa+ iGate is the iGate and digipeater of the APRS LoRa+ ecosystem, for ESP32 boards with a LoRa radio. It is based on Ricardo Guzman's (CA2RXU) LoRa APRS iGate firmware (GPL-3.0) and adds full APRS iGate and digipeater rules, its own Web UI in Spanish and English and up-to-date dependencies. See [English summary](#english).
+
+> **Estado: en desarrollo.** El firmware compila para las placas probadas en compilación y el motor de reglas pasa sus pruebas en PC, pero **todavía no se ha probado en hardware ni contra un servidor APRS-IS real**. No hay release publicada.
+
+## Qué hace
+
+| Área | Qué aporta |
+|---|---|
+| **Digipeater** | Paradigma WIDEn-N como aprx y Dire Wolf: relleno WIDE1-1, WIDEn-N con N máximo, indicativo propio y alias, corte de rutas abusivas, duplicados (origen, destino sin SSID e información, 30 s), retardo viscoso y límites por minuto y por estación. Los ejemplos del algoritmo de WB2OSZ son pruebas del proyecto. |
+| **iGate, radio → Internet** | Los paquetes se suben sin modificar (byte a byte), con qAR / qAO. Nunca con NOGATE, RFONLY o TCPIP en la ruta; de un paquete de terceros se sube el interior. Sin filtro de duplicados hacia el servidor. |
+| **iGate, Internet → radio** | Solo mensajes para estaciones oídas por radio hace poco y a pocos saltos, cuyo remitente no esté en radio; formato de terceros, límite por minuto y posición de cortesía del remitente. Es lo que necesitan los servicios por mensaje (Winlink APRSLink, SMSGTE, WXBOT…). |
+| **Acceso a APRS-IS** | Según las notas de aprsc para autores de iGates: una sola conexión, DNS en cada intento, reintentos de 5 s a 5 min, respuesta de acceso comprobada, vigilancia del enlace (90 s) y servidor regional de aprs2.net elegido por la posición. |
+| **Símbolo y SSID** | El símbolo sale del SSID y de las funciones activas según las tablas de APRS (`L&`, `R&`, `1#`, `L#`, `V#`, `I#`, `/_`…). |
+| **Emergencias** | Un Mic-E «Emergency» se destaca en el Panel, en la pantalla y por MQTT (`<tema>/emergency`). |
+| **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
+| **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar y actualización del firmware desde un archivo `.bin`. |
+| **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
+| **Dependencias** | Plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 y el resto de librerías al nivel del tracker APRS LoRa+. |
+
+## Pendiente
+
+- Modos de recepción del ecosistema: APRS FSK 9600 (G3RUH, FX.25, IL2P), AIS LoRa / MAPRS, SSDV y CW con locator, con modo fijo y escaneo opcional.
+- Aviso de versión nueva y actualización automática con franja horaria.
+- Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
+- Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
+- Identificador APRS propio (de momento usa `APLJRT`, el del tracker).
+- Manuales, guía rápida, instalador web y primera release.
+
+## Placas
+
+Las 54 variantes ESP32 de la base (LilyGO T-Beam, T-Beam Supreme, LoRa32, T3S3, T-Deck; Heltec V2 / V3 / V4, Wireless Stick, Wireless Tracker, Wireless Paper; RAK3112 / RAK3312; QRP Labs LightGateway; XIAO ESP32-S3 + Wio SX1262; DIY con SX1278 o Ebyte E22 / E32 / E220…). Las variantes RP2350 y con módem 4G de la base no están incluidas.
+
+Compiladas hasta ahora: `heltec_wifi_lora_32_V3`, `ttgo-lora32-v21`, `ttgo-t-beam-v1_2`, `ttgo_t_beam_s3_SUPREME_v3` y `ESP32C3_DIY_1W_LoRa_E22_400M30S`.
+
+## Compilar y probar
+
+```sh
+pio run -e heltec_wifi_lora_32_V3          # firmware
+g++ -std=c++17 -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o /tmp/test_gate && /tmp/test_gate
+g++ -std=c++17 -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o /tmp/test_is && /tmp/test_is
+g++ -std=c++17 -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o /tmp/test_psk && /tmp/test_psk
+```
+
+El motor de reglas (`lib/aprs_gate`) no depende de Arduino: digipeater, iGate, acceso a APRS-IS, Mic-E y PSK Reporter se prueban en un PC.
+
+## Documentación
+
+- [Servicios por mensaje APRS a través del iGate y órdenes de Winlink APRSLink](docs/SERVICIOS_APRS.md) · [English](docs/APRS_SERVICES_EN.md)
+
+## Referencias
+
+- [APRS Digipeater Algorithm](https://github.com/wb2osz/aprsspec) y APRS 1.2 (WB2OSZ).
+- [Notas de aprsc para autores de iGates](https://github.com/hessu/aprsc/blob/main/doc/IGATE-HINTS.md).
+- [SSID recomendados](http://www.aprs.org/aprs11/SSIDs.txt) y [tablas de símbolos](http://www.aprs.org/symbols/symbolsX.txt) de APRS.
+- [PSK Reporter, información para desarrolladores](https://pskreporter.info/pskdev.html).
+
+## Créditos y licencia
+
+GNU GPL v3 (ver [`LICENSE`](LICENSE)). Cadena de autoría y componentes de terceros en [`CREDITS.md`](CREDITS.md). Cambios en [`CHANGELOG.md`](CHANGELOG.md).
+
+<a name="english"></a>
+## English
+
+**Status: under development.** The firmware builds for the boards listed above and the rules engine passes its PC tests, but it has **not been tested on hardware or against a real APRS-IS server yet**. There is no release.
+
+What it adds to the base firmware:
+
+- **Digipeater** following the WIDEn-N paradigm like aprx and Dire Wolf: WIDE1-1 fill-in, WIDEn-N with a maximum N, own callsign and aliases, trapping of abusive paths, duplicate suppression (source, destination without SSID and information, 30 s), viscous delay and per-minute / per-station limits.
+- **iGate RF → Internet**: packets are gated unmodified, byte for byte, with qAR / qAO; never with NOGATE, RFONLY or TCPIP in the path; the inner packet of a third-party frame is gated.
+- **iGate Internet → RF**: only messages to stations recently heard on RF within a few hops, whose sender is not on RF; third-party format, a per-minute limit and the sender's courtesy position. This is what message services (Winlink APRSLink, SMSGTE, WXBOT…) need.
+- **APRS-IS access** following the aprsc notes for iGate authors: single connection, DNS on every attempt, 5 s to 5 min back-off, checked login response, link watchdog and regional aprs2.net server chosen from the station position.
+- **Symbol from SSID** and enabled functions, per the APRS tables.
+- **Mic-E emergency** alerts on the dashboard, the display and MQTT.
+- **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
+- **Up-to-date dependencies**: espressif32 8.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
+
+Still to do: the ecosystem receive modes (APRS FSK 9600, AIS LoRa / MAPRS, SSDV, CW), automatic updates, directed queries, manuals, web installer and the first release.

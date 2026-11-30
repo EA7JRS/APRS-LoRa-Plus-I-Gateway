@@ -1,0 +1,1 @@
+{ "name": "aprs_gate", "version": "1.0.0", "description": "APRS digipeater and iGate rules engine (APRS LoRa+ iGate)", "authors": [{ "name": "Manuel - EA7JRS" }], "license": "GPL-3.0-or-later", "frameworks": "*", "platforms": "*" }
