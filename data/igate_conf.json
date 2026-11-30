@@ -147,5 +147,29 @@
     "validation": {
         "callsign": "",
         "dmrId": 0
+    },
+    "gps": {
+        "useGps": true,
+        "useGalileo": true,
+        "useBeidou": false,
+        "useGlonass": false,
+        "useQzss": false,
+        "useSbas": true,
+        "assistNow": true,
+        "sbasDiffCorr": true,
+        "sbasRanging": true,
+        "sbasIntegrity": false,
+        "ppsEnabled": true,
+        "ppsRising": true,
+        "nmeaLean": true,
+        "dynModel": 0,
+        "rateMs": 1000,
+        "minElev": 5,
+        "staticHoldCms": 0,
+        "staticHoldDistM": 0,
+        "ppsFreqHz": 1,
+        "ppsLenMs": 100,
+        "ppsCableDelayNs": 50,
+        "ppsUserDelayNs": 0
     }
 }

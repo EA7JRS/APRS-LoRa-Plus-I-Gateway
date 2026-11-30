@@ -111,6 +111,28 @@ bool Configuration::writeFile() {
         data["igate"]["txLimitPerMin"]              = igate.txLimitPerMin;
         data["igate"]["courtesyPosit"]              = igate.courtesyPosit;
 
+        data["gps"]["useGps"]                      = gps.useGps;
+        data["gps"]["useGalileo"]                  = gps.useGalileo;
+        data["gps"]["useBeidou"]                   = gps.useBeidou;
+        data["gps"]["useGlonass"]                  = gps.useGlonass;
+        data["gps"]["useQzss"]                     = gps.useQzss;
+        data["gps"]["useSbas"]                     = gps.useSbas;
+        data["gps"]["assistNow"]                   = gps.assistNow;
+        data["gps"]["sbasDiffCorr"]                = gps.sbasDiffCorr;
+        data["gps"]["sbasRanging"]                 = gps.sbasRanging;
+        data["gps"]["sbasIntegrity"]               = gps.sbasIntegrity;
+        data["gps"]["ppsEnabled"]                  = gps.ppsEnabled;
+        data["gps"]["ppsRising"]                   = gps.ppsRising;
+        data["gps"]["nmeaLean"]                    = gps.nmeaLean;
+        data["gps"]["dynModel"]                    = gps.dynModel;
+        data["gps"]["rateMs"]                      = gps.rateMs;
+        data["gps"]["minElev"]                     = gps.minElev;
+        data["gps"]["staticHoldCms"]               = gps.staticHoldCms;
+        data["gps"]["staticHoldDistM"]             = gps.staticHoldDistM;
+        data["gps"]["ppsFreqHz"]                   = gps.ppsFreqHz;
+        data["gps"]["ppsLenMs"]                    = gps.ppsLenMs;
+        data["gps"]["ppsCableDelayNs"]             = gps.ppsCableDelayNs;
+        data["gps"]["ppsUserDelayNs"]              = gps.ppsUserDelayNs;
         data["pskReporter"]["active"]               = pskReporter.active;
         data["pskReporter"]["antenna"]              = pskReporter.antenna;
 
@@ -342,6 +364,28 @@ bool Configuration::readFile() {
         igate.txLimitPerMin             = constrain((int)(data["igate"]["txLimitPerMin"] | 6), 0, 30);
         igate.courtesyPosit             = data["igate"]["courtesyPosit"] | true;
 
+        gps.useGps                      = data["gps"]["useGps"] | true;
+        gps.useGalileo                  = data["gps"]["useGalileo"] | true;
+        gps.useBeidou                   = data["gps"]["useBeidou"] | false;
+        gps.useGlonass                  = data["gps"]["useGlonass"] | false;
+        gps.useQzss                     = data["gps"]["useQzss"] | false;
+        gps.useSbas                     = data["gps"]["useSbas"] | true;
+        gps.assistNow                   = data["gps"]["assistNow"] | true;
+        gps.sbasDiffCorr                = data["gps"]["sbasDiffCorr"] | true;
+        gps.sbasRanging                 = data["gps"]["sbasRanging"] | true;
+        gps.sbasIntegrity               = data["gps"]["sbasIntegrity"] | false;
+        gps.ppsEnabled                  = data["gps"]["ppsEnabled"] | true;
+        gps.ppsRising                   = data["gps"]["ppsRising"] | true;
+        gps.nmeaLean                    = data["gps"]["nmeaLean"] | true;
+        gps.dynModel                    = constrain((int)(data["gps"]["dynModel"] | 0), 0, 9);
+        gps.rateMs                      = constrain((int)(data["gps"]["rateMs"] | 1000), 1000, 10000);
+        gps.minElev                     = constrain((int)(data["gps"]["minElev"] | 5), 0, 30);
+        gps.staticHoldCms               = constrain((int)(data["gps"]["staticHoldCms"] | 0), 0, 255);
+        gps.staticHoldDistM             = constrain((int)(data["gps"]["staticHoldDistM"] | 0), 0, 1000);
+        gps.ppsFreqHz                   = constrain((int)(data["gps"]["ppsFreqHz"] | 1), 1, 10);
+        gps.ppsLenMs                    = constrain((int)(data["gps"]["ppsLenMs"] | 100), 1, 500);
+        gps.ppsCableDelayNs             = constrain((int)(data["gps"]["ppsCableDelayNs"] | 50), -32000, 32000);
+        gps.ppsUserDelayNs              = constrain((int)(data["gps"]["ppsUserDelayNs"] | 0), -1000000, 1000000);
         pskReporter.active              = data["pskReporter"]["active"] | false;
         pskReporter.antenna             = data["pskReporter"]["antenna"] | "";
 
@@ -594,6 +638,28 @@ void Configuration::setDefaultValues() {
     validation.callsign             = "";
     validation.dmrId                = 0;
 
+    gps.useGps                      = true;
+    gps.useGalileo                  = true;
+    gps.useBeidou                   = false;
+    gps.useGlonass                  = false;
+    gps.useQzss                     = false;
+    gps.useSbas                     = true;
+    gps.assistNow                   = true;
+    gps.sbasDiffCorr                = true;
+    gps.sbasRanging                 = true;
+    gps.sbasIntegrity               = false;
+    gps.ppsEnabled                  = true;
+    gps.ppsRising                   = true;
+    gps.nmeaLean                    = true;
+    gps.dynModel                    = 0;
+    gps.rateMs                      = 1000;
+    gps.minElev                     = 5;
+    gps.staticHoldCms               = 0;
+    gps.staticHoldDistM             = 0;
+    gps.ppsFreqHz                   = 1;
+    gps.ppsLenMs                    = 100;
+    gps.ppsCableDelayNs             = 50;
+    gps.ppsUserDelayNs              = 0;
     pskReporter.active              = false;
     pskReporter.antenna             = "";
 

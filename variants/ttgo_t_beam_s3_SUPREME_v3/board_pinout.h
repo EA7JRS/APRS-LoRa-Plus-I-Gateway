@@ -53,6 +53,7 @@
     #define HAS_GPS
     #define GPS_RX                  8
     #define GPS_TX                  9
+    #define GPS_CONFIG_CONSTELLATIONS       // u-blox M10 o Quectel L76K: se configura desde la WebUI (como en el tracker)
 
     #define BOARD_HAS_PSRAM
 

@@ -37,6 +37,33 @@ public:
     int     timeout;
 };
 
+// APRS LoRa+ iGate: receptor GNSS de la placa (u-blox M10 / Quectel L76K), como en el tracker. Solo placas con GPS_CONFIG_CONSTELLATIONS
+class GPSCONFIG {
+public:
+    bool    useGps;
+    bool    useGalileo;
+    bool    useBeidou;
+    bool    useGlonass;
+    bool    useQzss;
+    bool    useSbas;
+    bool    assistNow;
+    bool    sbasDiffCorr;
+    bool    sbasRanging;
+    bool    sbasIntegrity;
+    bool    ppsEnabled;
+    bool    ppsRising;
+    bool    nmeaLean;
+    int     dynModel;
+    int     rateMs;
+    int     minElev;
+    int     staticHoldCms;
+    int     staticHoldDistM;
+    int     ppsFreqHz;
+    int     ppsLenMs;
+    int     ppsCableDelayNs;
+    int     ppsUserDelayNs;
+};
+
 class BEACON {
 public:
     double  latitude;
@@ -234,6 +261,7 @@ public:
     DIGI                    digi;
     PSKREPORTER             pskReporter;
     VALIDATION              validation;
+    GPSCONFIG               gps;
     IGATE                   igate;
     LoraModule              loramodule;
     Display                 display;

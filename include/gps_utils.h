@@ -27,6 +27,9 @@ namespace GPS_Utils {
     void    generateBeacons();
     String  buildDistanceAndComment(float latitude, float longitude, const String& comment);
 
+    bool    probeBaudRate(uint32_t baud);
+    void    saveBaudRate(uint32_t baud);
+
     void    setup();
     void    getData();
 

@@ -149,6 +149,7 @@ var CFG = {
   blacklist:"",
   radio:{mode:"lora1",ppm:0},
   pskReporter:{active:false,antenna:""},
+  gps:{useGps:true,useGalileo:true,useBeidou:false,useGlonass:false,useQzss:false,useSbas:true,assistNow:true,sbasDiffCorr:true,sbasRanging:true,sbasIntegrity:false,ppsEnabled:true,ppsRising:true,nmeaLean:true,dynModel:0,rateMs:1000,minElev:5,staticHoldCms:0,staticHoldDistM:0,ppsFreqHz:1,ppsLenMs:100,ppsCableDelayNs:50,ppsUserDelayNs:0},
   validation:{callsign:"",dmrId:0},
   lora:{rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:15600,fx25:true,il2p:false},
@@ -206,6 +207,25 @@ var SECTIONS = [
      ["beacon.latitude","n",["Latitud","Latitude"]],["beacon.longitude","n",["Longitud","Longitude"]],
      ["beacon.gpsActive","b",["Usar el GPS de la placa","Use the board GPS"]],
      ["beacon.ambiguityLevel","s",["Ambigüedad","Ambiguity"],null,[[0,["Ninguna","None"]],[1,"~200 m"],[2,"~2 km"],[3,"~20 km"]]]]},
+   {h:["Receptor GNSS de la placa","Board GNSS receiver"],cap:"gnss",custom:"gnss",p:["u-blox M10 o Quectel L76K: los mismos ajustes que en los trackers APRS LoRa+. Se envían al receptor al arrancar, con «Usar el GPS de la placa» activado.","u-blox M10 or Quectel L76K: the same settings as on the APRS LoRa+ trackers. They are sent to the receiver at start-up, with \"Use the board GPS\" on."],f:[
+     ["gps.useGps","b","GPS"],["gps.useGalileo","b",["Galileo (M10)","Galileo (M10)"]],["gps.useBeidou","b","BeiDou"],["gps.useGlonass","b","GLONASS"],
+     ["gps.useQzss","b",["QZSS (M10; en el L76K siempre activo)","QZSS (M10; always on in the L76K)"]],["gps.useSbas","b",["SBAS: EGNOS / WAAS (M10)","SBAS: EGNOS / WAAS (M10)"]],
+     ["gps.sbasDiffCorr","b",["SBAS: correcciones diferenciales","SBAS: differential corrections"]],["gps.sbasRanging","b",["SBAS: satélites GEO como medida","SBAS: GEO satellites for ranging"]],
+     ["gps.sbasIntegrity","b",["SBAS: información de integridad","SBAS: integrity information"]],
+     ["gps.assistNow","b",["AssistNow Autonomous: A-GPS propio del M10","AssistNow Autonomous: the M10's own A-GPS"]],
+     ["gps.nmeaLean","b",["L76K: salida NMEA reducida","L76K: lean NMEA output"]]]},
+   {h:["GNSS: navegación y pulso (M10)","GNSS: navigation and pulse (M10)"],cap:"gnss",f:[
+     ["gps.dynModel","s",["Modelo dinámico","Dynamic model"],["Estación fija: Estacionario","Fixed station: Stationary"],[[0,["Portátil (el del receptor)","Portable (receiver default)"]],[2,["Estacionario","Stationary"]],[3,["Peatón","Pedestrian"]],[4,["Automóvil","Automotive"]],[5,["Mar","Sea"]],[6,["Aéreo < 1 g","Airborne < 1 g"]],[7,["Aéreo < 2 g","Airborne < 2 g"]],[8,["Aéreo < 4 g","Airborne < 4 g"]],[9,["Muñeca","Wrist-worn"]]]],
+     ["gps.rateMs","s",["Cadencia","Update rate"],null,[[1000,"1 Hz"],[2000,["cada 2 s","every 2 s"]],[5000,["cada 5 s","every 5 s"]],[10000,["cada 10 s","every 10 s"]]]],
+     ["gps.minElev","n",["Elevación mínima (°, 0–30)","Minimum elevation (°, 0–30)"]],
+     ["gps.staticHoldCms","n",["Retención en estático: velocidad (cm/s)","Static hold: speed (cm/s)"],["0 = el valor del receptor","0 = receiver default"]],
+     ["gps.staticHoldDistM","n",["Retención en estático: distancia (m)","Static hold: distance (m)"]],
+     ["gps.ppsEnabled","b",["Salida de pulso (PPS)","Pulse output (PPS)"]],
+     ["gps.ppsFreqHz","s",["Frecuencia del pulso","Pulse frequency"],null,[[1,"1 Hz"],[2,"2 Hz"],[5,"5 Hz"],[10,"10 Hz"]]],
+     ["gps.ppsLenMs","n",["Anchura del pulso (ms)","Pulse length (ms)"]],
+     ["gps.ppsRising","b",["Flanco de subida al inicio del segundo","Rising edge at the start of the second"]],
+     ["gps.ppsCableDelayNs","n",["Retardo del cable de antena (ns)","Antenna cable delay (ns)"]],
+     ["gps.ppsUserDelayNs","n",["Retardo de usuario (ns)","User delay (ns)"]]]},
    {h:["Baliza","Beacon"],f:[
      ["beacon.interval","n",["Intervalo (min)","Interval (min)"]],
      ["beacon.path","t",["Ruta","Path"],["Fijo: WIDE2-1 o vacía","Fixed station: WIDE2-1 or empty"]],
@@ -454,6 +474,12 @@ function field(d){
   return '<label class="f'+w+'"><span>'+lab+'</span>'+c+help+'</label>';
 }
 function customCard(name){
+  if(name==="gnss"){
+    var g=(STATUS&&STATUS.gnss)||(DEMO?{module:1,antenna:0}:null), on=CFG.beacon.gpsActive;
+    var mod=!g?T(["sin datos del equipo","no data from the device"]):g.module===1?"u-blox M10":g.module===2?T(["Quectel L76K o compatible (NMEA, sin UBX)","Quectel L76K or compatible (NMEA, no UBX)"]):T(["sin respuesta todavía","no answer yet"]);
+    var ant=g&&g.antenna?' · '+T(["antena ","antenna "])+(g.antenna===1?"OK":g.antenna===2?T(["ABIERTA (sin antena)","OPEN (no antenna)"]):T(["en CORTOCIRCUITO","SHORT circuit"])):'';
+    return '<div class="chk" style="border:0;padding-top:0"><span class="lv '+(on&&g&&g.module?"o":"w")+'">'+(on?T(["GPS EN USO","GPS IN USE"]):T(["GPS APAGADO","GPS OFF"]))+'</span><span>'+T(["Receptor detectado: ","Receiver detected: "])+'<b>'+esc(mod)+'</b>'+ant+'</span></div>';
+  }
   if(name==="scan"){
     var on=CFG.scan.p.filter(function(p){return p.on;}).length;
     var h='<div class="chk" style="border:0;padding-top:0"><span class="lv '+(on>1?"w":"o")+'">'+(on>1?T(["VARIOS","SCAN"]):T(["FIJO","FIXED"]))+'</span><span>'+(on>1?T(["Escaneo entre "+on+" modos.","Scanning "+on+" modes."]):T(["Escucha fija en un solo modo.","Fixed listening on a single mode."]))+'</span></div><div class="tw"><table class="modes"><tr><th>'+T(["Modo","Mode"])+'</th><th>'+T(["Activo","On"])+'</th><th>'+T(["Principal","Main"])+'</th><th>'+T(["Tiempo (s)","Dwell (s)"])+'</th></tr>';
@@ -538,6 +564,14 @@ function checks(){
   if(/WIDE[3-7]-|WIDE2-2/.test(String(c.beacon.path).toUpperCase())) add("w","Ruta de baliza larga para una estación fija: usa WIDE2-1 o déjala vacía.","Long beacon path for a fixed station: use WIDE2-1 or leave it empty.");
   if((c.beacon.timestamp||+c.beacon.timeBeaconMode>0)&&!DEMO&&STATUS&&STATUS.timeSrc===0) add("w","Baliza horaria activada, pero el equipo no tiene hora fiable todavía (ni GPS ni NTP): saldrá sin hora.","Time beacon enabled, but the device has no reliable time yet (no GPS, no NTP): it will go out without it.");
   if(+c.beacon.timeBeaconMode>0&&!c.beacon.sendViaRF&&!c.beacon.sendViaAPRSIS) add("w","Baliza a una hora fija activada, pero la baliza no se envía ni por radio ni por APRS-IS.","Beacon at a set time enabled, but the beacon is sent neither over RF nor over APRS-IS.");
+  if(cap("gnss")&&c.gps){ var gg=c.gps, l76=STATUS&&STATUS.gnss&&STATUS.gnss.module===2;
+    if(!l76){
+      if(!gg.useGps&&!gg.useGalileo&&!gg.useBeidou&&!gg.useGlonass) add("e","GNSS: hay que activar al menos una constelación.","GNSS: enable at least one constellation.");
+      if((gg.useSbas||gg.useQzss)&&!gg.useGps) add("e","GNSS (M10): SBAS y QZSS necesitan GPS activado.","GNSS (M10): SBAS and QZSS need GPS enabled.");
+      if(gg.useBeidou&&gg.useGlonass) add("e","GNSS (M10): BeiDou y GLONASS no pueden ir a la vez.","GNSS (M10): BeiDou and GLONASS cannot be enabled together.");
+    } else if(!gg.useGps&&!gg.useBeidou&&!gg.useGlonass) add("w","GNSS (L76K): sin GPS, BeiDou ni GLONASS el receptor usará GPS + BeiDou.","GNSS (L76K): with no GPS, BeiDou or GLONASS the receiver will use GPS + BeiDou.");
+    if(!c.beacon.gpsActive) add("w","Los ajustes del receptor GNSS solo se envían con «Usar el GPS de la placa» activado.","GNSS receiver settings are only sent with \"Use the board GPS\" on.");
+  }
   var cm=String(c.beacon.comment||"").trim().toLowerCase(),st=String(c.beacon.statusPacket||"").trim().toLowerCase();
   if(c.beacon.statusActive&&!st) add("w","Estado activado pero vacío: no se enviará ningún estado.","Status is enabled but empty: no status will be sent.");
   if(c.beacon.statusActive&&st&&cm&&(st===cm||st.indexOf(cm)>=0||cm.indexOf(st)>=0)) add("w","El comentario y el estado dicen lo mismo: el texto saldría dos veces. Usa uno de los dos.","Comment and status say the same: the text would be sent twice. Use only one of them.");
@@ -656,6 +690,7 @@ function formBody(){
   var aps=CFG.wifi.AP.filter(function(a){ return a.ssid; });
   put("wifi.APs",aps.length); aps.forEach(function(a,i){ put("wifi.AP."+i+".ssid",a.ssid); put("wifi.AP."+i+".password",a.password); });
   put("startupDelay",CFG.other.startupDelay||0);
+  if(CAPS&&CAPS.indexOf("gnss")>=0) put("gps.present","1");     // solo las placas con receptor configurable guardan el grupo GNSS
   return q.join("&");
 }
 function save(){
@@ -688,7 +723,7 @@ function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] in
 var DEMO_STATIONS=[{call:"EA7KDU-7",lat:36.552,lon:-6.27,sym:"/["},{call:"EA7JRS-9",lat:36.535,lon:-6.245,sym:"/k"},{call:"EA7JRS-8",lat:36.505,lon:-6.335,sym:"/s"},{call:"CW-EA7ABC",lat:36.585,lon:-6.2,sym:"/n"},{call:"EA7HNP-12",lat:36.48,lon:-6.21,sym:"/b"}];
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
 }

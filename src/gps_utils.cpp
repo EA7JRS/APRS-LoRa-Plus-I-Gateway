@@ -24,6 +24,7 @@
 #include "aprs_tocall.h"
 #include "board_pinout.h"
 #include "gps_utils.h"
+#include "gnss_config.h"
 #include "display.h"
 #include "utils.h"
 
@@ -173,6 +174,7 @@ namespace GPS_Utils {
                 uint32_t detectedBaud = detectBaudRate();
                 if (detectedBaud != 0) {
                     Utils::println("GPS: baud rate detected: " + String(detectedBaud));
+                    GNSS_Config::apply(detectedBaud);           // u-blox M10 / L76K: constelaciones, navegacion, SBAS y pulso (placas que lo admiten)
                 } else {
                     Utils::println("GPS: no NMEA data found, using default baud rate: " + String(GPS_BAUD));
                     gpsSerial.end();
@@ -188,6 +190,7 @@ namespace GPS_Utils {
         while (gpsSerial.available() > 0) {
             gps.encode(gpsSerial.read());
         }
+        GNSS_Config::poll();
     }
 
 }

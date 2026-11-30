@@ -66,6 +66,13 @@ El **símbolo** se elige solo a partir del SSID y de lo que tengas activado, y l
 
 Puedes elegir a mano otro de los símbolos válidos para tu SSID. El **comentario** va con la posición; el **estado** es un paquete aparte. No pongas el mismo texto en los dos: se emitiría dos veces.
 
+**Receptor GNSS de la placa.** Solo en las placas que lo admiten (hoy, la LilyGO T-Beam S3 Supreme, con u-blox M10 o Quectel L76K); en las demás estas tarjetas no aparecen. Son los mismos ajustes que en los trackers APRS LoRa+ y se envían al receptor al arrancar, con *Usar el GPS de la placa* activado. La tarjeta muestra qué receptor se ha detectado y, en el L76K, el estado de la antena.
+
+- **u-blox M10:** constelaciones (GPS, Galileo, BeiDou, GLONASS, QZSS, SBAS), opciones de SBAS, AssistNow Autonomous, modelo dinámico, cadencia (de 1 a 10 s), elevación mínima, retención en estático y salida de pulso (PPS). Reglas del receptor: SBAS y QZSS necesitan GPS; BeiDou y GLONASS no pueden ir a la vez; *Comprobar* lo avisa antes de guardar.
+- **Quectel L76K:** GPS, BeiDou y GLONASS en cualquier combinación (QZSS siempre activo; sin Galileo ni SBAS) y salida NMEA reducida. Funciona a 1 Hz.
+
+Para una estación fija, el modelo dinámico *Estacionario* da una posición más estable. De serie se deja el del receptor (*Portátil*).
+
 **Baliza horaria.** Apagada de serie. Con *Baliza horaria* activada, cada baliza de posición lleva la hora UTC en el formato de APRS (`@HHMMSSh`). La hora sale del GPS de la placa si lo tiene y está en uso; si no, de NTP. Sin hora fiable la baliza sale como siempre, sin hora.
 
 Con *Baliza a una hora fija* el equipo emite además una baliza justo en el segundo 0 del minuto elegido: cada hora (por ejemplo, en el minuto 0) o una vez al día a la hora indicada. Las horas son UTC.

@@ -30,6 +30,7 @@
 #include "map_utils.h"
 #include "display.h"
 #include "utils.h"
+#include "gnss_config.h"
 
 
 extern Configuration               Config;
@@ -82,7 +83,12 @@ namespace WEB_Utils {
         JsonDocument doc;
         doc["version"]      = versionNumber;
         doc["board"]        = FW_Update::boardId();
-        doc["caps"]         = "digi,igate,psk,emergency,validation";
+        doc["caps"]         = GNSS_Config::available() ? "digi,igate,psk,emergency,validation,gnss" : "digi,igate,psk,emergency,validation";
+        if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
+            doc["gnss"]["module"]   = GNSS_Config::module();
+            doc["gnss"]["antenna"]  = GNSS_Config::antenna();
+            doc["gnss"]["mask"]     = GNSS_Config::activeMask();
+        }
         doc["validated"]    = Utils::callsignVerified();      // lo que este firmware ya hace: la WebUI oculta el resto
         doc["uptimeSec"]    = (uint32_t)(millis() / 1000);
         doc["is"]           = APRS_IS_Utils::state() == 3;
@@ -295,6 +301,30 @@ namespace WEB_Utils {
         Config.validation.callsign          = getParamStringSafe("validation.callsign", "");
         Config.validation.dmrId             = (uint32_t)getParamIntSafe("validation.dmrId", 0);
 
+        if (request->hasParam("gps.present", true)) {       // el grupo GNSS solo va en el formulario de las placas que lo tienen
+            Config.gps.useGps              = request->hasParam("gps.useGps", true);
+            Config.gps.useGalileo          = request->hasParam("gps.useGalileo", true);
+            Config.gps.useBeidou           = request->hasParam("gps.useBeidou", true);
+            Config.gps.useGlonass          = request->hasParam("gps.useGlonass", true);
+            Config.gps.useQzss             = request->hasParam("gps.useQzss", true);
+            Config.gps.useSbas             = request->hasParam("gps.useSbas", true);
+            Config.gps.assistNow           = request->hasParam("gps.assistNow", true);
+            Config.gps.sbasDiffCorr        = request->hasParam("gps.sbasDiffCorr", true);
+            Config.gps.sbasRanging         = request->hasParam("gps.sbasRanging", true);
+            Config.gps.sbasIntegrity       = request->hasParam("gps.sbasIntegrity", true);
+            Config.gps.ppsEnabled          = request->hasParam("gps.ppsEnabled", true);
+            Config.gps.ppsRising           = request->hasParam("gps.ppsRising", true);
+            Config.gps.nmeaLean            = request->hasParam("gps.nmeaLean", true);
+            Config.gps.dynModel            = constrain(getParamIntSafe("gps.dynModel", Config.gps.dynModel), 0, 9);
+            Config.gps.rateMs              = constrain(getParamIntSafe("gps.rateMs", Config.gps.rateMs), 1000, 10000);
+            Config.gps.minElev             = constrain(getParamIntSafe("gps.minElev", Config.gps.minElev), 0, 30);
+            Config.gps.staticHoldCms       = constrain(getParamIntSafe("gps.staticHoldCms", Config.gps.staticHoldCms), 0, 255);
+            Config.gps.staticHoldDistM     = constrain(getParamIntSafe("gps.staticHoldDistM", Config.gps.staticHoldDistM), 0, 1000);
+            Config.gps.ppsFreqHz           = constrain(getParamIntSafe("gps.ppsFreqHz", Config.gps.ppsFreqHz), 1, 10);
+            Config.gps.ppsLenMs            = constrain(getParamIntSafe("gps.ppsLenMs", Config.gps.ppsLenMs), 1, 500);
+            Config.gps.ppsCableDelayNs     = constrain(getParamIntSafe("gps.ppsCableDelayNs", Config.gps.ppsCableDelayNs), -32000, 32000);
+            Config.gps.ppsUserDelayNs      = constrain(getParamIntSafe("gps.ppsUserDelayNs", Config.gps.ppsUserDelayNs), -1000000, 1000000);
+        }
         Config.pskReporter.active           = request->hasParam("pskReporter.active", true);
         Config.pskReporter.antenna          = getParamStringSafe("pskReporter.antenna", Config.pskReporter.antenna);
 
