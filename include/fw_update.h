@@ -26,7 +26,8 @@ namespace FW_Update {
     bool   slotAvailable();                         // hay una segunda copia de firmware donde escribir la nueva
     bool   inProgress();                            // se esta recibiendo una imagen: el iGate deja la radio en paz mientras tanto
     String infoJson();                              // {"name","version","board","chip","flashSize","ota"}
-    void   printBanner();                           // "APRS-LoRa-Plus-iGate: board=... version=..." por el puerto serie
+    void   printBanner();                           // "APRS-LoRa-Plus: device=gateway board=... version=..." por el puerto serie
+    void   serialPoll();                            // contesta a la linea "APRS-INFO?" (instalador web por USB); llamar desde loop()
     void   registerRoutes(AsyncWebServer& server);  // /api/info y /api/update
 
 }

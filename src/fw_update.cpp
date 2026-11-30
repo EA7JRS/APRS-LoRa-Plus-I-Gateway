@@ -172,7 +172,26 @@ namespace FW_Update {
     }
 
     void printBanner() {
-        Serial.printf("APRS-LoRa-Plus-iGate: board=%s version=%s chip=%s ota=%d\n", APRS_BOARD_ID, versionNumber.c_str(), ESP.getChipModel(), slotAvailable() ? 1 : 0);
+        // Formato comun del ecosistema: el instalador web lo lee para reconocer el equipo, la placa y la version instalada
+        Serial.printf("APRS-LoRa-Plus: device=gateway board=%s version=%s chip=%s ota=%d\n", APRS_BOARD_ID, versionNumber.c_str(), ESP.getChipModel(), slotAvailable() ? 1 : 0);
+    }
+
+    void serialPoll() {
+        if (Config.tnc.enableSerial) return;                // el puerto serie es del TNC KISS / TNC2
+        static char line[16];
+        static uint8_t n = 0;
+        while (Serial.available() > 0) {
+            const int c = Serial.read();
+            if (c == '\n' || c == '\r') {
+                line[n] = 0;
+                if (n > 0 && strcmp(line, "APRS-INFO?") == 0) printBanner();
+                n = 0;
+            } else if (n < sizeof(line) - 1) {
+                line[n++] = (char)c;
+            } else {
+                n = 0;                                      // demasiado larga: no es para nosotros
+            }
+        }
     }
 
     void registerRoutes(AsyncWebServer& server) {

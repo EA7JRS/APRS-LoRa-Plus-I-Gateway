@@ -1,0 +1,103 @@
+# APRS LoRa+ iGate - Copyright (C) 2026 Manuel - EA7JRS - GPL-3.0-or-later
+# Release: compila todas las placas, adjunta un .zip por placa y web-site-gateway.zip (ficheros del instalador web).
+# El instalador web es el del tracker (EA7JRS/APRS-LoRa-Plus, GitHub Pages): su workflow descarga web-site-gateway.zip de la
+# release con la MISMA etiqueta y lo pone en gateway/. Etiqueta = v + versionNumber (p. ej. v5.5.3).
+name: Release
+
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: "Release ya creada a la que adjuntar los ficheros (p. ej. v5.5.3)"
+                required: true
+            ref:
+                description: "Rama o commit que se compila (vacio = la etiqueta); para rehacer una release sin mover la etiqueta"
+                required: false
+
+permissions:
+    contents: write
+
+jobs:
+    boards:
+        runs-on: ubuntu-latest
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        outputs:
+            envs: ${{ steps.list.outputs.envs }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref || env.TAG }}
+            - name: La etiqueta coincide con versionNumber
+              run: |
+                  V=$(sed -n 's/^String  *versionNumber  *= *"\([^"]*\)".*/\1/p' src/LoRa_APRS_iGate.cpp)
+                  echo "versionNumber=$V, etiqueta=$TAG"
+                  test "v$V" = "$TAG" || { echo "::error::La etiqueta $TAG no es v$V"; exit 1; }
+            - id: list
+              run: echo "envs=$(python3 tools/make_web_assets.py list)" >> "$GITHUB_OUTPUT"
+
+    build:
+        needs: boards
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                env: ${{ fromJson(needs.boards.outputs.envs) }}
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref || env.TAG }}
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.13"
+            - name: PlatformIO
+              run: pip install --upgrade platformio
+            - name: Compilar con reintentos (las descargas dan error a veces)
+              run: |
+                  for i in 1 2 3 4 5; do
+                      pio run -e ${{ matrix.env }} && exit 0
+                      echo "Intento $i fallido"; sleep 30
+                  done
+                  exit 1
+            - name: Ficheros del instalador web
+              run: |
+                  B=.pio/build/${{ matrix.env }}
+                  APP0=$(find ~/.platformio/packages -path '*tools/partitions/boot_app0.bin' | head -n 1)
+                  python3 tools/make_web_assets.py board --board ${{ matrix.env }} --build-dir "$B" --boot-app0 "$APP0" --out web_site
+                  mkdir -p pkg && cp -r web_site/firmware/${{ matrix.env }} pkg/ && (cd pkg && zip -qr ../igate-${{ matrix.env }}.zip .)
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: web-${{ matrix.env }}
+                  path: web_site
+            - name: Adjuntar a la release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: gh release upload "$TAG" igate-${{ matrix.env }}.zip --clobber --repo "$GITHUB_REPOSITORY"
+
+    site:
+        needs: build
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref || env.TAG }}
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: web-*
+                  merge-multiple: true
+                  path: site
+            - name: latest.json y web-site-gateway.zip
+              run: |
+                  python3 tools/make_web_assets.py site --root site
+                  (cd site && zip -qr ../web-site-gateway.zip .)
+            - name: Adjuntar a la release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: gh release upload "$TAG" web-site-gateway.zip --clobber --repo "$GITHUB_REPOSITORY"

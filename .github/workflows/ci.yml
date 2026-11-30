@@ -1,35 +1,51 @@
+# APRS LoRa+ iGate - Copyright (C) 2026 Manuel - EA7JRS - GPL-3.0-or-later
+# En cada cambio: pruebas del motor de reglas en PC y compilacion de todas las placas.
 name: CI
 
 on:
-  push:
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
 
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Rules engine tests
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
-          g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
-          g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
+    tests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Pruebas del motor de reglas
+              run: |
+                  g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
+                  g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
+                  g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
 
-  build:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        env:
-          - heltec_wifi_lora_32_V3
-          - ttgo-lora32-v21
-          - ttgo-t-beam-v1_2
-          - ttgo_t_beam_s3_SUPREME_v3
-          - ESP32C3_DIY_1W_LoRa_E22_400M30S
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install platformio
-      - run: pio run -e ${{ matrix.env }}
+    boards:
+        runs-on: ubuntu-latest
+        outputs:
+            envs: ${{ steps.list.outputs.envs }}
+        steps:
+            - uses: actions/checkout@v4
+            - id: list
+              run: echo "envs=$(python3 tools/make_web_assets.py list)" >> "$GITHUB_OUTPUT"
+
+    build:
+        needs: boards
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                env: ${{ fromJson(needs.boards.outputs.envs) }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.13"
+            - name: PlatformIO
+              run: pip install --upgrade platformio
+            - name: Compilar con reintentos (las descargas dan error a veces)
+              run: |
+                  for i in 1 2 3; do
+                      pio run -e ${{ matrix.env }} && exit 0
+                      echo "Intento $i fallido"; sleep 20
+                  done
+                  exit 1

@@ -219,6 +219,7 @@ void loop() {
 
         DIGI_Utils::loop();
         PSK_Reporter::loop();
+        FW_Update::serialPoll();
         STATION_Utils::processOutputPacketBuffer();
 
         #ifdef HAS_EPAPER   // Only consider updating every 10 seconds (when data to show is different from before)
