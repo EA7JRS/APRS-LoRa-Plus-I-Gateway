@@ -28,6 +28,7 @@ public:
     String  rxTime;
     String  packet;
     int     RSSI;
+    int     freqError;      // Hz, lo que mide el chip en esa trama
     float   SNR;
 };
 

@@ -30,6 +30,7 @@
     #define BOARD_TCXO_V 0.0f
 #endif
 #include "configuration.h"
+#include "lora_utils.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -191,18 +192,83 @@ namespace LoRa_Utils {
             radio.setPaRampTime(RADIOLIB_SX126X_PA_RAMP_800U);      // PA needs >800us to settle (default 200us)
         #endif
 
+        if (Config.loramodule.freqCorrPpm != 0.0) {     // begin() recibe MHz en coma flotante (unos 30 Hz de resolucion): se fija en Hz ya corregida
+            radio.setFrequency(correctedHz(Config.loramodule.rxFreq));
+            Utils::println("LoRa frequency correction: " + String(Config.loramodule.freqCorrPpm, 3) + " ppm");
+        }
+
         Utils::println("init : LoRa Module    ...     done!");
     }
 
+    // Correccion global del oscilador (ppm), igual en RX y TX: con ppm > 0 la frecuencia programada sube
+    // (el oscilador real iba por debajo del nominal). Misma convencion que el tracker APRS LoRa+.
+    uint32_t correctedHz(long hz) {
+        return (uint32_t)llround((double)hz * (1.0 + Config.loramodule.freqCorrPpm / 1e6));
+    }
+
+    // ---- Portadora de calibracion: sin modular, en la frecuencia de emision ya corregida. Se pide desde la WebUI y la
+    // arranca y la para el bucle principal; mientras dura no se recibe ni se emite nada mas.
+    namespace {
+        volatile int    carrierSeconds = 0;         // pedida desde el servidor web (otra tarea)
+        bool            carrierOn      = false;
+        uint32_t        carrierEndMs   = 0;
+    }
+
+    bool carrierSupported() {
+        #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
+            return true;
+        #else
+            return false;                           // SX127x: en modo LoRa no da portadora continua
+        #endif
+    }
+
+    bool carrierActive() { return carrierOn || carrierSeconds > 0; }
+
+    int requestCarrier(int seconds) {
+        if (!carrierSupported()) return 1;
+        if (!Config.loramodule.txActive || !Utils::callsignVerified()) return 2;
+        if (carrierActive()) return 3;
+        carrierSeconds = constrain(seconds, 1, 30);
+        return 0;
+    }
+
+    void carrierLoop() {
+        #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
+            if (!carrierOn && carrierSeconds > 0) {
+                const int seconds = carrierSeconds;
+                radio.standby();
+                radio.setFrequency(correctedHz(Config.loramodule.txFreq));
+                const int state = radio.transmitDirect();
+                if (state != RADIOLIB_ERR_NONE) {
+                    Utils::println("Carrier failed! State: " + String(state));
+                    carrierSeconds = 0;
+                    changeFreqRx();
+                    radio.startReceive();
+                    return;
+                }
+                carrierOn    = true;
+                carrierEndMs = millis() + (uint32_t)seconds * 1000UL;
+                Utils::println("Carrier on " + String(correctedHz(Config.loramodule.txFreq)) + " Hz for " + String(seconds) + " s");
+            } else if (carrierOn && (int32_t)(millis() - carrierEndMs) >= 0) {
+                radio.standby();
+                changeFreqRx();
+                radio.startReceive();
+                carrierOn      = false;
+                carrierSeconds = 0;
+                Utils::println("Carrier off");
+            }
+        #endif
+    }
+
     void changeFreqTx() {
-        radio.setFrequency((uint32_t)Config.loramodule.txFreq);
+        radio.setFrequency(correctedHz(Config.loramodule.txFreq));
         radio.setSpreadingFactor(Config.loramodule.txSpreadingFactor);
         radio.setCodingRate(Config.loramodule.txCodingRate4);
         radio.setBandwidth((uint32_t)Config.loramodule.txSignalBandwidth);
     }
 
     void changeFreqRx() {
-        radio.setFrequency((uint32_t)Config.loramodule.rxFreq);
+        radio.setFrequency(correctedHz(Config.loramodule.rxFreq));
         radio.setSpreadingFactor(Config.loramodule.rxSpreadingFactor);
         radio.setCodingRate(Config.loramodule.rxCodingRate4);
         radio.setBandwidth((uint32_t)Config.loramodule.rxSignalBandwidth);
@@ -245,6 +311,7 @@ namespace LoRa_Utils {
     void sendNewPacket(const String& newPacket) {
         if (!Config.loramodule.txActive) return;
         if (!Utils::callsignVerified()) return;     // indicativo sin validar: solo recepcion
+        if (carrierActive()) return;                // portadora de calibracion en el aire
         #ifdef FAN_CTRL_PIN
             if (THERMAL_Utils::isTxBlocked()) {
                 Utils::println("Thermal: Tx blocked (over-temperature), packet dropped: " + newPacket);
@@ -324,6 +391,7 @@ namespace LoRa_Utils {
 
     String receivePacket() {
         String packet = "";
+        if (carrierActive()) return packet;         // portadora de calibracion: la radio no esta en recepcion
         if (operationDone) {
             operationDone = false;
             if (transmitFlag) {
@@ -360,6 +428,7 @@ namespace LoRa_Utils {
                                 receivedPacket.rxTime   = NTP_Utils::getFormatedTime();
                                 receivedPacket.packet   = sanitizeForWeb(packet.substring(3));
                                 receivedPacket.RSSI     = rssi;
+                                receivedPacket.freqError = freqError;
                                 receivedPacket.SNR      = snr;
                                 receivedPackets.push_back(receivedPacket);
 

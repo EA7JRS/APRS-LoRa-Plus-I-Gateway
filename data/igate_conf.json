@@ -65,7 +65,9 @@
         "txCodingRate4": 5,
         "txSignalBandwidth": 125000,
         "power": 20,
-        "cadActive": true
+        "cadActive": true,
+        "freqCorrPpm": 0,
+        "iaruRegion": 1
     },
     "display": {
         "alwaysOn": true,

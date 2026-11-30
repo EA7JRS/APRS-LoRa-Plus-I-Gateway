@@ -86,6 +86,16 @@ A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segun
 - **CAD** (detección de actividad): escucha el canal antes de transmitir. Déjalo activado.
 - **Potencia:** la que admita tu placa (20–22 dBm sin amplificador).
 
+**Región IARU.** Elige tu región (1: Europa, África y Oriente Medio; 2: América; 3: Asia-Pacífico). Las listas de frecuencia de recepción y de emisión muestran los canales del plan de banda de esa región, los mismos que en los trackers APRS LoRa+; para un canal que no esté en la lista, escribe la frecuencia en hercios en el campo de al lado. *Comprobar* avisa si la emisión queda fuera de la banda de aficionado, en el segmento de satélites (435–438 MHz) o en el de balizas, y, en la Región 1, si no es un canal de comunicaciones digitales. Son avisos: las normas de tu país mandan.
+
+**Calibración de frecuencia.** Corrección del oscilador en ppm, de −50 a 50, aplicada a la recepción y a la emisión; con un valor positivo la frecuencia sube. Para medirla:
+
+1. Pulsa *Emitir portadora 10 s* (radios SX1262, SX1268 y LLCC68; hace falta el indicativo validado y la transmisión activa y guardada). El equipo emite una portadora sin modular en la frecuencia de emisión.
+2. Mídela con un SDR y anota el error: frecuencia medida menos frecuencia esperada, en hercios.
+3. Escribe la frecuencia y el error, pulsa *Aplicar a los ppm* y guarda.
+
+Mide tres veces con el equipo caliente y usa la media. Las radios SX1276 / SX1278 no dan portadora continua: mide una baliza suya con el SDR. La tarjeta enseña además, como orientación, el error medio de frecuencia de las tramas recibidas en directo; incluye el error de cada estación, así que no se aplica solo.
+
 ## 7. iGate (APRS-IS)
 
 **Servidor.** De serie, *Automático*: la dirección regional de la red APRS Tier 2 que corresponde a tu posición (en España, `euro.aprs2.net`). También puedes fijar una región, la mundial `rotate.aprs2.net` u otro servidor.

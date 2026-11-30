@@ -193,6 +193,8 @@ void loop() {
 
         APRS_IS_Utils::updateWiFiAPRSISDisplayInfo();   // WiFi / APRS-IS status line (wakes display only on status change)
 
+        LoRa_Utils::carrierLoop();          // portadora de calibracion de frecuencia (WebUI)
+
         String packet = "";
         if (Config.loramodule.rxActive) {
             packet = LoRa_Utils::receivePacket(); // We need to fetch LoRa packet above APRSIS and Digi

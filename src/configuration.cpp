@@ -162,6 +162,8 @@ bool Configuration::writeFile() {
         data["lora"]["txSignalBandwidth"]           = loramodule.txSignalBandwidth;
         data["lora"]["power"]                       = loramodule.power;
         data["lora"]["cadActive"]                   = loramodule.cadActive;
+        data["lora"]["freqCorrPpm"]                 = loramodule.freqCorrPpm;
+        data["lora"]["iaruRegion"]                  = loramodule.iaruRegion;
 
         int rxSpreadingFactor = loramodule.rxSpreadingFactor;
         int txSpreadingFactor = loramodule.txSpreadingFactor;
@@ -433,6 +435,8 @@ bool Configuration::readFile() {
         loramodule.txSignalBandwidth    = data["lora"]["txSignalBandwidth"] | 125000;
         loramodule.power                = data["lora"]["power"] | 20;
         loramodule.cadActive            = data["lora"]["cadActive"] | true;
+        loramodule.freqCorrPpm          = constrain((double)(data["lora"]["freqCorrPpm"] | 0.0), -50.0, 50.0);
+        loramodule.iaruRegion           = constrain((int)(data["lora"]["iaruRegion"] | 1), 1, 3);
 
         if (data["display"]["alwaysOn"].isNull() ||
             data["display"]["timeout"].isNull() ||
@@ -687,6 +691,8 @@ void Configuration::setDefaultValues() {
     loramodule.txSignalBandwidth    = 125000;
     loramodule.power                = 20;
     loramodule.cadActive            = true;
+    loramodule.freqCorrPpm          = 0.0;
+    loramodule.iaruRegion           = 1;
 
     display.alwaysOn                = true;
     display.timeout                 = 4;

@@ -144,6 +144,8 @@ public:
     long    txSignalBandwidth;
     int     power;
     bool    cadActive;
+    double  freqCorrPpm;                // APRS LoRa+ iGate: correccion del oscilador en ppm (-50..50), en RX y TX, como en el tracker
+    int     iaruRegion;                 // region IARU (1, 2 o 3): plan de banda que ofrece y comprueba la WebUI
 };
 
 class Display {

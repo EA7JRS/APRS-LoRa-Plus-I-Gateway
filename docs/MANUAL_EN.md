@@ -86,6 +86,16 @@ Keep in mind: the stamp has one-second resolution and a LoRa frame takes several
 - **CAD** (channel activity detection): listens before transmitting. Leave it on.
 - **Power:** whatever your board supports (20–22 dBm without an amplifier).
 
+**IARU region.** Choose your region (1: Europe, Africa and Middle East; 2: Americas; 3: Asia-Pacific). The receive and transmit frequency lists show the band-plan channels of that region, the same as on the APRS LoRa+ trackers; for a channel that is not in the list, type the frequency in hertz in the field next to it. *Check* warns when the transmit frequency is outside the amateur band, in the satellite segment (435–438 MHz) or in the beacon segment and, in Region 1, when it is not a digital-communications channel. They are warnings: your national rules prevail.
+
+**Frequency calibration.** Oscillator correction in ppm, from −50 to 50, applied to receive and transmit; a positive value raises the frequency. To measure it:
+
+1. Press *Emit carrier 10 s* (SX1262, SX1268 and LLCC68 radios; it needs a validated callsign and transmit enabled and saved). The device emits an unmodulated carrier on the transmit frequency.
+2. Measure it with an SDR and note the error: measured frequency minus expected frequency, in hertz.
+3. Enter the frequency and the error, press *Apply to ppm* and save.
+
+Measure three times with the device warm and use the average. SX1276 / SX1278 radios cannot emit a continuous carrier: measure one of their beacons with the SDR. The card also shows, for reference, the mean frequency error of the frames received directly; it includes each station's own error, so it is not applied automatically.
+
 ## 7. iGate (APRS-IS)
 
 **Server.** *Automatic* by default: the regional address of the APRS Tier 2 network for your position (in Spain, `euro.aprs2.net`). You can also set a region, the worldwide `rotate.aprs2.net` or another server.

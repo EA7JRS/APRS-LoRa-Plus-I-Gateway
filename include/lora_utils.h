@@ -31,6 +31,11 @@ namespace LoRa_Utils {
     String  receivePacket();
     void    changeFreqTx();
     void    changeFreqRx();
+    uint32_t correctedHz(long hz);          // frecuencia que se programa: la nominal mas la correccion en ppm
+    bool    carrierSupported();             // portadora sin modular: solo la familia SX126x
+    int     requestCarrier(int seconds);    // 0 = pedida, 1 = el chip no puede, 2 = sin permiso de emision, 3 = ya hay una
+    bool    carrierActive();
+    void    carrierLoop();
     void    wakeRadio();
     void    sleepRadio();
 

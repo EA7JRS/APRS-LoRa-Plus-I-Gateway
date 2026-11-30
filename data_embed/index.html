@@ -151,7 +151,7 @@ var CFG = {
   pskReporter:{active:false,antenna:""},
   gps:{useGps:true,useGalileo:true,useBeidou:false,useGlonass:false,useQzss:false,useSbas:true,assistNow:true,sbasDiffCorr:true,sbasRanging:true,sbasIntegrity:false,ppsEnabled:true,ppsRising:true,nmeaLean:true,dynModel:0,rateMs:1000,minElev:5,staticHoldCms:0,staticHoldDistM:0,ppsFreqHz:1,ppsLenMs:100,ppsCableDelayNs:50,ppsUserDelayNs:0},
   validation:{callsign:"",dmrId:0},
-  lora:{rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
+  lora:{iaruRegion:1,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:15600,fx25:true,il2p:false},
   scan:{returnMain:true,p:[
     {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"ssdv",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
@@ -185,6 +185,30 @@ var PACKETS = [
 
 /* ---------- esquema de la configuracion ---------- */
 var FREQS=[[433775000,"433.775 (EU LoRa APRS)"],[434855000,"434.855 (PL / SF9)"],[439912500,"439.9125 (UK)"],[868000000,"868.000"],[915000000,"915.000"]];
+// ---- IARU BEGIN ---- Plan de banda de 70 cm / 33 cm por region IARU, como en la WebUI del tracker APRS LoRa+. Las normas nacionales mandan.
+var IARU_REGIONS={1:{name:["Región 1 (Europa, África, Oriente Medio)","Region 1 (Europe, Africa, Middle East)"],bands:[[430,440]]},
+                  2:{name:["Región 2 (América)","Region 2 (Americas)"],bands:[[420,450],[902,928]]},
+                  3:{name:["Región 3 (Asia-Pacífico)","Region 3 (Asia-Pacific)"],bands:[[430,440]]}};
+var IARU_CHANNELS={
+  1:[[433.625,"D"],[433.65,"D"],[433.675,"D"],[433.7,"D"],[433.725,"D"],[433.75,"D"],[433.775,"LoRa APRS"],[434.45,"D"],[434.475,"D"],[434.5,"D"],[434.525,"D"],[434.55,"D"],[434.575,"D"],[434.855,"LoRa APRS Polonia / Poland"],
+     [438.025,"D"],[438.05,"D"],[438.075,"D"],[438.1,"D"],[438.125,"D"],[438.15,"D"],[438.175,"D"],[439.9125,"LoRa APRS UK"]],
+  2:[[433.775,"LoRa APRS (plan local / check local plan)"],[915,"33 cm (plan local / check local plan)"]],
+  3:[[433.775,"LoRa APRS (plan local / check local plan)"],[439.1,"APRS (Australia)"],[439.125,"Pasarelas / gateways (Australia)"],[439.15,"Pasarelas / gateways (Australia)"]]};
+function iaruRegion(){ var r=+((CFG.lora||{}).iaruRegion); return r>=1&&r<=3?r:1; }
+function iaruInBand(region,hz){ var m=hz/1e6; return (IARU_REGIONS[region]||IARU_REGIONS[1]).bands.some(function(b){ return m>=b[0]&&m<=b[1]; }); }
+// Aviso de plan de banda para una frecuencia de emision (igual que IARU_Plan::txWarning del tracker): [es, en] o null
+function iaruTxWarning(region,hz){
+  if(!iaruInBand(region,hz)) return ["está fuera de la banda de aficionado de la Región "+region+" de la IARU","is outside the amateur band of IARU Region "+region];
+  if(hz>=435000000&&hz<=438000000) return ["está en el segmento de satélites de 435–438 MHz: evita la emisión terrestre","is in the 435–438 MHz satellite segment: avoid terrestrial transmission"];
+  if(region===1&&hz>=432400000&&hz<=432500000) return ["está en el segmento de balizas de 432,400–432,490 MHz (IARU R1)","is in the 432.400–432.490 MHz beacon segment (IARU R1)"];
+  if(region===2&&hz>=432300000&&hz<=432400000) return ["está en el segmento de balizas de 432,300–432,400 MHz (IARU R2)","is in the 432.300–432.400 MHz beacon segment (IARU R2)"];
+  return null; }
+function iaruIsChannel(region,hz){ return IARU_CHANNELS[region].some(function(c){ return Math.round(c[0]*1e6)===+hz; }); }
+// ---- IARU END ----
+function iaruFreqOptions(v){ var reg=iaruRegion(), o=IARU_CHANNELS[reg].map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):c[1])]; });
+  if(v&&!iaruIsChannel(reg,v)) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]);
+  return o; }
+function iaruRegionOptions(){ return [1,2,3].map(function(r){ return [r,IARU_REGIONS[r].name]; }); }
 var SFS=[7,8,9,10,11,12].map(function(n){return [n,"SF"+n];});
 var CRS=[5,6,7,8].map(function(n){return [n,"4/"+n];});
 var BWS=[[62500,"62.5 kHz"],[125000,"125 kHz"],[250000,"250 kHz"],[500000,"500 kHz"]];
@@ -245,7 +269,9 @@ var SECTIONS = [
    {h:["Modos de recepción","Receive modes"],p:["Elige qué recibe el equipo: solo APRS, solo otros modos o varios a la vez. Con un solo modo la escucha es fija. Con varios, la radio va pasando de uno a otro y, mientras escucha uno, pierde los paquetes de los demás.","Choose what the device receives: APRS only, other modes only, or several at once. With a single mode listening is fixed. With several, the radio cycles through them and, while on one, misses packets on the others."],custom:"scan",cap:"modes"},
    {h:["APRS LoRa: perfil principal","APRS LoRa: main profile"],f:[
      ["lora.rxActive","b",["Recepción activa","Receive enabled"]],
-     ["lora.rxFreq","s",["Frecuencia RX","RX frequency"],null,FREQS],
+     ["lora.iaruRegion","sr",["Región IARU","IARU region"],["Decide los canales del plan de banda que se ofrecen y lo que se comprueba","Sets the band-plan channels offered and what is checked"],iaruRegionOptions,0,"iaru"],
+     ["lora.rxFreq","sr",["Frecuencia RX: canal del plan de banda","RX frequency: band-plan channel"],null,iaruFreqOptions],
+     ["lora.rxFreq","nr",["Frecuencia RX (Hz)","RX frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],
      ["lora.rxSpreadingFactor","s","SF",null,SFS],["lora.rxCodingRate4","s","CR",null,CRS],["lora.rxSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS]]},
    {h:["APRS FSK 9600","APRS FSK 9600"],cap:"fsk",p:["AX.25 sobre G3RUH. Solo SX126x / SX127x (no LLCC68).","AX.25 over G3RUH. SX126x / SX127x only (not LLCC68)."],f:[
      ["fsk.freq","n",["Frecuencia (Hz)","Frequency (Hz)"]],["fsk.bitRate","s",["Velocidad","Bit rate"],null,[[9600,"9600 bd"],[4800,"4800 bd"],[1200,"1200 bd"]]],
@@ -253,9 +279,12 @@ var SECTIONS = [
      ["fsk.fx25","b",["FX.25 (corrección de errores)","FX.25 (error correction)"]],["fsk.il2p","b","IL2P"]]},
    {h:["Transmisión","Transmit"],f:[
      ["lora.txActive","b",["Transmisión activa","Transmit enabled"]],
-     ["lora.txFreq","s",["Frecuencia TX","TX frequency"],["Distinta de RX = digipeater de frecuencia cruzada","Different from RX = cross-frequency digipeater"],FREQS],
+     ["lora.txFreq","sr",["Frecuencia TX: canal del plan de banda","TX frequency: band-plan channel"],["Distinta de RX = digipeater de frecuencia cruzada","Different from RX = cross-frequency digipeater"],iaruFreqOptions],
+     ["lora.txFreq","nr",["Frecuencia TX (Hz)","TX frequency (Hz)"]],
      ["lora.txSpreadingFactor","s","SF",null,SFS],["lora.txCodingRate4","s","CR",null,CRS],["lora.txSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS],
      ["lora.power","n",["Potencia (dBm)","Power (dBm)"]]]},
+   {h:["Calibración de frecuencia","Frequency calibration"],cap:"freqcal",custom:"freqcal",p:["Corrección del oscilador en ppm, igual que en los trackers: se aplica a la recepción y a la emisión. Con ppm positivo la frecuencia sube. Emite una portadora, mídela con un SDR e introduce el error (medida − esperada).","Oscillator correction in ppm, as on the trackers: it applies to receive and transmit. Positive ppm raises the frequency. Emit a carrier, measure it with an SDR and enter the error (measured − expected)."],f:[
+     ["lora.freqCorrPpm","nr",["Corrección (ppm, de −50 a 50)","Correction (ppm, −50 to 50)"]]]},
    {h:["Acceso al canal","Channel access"],p:["Escuchar antes de transmitir, como en los trackers APRS LoRa+.","Listen before talk, as in the APRS LoRa+ trackers."],f:[
      ["lora.cadActive","b",["CAD (detección de actividad LoRa)","CAD (LoRa channel activity detection)"]],
      ["lora.cadWaitSec","n",["Espera máxima con canal ocupado (s)","Max wait on busy channel (s)"],["Pasado ese tiempo el paquete se descarta","After that the packet is dropped"],null,0,"cadx"],
@@ -415,6 +444,13 @@ function sMeter(rssi){
   for(var k=1;k<=12;k++){ var on=k<=9?k<=m.s:m.over>=(k-9)*10; h+='<u class="'+(on?(k>9?"ov":"on"):"")+'" style="height:'+(3+k)+'px"></u>'; }
   return h+'</i><span class="mono">'+txt+'</span></span>';
 }
+function fcApply(){ var mhz=parseFloat(document.getElementById("fcMHz").value), err=parseFloat(document.getElementById("fcErr").value);
+  if(!(mhz>0)||isNaN(err)) return;
+  var ppm=Math.max(-50,Math.min(50,(+CFG.lora.freqCorrPpm||0)-err/mhz)); CFG.lora.freqCorrPpm=Math.round(ppm*1000)/1000; render(); }
+function fcCarrier(){ var m=document.getElementById("fcMsg");
+  if(DEMO){ m.textContent=T(["Vista previa: no hay equipo.","Preview: no device."]); return; }
+  if(!confirm(T(["El equipo va a emitir una portadora sin modular durante 10 s en la frecuencia de emisión. ¿Seguir?","The device will emit an unmodulated carrier for 10 s on the transmit frequency. Continue?"]))) return;
+  fetch("action?type=carrier&s=10",{method:"POST"}).then(function(r){ return r.text().then(function(t){ m.textContent=r.ok?T(["Portadora en el aire durante 10 s.","Carrier on the air for 10 s."]):r.status===403?T(["Hace falta el indicativo validado y la transmisión activa (y guardada).","Needs a validated callsign and transmit enabled (and saved)."]):t; }); }).catch(function(){ m.textContent=T(["Sin respuesta del equipo.","No answer from the device."]); }); }
 function symIcon(k,px){
   px=px||24; var t=k.charAt(0),i=k.charCodeAt(1)-33; if(i<0||i>93) return "";
   function bg(sheet,idx){ return "background-image:url(aprs-symbols-24-"+sheet+".png);background-size:"+(16*px)+"px "+(6*px)+"px;background-position:-"+(idx%16*px)+"px -"+(Math.floor(idx/16)*px)+"px"; }
@@ -469,11 +505,24 @@ function field(d){
     return '<div class="f"><span>'+lab+'</span><select data-srv="1"><option value="auto"'+(au2?" selected":"")+'>'+esc(T(["Automático, el de mi zona: ","Automatic, my region: "])+rs)+'</option>'+SERVERS.map(function(o){ return '<option value="'+o[0]+'"'+(!au2&&o[0]===v?" selected":"")+'>'+esc(T(o[1])+" · "+o[0])+'</option>'; }).join("")+'<option value="custom"'+(cu?" selected":"")+'>'+esc(T(["Otro servidor…","Other server…"]))+'</option></select>'+(cu?'<input type="text" data-k="aprs_is.server" value="'+esc(v)+'" autocomplete="off" style="margin-top:6px">':'')+'<em>'+esc(T(["Direcciones regionales de la red APRS Tier 2, según la posición de la estación","Regional addresses of the APRS Tier 2 network, from the station position"]))+'</em></div>'; }
   if(ty==="b") return '<label class="sw'+w+'"><input type="checkbox" data-k="'+k+'"'+(v?" checked":"")+'><b>'+lab+'</b></label>';
   var c;
-  if(ty==="s"){ c='<select data-k="'+k+'">'+d[4].map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(v)?" selected":"")+'>'+esc(T(o[1]))+'</option>'; }).join("")+'</select>'; }
-  else c='<input type="'+(ty==="n"?"number":ty==="p"?"password":"text")+'"'+(ty==="n"?' step="any"':"")+' data-k="'+k+'" value="'+esc(v)+'" autocomplete="off">';
+  if(ty==="s"||ty==="sr"){ var opts=typeof d[4]==="function"?d[4](v):d[4]; c='<select data-k="'+k+'"'+(ty==="sr"?' data-re="1"':'')+'>'+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(v)?" selected":"")+'>'+esc(T(o[1]))+'</option>'; }).join("")+'</select>'; }
+  else c='<input type="'+(ty==="n"||ty==="nr"?"number":ty==="p"?"password":"text")+'"'+(ty==="n"||ty==="nr"?' step="any"':"")+(ty==="nr"?' data-re="1"':'')+' data-k="'+k+'" value="'+esc(v)+'" autocomplete="off">';
   return '<label class="f'+w+'"><span>'+lab+'</span>'+c+help+'</label>';
 }
 function customCard(name){
+  if(name==="freqcal"){
+    var tx=+CFG.lora.txFreq, ppm=+CFG.lora.freqCorrPpm||0, n=0, sum=0, calls={};
+    PACKETS.forEach(function(p){ if(p.f==="lora"&&p.ferr!=null&&!isNaN(p.ferr)&&direct(p)){ n++; sum+=+p.ferr; calls[p.from]=1; } });
+    var h='<div class="chk" style="border:0;padding-top:0"><span class="lv o">'+(ppm>0?"+":"")+ppm.toFixed(3)+' ppm</span><span>'+T(["En ","At "])+(tx/1e6).toFixed(4)+' MHz: <b>'+(ppm>=0?"+":"")+Math.round(tx*ppm/1e6)+' Hz</b></span></div>';
+    h+='<div class="grid"><label class="f"><span>'+T(["Medido en (MHz)","Measured at (MHz)"])+'</span><input type="number" step="any" id="fcMHz" value="'+(tx/1e6)+'"></label>'+
+       '<label class="f"><span>'+T(["Error (Hz): medida − esperada","Error (Hz): measured − expected"])+'</span><input type="number" step="any" id="fcErr" value="0"></label></div>'+
+       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" onclick="fcApply()">'+T(["Aplicar a los ppm","Apply to ppm"])+'</button>'+
+       (cap("carrier")?'<button class="btn" type="button" onclick="fcCarrier()">'+T(["Emitir portadora 10 s","Emit carrier 10 s"])+'</button>':'')+'<span id="fcMsg" style="color:var(--dim);font-size:.84rem"></span></div>';
+    h+='<p style="margin-top:8px">'+T(["El botón suma −error / frecuencia a los ppm (Hz ÷ MHz = ppm); guarda después. Mide tres veces con el equipo caliente y usa la media.","The button adds −error / frequency to the ppm (Hz ÷ MHz = ppm); save afterwards. Measure three times with the device warm and use the average."])+
+       (cap("carrier")?'':' '+T(["Esta radio (SX127x) no da portadora continua: mide una baliza suya con el SDR.","This radio (SX127x) cannot emit a continuous carrier: measure one of its beacons with the SDR."]))+'</p>';
+    if(n) h+='<p>'+T(["Orientativo: error medio de frecuencia de las "+n+" últimas tramas oídas en directo ("+Object.keys(calls).length+" estaciones): ","For reference: mean frequency error of the last "+n+" frames heard directly ("+Object.keys(calls).length+" stations): "])+'<b>'+Math.round(sum/n)+' Hz</b>. '+T(["Incluye el error de cada estación; no se aplica solo.","It includes each station's own error; it is not applied automatically."])+'</p>';
+    return h;
+  }
   if(name==="gnss"){
     var g=(STATUS&&STATUS.gnss)||(DEMO?{module:1,antenna:0}:null), on=CFG.beacon.gpsActive;
     var mod=!g?T(["sin datos del equipo","no data from the device"]):g.module===1?"u-blox M10":g.module===2?T(["Quectel L76K o compatible (NMEA, sin UBX)","Quectel L76K or compatible (NMEA, no UBX)"]):T(["sin respuesta todavía","no answer yet"]);
@@ -564,6 +613,13 @@ function checks(){
   if(/WIDE[3-7]-|WIDE2-2/.test(String(c.beacon.path).toUpperCase())) add("w","Ruta de baliza larga para una estación fija: usa WIDE2-1 o déjala vacía.","Long beacon path for a fixed station: use WIDE2-1 or leave it empty.");
   if((c.beacon.timestamp||+c.beacon.timeBeaconMode>0)&&!DEMO&&STATUS&&STATUS.timeSrc===0) add("w","Baliza horaria activada, pero el equipo no tiene hora fiable todavía (ni GPS ni NTP): saldrá sin hora.","Time beacon enabled, but the device has no reliable time yet (no GPS, no NTP): it will go out without it.");
   if(+c.beacon.timeBeaconMode>0&&!c.beacon.sendViaRF&&!c.beacon.sendViaAPRSIS) add("w","Baliza a una hora fija activada, pero la baliza no se envía ni por radio ni por APRS-IS.","Beacon at a set time enabled, but the beacon is sent neither over RF nor over APRS-IS.");
+  if(cap("iaru")){ var reg=iaruRegion(), wt=c.lora.txActive?iaruTxWarning(reg,+tx):null;
+    if(wt) add("w","La frecuencia de emisión "+(tx/1e6).toFixed(4)+" MHz "+wt[0]+". Las normas de tu país mandan.","The transmit frequency "+(tx/1e6).toFixed(4)+" MHz "+wt[1]+". Your national rules prevail.");
+    else if(c.lora.txActive&&reg===1&&!iaruIsChannel(1,+tx)) add("w","La frecuencia de emisión "+(tx/1e6).toFixed(4)+" MHz no es un canal de comunicaciones digitales del plan de banda de la Región 1.","The transmit frequency "+(tx/1e6).toFixed(4)+" MHz is not a digital-communications channel of the Region 1 band plan.");
+    if(!iaruInBand(reg,+f)) add("w","La frecuencia de recepción "+(f/1e6).toFixed(4)+" MHz está fuera de la banda de aficionado de la Región "+reg+".","The receive frequency "+(f/1e6).toFixed(4)+" MHz is outside the amateur band of Region "+reg+".");
+  }
+  if(Math.abs(+c.lora.freqCorrPpm||0)>50) add("e","La corrección de frecuencia tiene que estar entre −50 y 50 ppm.","The frequency correction must be between −50 and 50 ppm.");
+  else if(Math.abs(+c.lora.freqCorrPpm||0)>20) add("w","Corrección de frecuencia de más de 20 ppm: revisa la medida, es mucho para un módulo LoRa.","Frequency correction over 20 ppm: check the measurement, that is a lot for a LoRa module.");
   if(cap("gnss")&&c.gps){ var gg=c.gps, l76=STATUS&&STATUS.gnss&&STATUS.gnss.module===2;
     if(!l76){
       if(!gg.useGps&&!gg.useGalileo&&!gg.useBeidou&&!gg.useGlonass) add("e","GNSS: hay que activar al menos una constelación.","GNSS: enable at least one constellation.");
@@ -733,7 +789,7 @@ function refresh(){                                 // estado, paquetes y estaci
     return getJson("received-packets.json"); }).then(function(pk){
     var bySym={}; STATIONS.forEach(function(x){ bySym[x.call]=x.sym; });
     PACKETS=(pk||[]).slice().reverse().map(function(x){ var raw=String(x.packet||""),from=raw.split(">")[0];
-      return {t:x.rxTime||"",f:"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,act:[],raw:raw}; });
+      return {t:x.rxTime||"",f:"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,ferr:x.FreqErr,act:[],raw:raw}; });
   });
 }
 applyTheme(); themeMenu();
