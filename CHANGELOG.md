@@ -1,8 +1,8 @@
 # Changelog
 
-## Sin publicar (tras la 5.5.3)
+## 5.5.4 — 2026-11-30 (versión preliminar)
 
-Mejoras que se van acumulando en `main` hasta la siguiente versión. No están en el firmware de la release 5.5.3 ni en el instalador web.
+Versión alineada con el tracker 5.5.4 y la app Android 5.5.4. Compila para las 54 placas; sin probar en hardware.
 
 - Latitud y longitud de la estación con **hasta 8 decimales** (al guardar se perdía el octavo en longitudes de tres cifras).
 - **Calibración de frecuencia** como en los trackers: corrección del oscilador en ppm (recepción y emisión de todos los modos; es el ajuste fino que piden APRS FSK 9600 y las balizas CW, a menos de 1 Hz en las radios SX126x), calculadora «medido en / error» y portadora de 10 s para medir con un SDR (familia SX126x; indicativo validado y emisión activa).

@@ -8,7 +8,7 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 
 > **English:** APRS LoRa+ iGate is the iGate and digipeater of the APRS LoRa+ ecosystem, for ESP32 boards with a LoRa radio. It is based on Ricardo Guzman's (CA2RXU) LoRa APRS iGate firmware (GPL-3.0) and adds full APRS iGate and digipeater rules, its own Web UI in Spanish and English and up-to-date dependencies. See [English summary](#english).
 
-> **Versión preliminar 5.5.3.** El firmware compila para las 54 placas y el motor de reglas pasa sus pruebas en PC, pero **todavía no se ha probado en hardware ni contra un servidor APRS-IS real**.
+> **Versión preliminar 5.5.4.** El firmware compila para las 54 placas y el motor de reglas pasa sus pruebas en PC, pero **todavía no se ha probado en hardware ni contra un servidor APRS-IS real**.
 
 ## Instalar
 
@@ -26,9 +26,9 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **Símbolo y SSID** | El símbolo sale del SSID y de las funciones activas según las tablas de APRS (`L&`, `R&`, `1#`, `L#`, `V#`, `I#`, `/_`…). |
 | **Emergencias** | Un Mic-E «Emergency» se destaca en el Panel, en la pantalla y por MQTT (`<tema>/emergency`). |
 | **Señal y distancia** | En los últimos paquetes: S-meter como en los trackers (S9 = −93 dBm, 6 dB por punto), distancia y rumbo de cada estación, y tarjeta con el récord de distancia por modo (solo recepción directa). |
-| **Frecuencia** | Canales del plan de banda según la región IARU, avisos de emisión fuera de banda o en segmentos de satélites y balizas, y calibración del oscilador en ppm con portadora de prueba. *(en `main`, tras la 5.5.3)* |
-| **Receptor GNSS** | En la T-Beam S3 Supreme (u-blox M10 o Quectel L76K), los mismos ajustes que en los trackers: constelaciones, SBAS, modelo dinámico, cadencia, PPS… *(en `main`, tras la 5.5.3)* |
-| **Baliza horaria** | Opcional: la baliza lleva la hora UTC del GPS de la placa o de NTP, y puede salir además a una hora fija (cada hora o cada día, en el segundo 0). *(en `main`, tras la 5.5.3)* |
+| **Frecuencia** | Canales del plan de banda según la región IARU, avisos de emisión fuera de banda o en segmentos de satélites y balizas, y calibración del oscilador en ppm con portadora de prueba. |
+| **Receptor GNSS** | En la T-Beam S3 Supreme (u-blox M10 o Quectel L76K), los mismos ajustes que en los trackers: constelaciones, SBAS, modelo dinámico, cadencia, PPS… |
+| **Baliza horaria** | Opcional: la baliza lleva la hora UTC del GPS de la placa o de NTP, y puede salir además a una hora fija (cada hora o cada día, en el segundo 0). |
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
 | **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva e instalación del firmware desde el navegador o desde un archivo `.bin`. |
 | **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
@@ -64,7 +64,7 @@ El motor de reglas (`lib/aprs_gate`) no depende de Arduino: digipeater, iGate, a
 
 - [Manual de usuario](docs/MANUAL_ES.md) · [User manual](docs/MANUAL_EN.md)
 - [Guía rápida](docs/GUIA_RAPIDA.md) · [Quick guide](docs/QUICK_GUIDE_EN.md)
-- [Notas de la versión 5.5.3 / Release notes](docs/releases/RELEASE_5.5.3.md)
+- [Notas de la versión 5.5.4 / Release notes](docs/releases/RELEASE_5.5.4.md) · [5.5.3](docs/releases/RELEASE_5.5.3.md)
 - [Servicios por mensaje APRS a través del iGate y órdenes de Winlink APRSLink](docs/SERVICIOS_APRS.md) · [English](docs/APRS_SERVICES_EN.md)
 
 ## Referencias
@@ -81,7 +81,7 @@ GNU GPL v3 (ver [`LICENSE`](LICENSE)). Cadena de autoría y componentes de terce
 <a name="english"></a>
 ## English
 
-**Preliminary version 5.5.3.** The firmware builds for all 54 boards and the rules engine passes its PC tests, but it has **not been tested on hardware or against a real APRS-IS server yet**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
+**Preliminary version 5.5.4.** The firmware builds for all 54 boards and the rules engine passes its PC tests, but it has **not been tested on hardware or against a real APRS-IS server yet**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
 
 What it adds to the base firmware:
 
@@ -92,9 +92,9 @@ What it adds to the base firmware:
 - **Callsign validation** against the DMR ID / CCS7 database (radioid.net) from the Web UI. Until validated the device only receives: no RF transmission and no APRS-IS connection.
 - **Symbol from SSID** and enabled functions, per the APRS tables.
 - **Mic-E emergency** alerts on the dashboard, the display and MQTT.
-- **Frequency**: band-plan channels by IARU region, warnings for out-of-band, satellite-segment or beacon-segment transmission, and oscillator calibration in ppm with a test carrier. *(on `main`, after 5.5.3)*
-- **GNSS receiver settings** on the T-Beam S3 Supreme (u-blox M10 or Quectel L76K), the same as on the trackers: constellations, SBAS, dynamic model, rate, PPS… *(on `main`, after 5.5.3)*
-- **Time beacon** (optional): the beacon carries the UTC time from the board GPS or NTP, and can also go out at a set time (every hour or every day, at second 0). *(on `main`, after 5.5.3)*
+- **Frequency**: band-plan channels by IARU region, warnings for out-of-band, satellite-segment or beacon-segment transmission, and oscillator calibration in ppm with a test carrier.
+- **GNSS receiver settings** on the T-Beam S3 Supreme (u-blox M10 or Quectel L76K), the same as on the trackers: constellations, SBAS, dynamic model, rate, PPS…
+- **Time beacon** (optional): the beacon carries the UTC time from the board GPS or NTP, and can also go out at a set time (every hour or every day, at second 0).
 - **Signal and distance** in the last packets: S-meter as on the trackers (S9 = −93 dBm, 6 dB per S unit), distance and bearing of each station, and a card with the distance record per mode (direct reception only).
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
 - **Up-to-date dependencies**: espressif32 8.0.0 (Arduino core 3.x) and RadioLib 8.0.0.

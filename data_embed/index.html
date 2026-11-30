@@ -137,7 +137,7 @@ function T(p){ return (p instanceof Array) ? p[LANG==="es"?0:1] : p; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 
 /* ---------- configuracion de ejemplo (la real llega de /configuration.json) ---------- */
-var DEMO = false, VERSION = "5.5.3", CAPS = null;       // CAPS: lo que el firmware instalado ya hace (null = vista previa: todo)
+var DEMO = false, VERSION = "5.5.4", CAPS = null;       // CAPS: lo que el firmware instalado ya hace (null = vista previa: todo)
 function cap(c){ return !c||!CAPS||CAPS.indexOf(c)>=0; }
 var STATIONS = [];
 var CFG = {
