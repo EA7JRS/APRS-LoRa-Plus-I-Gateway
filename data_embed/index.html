@@ -299,7 +299,7 @@ var SECTIONS = [
  {id:"sistema",g:2,ico:"M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .500-1.500-1.500.500-2-3-1-1 2h-2l-1-2-3 1 .500 2L7 8 5 7.500 4 10.500 6 12l-2 1.500 1 3 2-.500L8.500 17.500l-.500 2 3 1 1-2h2l1 2 3-1-.500-2L19 16l2 .500",n:["Sistema","System"],
   lead:["Pantalla, batería, sensores, gestión remota y acceso.","Display, battery, sensors, remote management and access."],
   cards:[
-   {h:["Actualización del firmware","Firmware update"],p:["El equipo consulta las versiones publicadas en GitHub. Solo instala un firmware hecho para esta misma placa.","The device checks the releases published on GitHub. It only installs firmware built for this same board."],custom:"upd",f:[
+   {h:["Actualización del firmware","Firmware update"],p:["Al abrir esta página se consulta la versión publicada en el instalador web de APRS LoRa+. El equipo solo instala un firmware hecho para esta misma placa.","Opening this page checks the version published on the APRS LoRa+ web installer. The device only installs firmware built for this same board."],custom:"upd",f:[
      ["update.notify","b",["Avisar cuando haya una versión nueva","Notify when a new version is available"],null,null,0,"autoupd"],
      ["update.mode","s",["Instalación","Installation"],null,[["manual",["Manual: yo decido cuándo","Manual: I decide when"]],["auto",["Automática, dentro de la franja horaria","Automatic, inside the time window"]]],0,"autoupd"],
      ["update.windowFrom","s",["Franja: desde las","Window: from"],["Hora local del equipo (NTP)","Device local time (NTP)"],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].map(function(h){return [h,(h<10?"0":"")+h+":00"];}),0,"autoupd"],
@@ -418,7 +418,7 @@ function customCard(name){
   if(name==="upd"){
     var nw=newer(UPDATE.latest,VERSION);
     return '<div class="chk"><span class="lv '+(nw?"w":"o")+'">'+(nw?T(["NUEVA","NEW"]):"OK")+'</span><span>'+(nw?T(["Versión ","Version "])+"<b>"+esc(UPDATE.latest)+"</b> "+T(["disponible","available"])+" · "+T(["instalada","installed"])+" "+esc(VERSION)+(UPDATE.notes?"<br><small>"+esc(UPDATE.notes)+"</small>":""):T(["Instalada la ","Installed: "])+esc(VERSION)+" · "+T(["es la última publicada","it is the latest release"]))+'</span></div>'+
-      '<div class="row" style="margin:12px 0 16px">'+(nw&&cap("autoupd")?'<button class="btn pri" data-act="install">'+T(["Instalar la ","Install "])+esc(UPDATE.latest)+'</button>':'')+(cap("autoupd")?'<button class="btn" data-act="check">'+T(["Buscar ahora","Check now"])+'</button>':'')+'<label class="btn" style="cursor:pointer">'+T(["Instalar desde un archivo .bin","Install from a .bin file"])+'<input type="file" id="fwFile" accept=".bin" hidden></label></div>';
+      '<div class="row" style="margin:12px 0 16px">'+(nw?'<button class="btn pri" data-act="install">'+T(["Instalar la ","Install "])+esc(UPDATE.latest)+'</button>':'')+'<button class="btn" data-act="check">'+T(["Buscar ahora","Check now"])+'</button>'+'<label class="btn" style="cursor:pointer">'+T(["Instalar desde un archivo .bin","Install from a .bin file"])+'<input type="file" id="fwFile" accept=".bin" hidden></label></div>';
   }
   return "";
 }
@@ -563,12 +563,26 @@ function newer(a,b){ if(!a) return false; var x=String(a).split("."),y=String(b)
 function uploadFw(file){
   if(!file) return;
   if(DEMO){ toast(T(["Vista previa: sin equipo conectado.","Preview: no device connected."])); return; }
-  var fd=new FormData(); fd.append("firmware",file,file.name); toast(T(["Enviando el firmware…","Uploading firmware…"]));
+  var fd=new FormData(); fd.append("firmware",file,file.name||"firmware.bin"); toast(T(["Enviando el firmware…","Uploading firmware…"]));
   fetch("api/update",{method:"POST",body:fd}).then(function(r){ return r.json(); }).then(function(j){ toast(j.ok?T(["Firmware instalado. El equipo se reinicia.","Firmware installed. The device is rebooting."]):T(["No se instaló: ","Not installed: "])+(j.error||"")); }).catch(function(){ toast(T(["No se pudo enviar el archivo.","Could not upload the file."])); });
 }
+// Version publicada: se consulta desde el navegador en el instalador web del ecosistema (no gasta memoria de la placa).
+// Para instalarla, el navegador baja el firmware de esta placa y se lo entrega al equipo, que comprueba que es el suyo.
+var SITE="https://ea7jrs.github.io/APRS-LoRa-Plus/gateway/", BOARD="";
+function checkUpdate(manual){
+  if(DEMO||!BOARD) return;
+  fetch(SITE+"latest.json",{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+    var b=j.boards&&j.boards[BOARD]; UPDATE.latest=b?b.version:""; UPDATE.notes=""; UPDATE.ota=!!(b&&b.ota); render();
+    if(manual) toast(!b?T(["Aún no hay firmware publicado para esta placa.","No firmware published for this board yet."]):newer(b.version,VERSION)?T(["Hay una versión nueva: ","New version available: "])+b.version:T(["Tienes la última versión.","You have the latest version."]));
+  }).catch(function(){ if(manual) toast(T(["No se pudo consultar: este navegador necesita acceso a Internet.","Could not check: this browser needs Internet access."])); });
+}
+function installUpdate(){
+  fetch(SITE+"firmware/"+BOARD+"/firmware.bin",{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ uploadFw(b); })
+   .catch(function(){ toast(T(["No se pudo descargar el firmware.","Could not download the firmware."])); });
+}
 function deviceAction(act){
-  if(act==="check"){ fetch("api/update/check",{method:"POST"}).then(function(r){ return r.json(); }).then(function(j){ merge(UPDATE,j); render(); }); return T(["Buscando…","Checking…"]); }
-  if(act==="install"){ fetch("api/update/install",{method:"POST"}); return T(["Descargando e instalando; el equipo se reiniciará.","Downloading and installing; the device will reboot."]); }
+  if(act==="check"){ checkUpdate(true); return T(["Buscando…","Checking…"]); }
+  if(act==="install"){ installUpdate(); return T(["Descargando el firmware…","Downloading firmware…"]); }
   if(act==="reboot"){ fetch("action?type=reboot",{method:"POST"}); return T(["Reiniciando…","Rebooting…"]); }
   if(act==="backup"){ location.href="configuration.json"; return T(["Descargando…","Downloading…"]); }
   if(act==="send"){ var q="to="+encodeURIComponent(document.getElementById("mTo").value)+"&msg="+encodeURIComponent(document.getElementById("mTxt").value)+"&via="+document.getElementById("mVia").selectedIndex; fetch("message",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:q}); return T(["Mensaje en cola.","Message queued."]); }
@@ -620,7 +634,7 @@ function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return
 function applyStatus(s){
   ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
-  if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
+  if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
 }
 function refresh(){                                 // estado, paquetes y estaciones del equipo
   return getJson("status.json").then(applyStatus).then(function(){ return getJson("stations.json"); }).then(function(st){
@@ -637,7 +651,7 @@ getJson("configuration.json").then(function(j){ merge(CFG,j); if(!CFG.wifi.AP||!
   CFG.beacon.symbolAuto=(curSym()===autoSym());     // el equipo guarda el simbolo; es automatico si coincide con el que toca
   STATUS={uptime:"",is:false,wifi:0,rfRx:0,rfTx:0,isUp:0,isDown:0,digi:0,dupes:0,busy:0,viscous:0,limited:0,fmt:{lora:0,fsk:0,ais:0,ssdv:0,cw:0},emergencies:[]}; PACKETS=[]; CAPS=[];
   setInterval(function(){ var h=(location.hash||"#panel").slice(1); if(h==="panel"||h==="mapa") refresh().then(render).catch(function(){}); },10000);
-  return refresh().catch(function(){}); })
+  return refresh().catch(function(){}).then(function(){ checkUpdate(false); }); })
  .catch(function(){ DEMO=true; CFG.validation={callsign:"EA7JRS",dmrId:2147003}; STATIONS=DEMO_STATIONS; STATUS.emergencies=[{station:"EA7KDU-9",age:95,since:400,times:3,rssi:-109,snr:-8.5,packet:"EA7KDU-9>363352,WIDE1-1:`(_fn\"Oj/]Ejemplo / sample"}]; UPDATE={latest:"5.5.4",notes:"Ejemplo / sample",checked:""}; })
  .then(function(){ fixModes(); applySym(); render(); });
 </script>
