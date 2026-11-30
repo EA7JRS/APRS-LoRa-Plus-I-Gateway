@@ -1,0 +1,40 @@
+# APRS LoRa+ Digi - Copyright (C) 2026 Manuel - EA7JRS - GPL-3.0-or-later
+# Compila el digipeater autonomo para nRF52840 (FakeTec y otras ProMicro DIY) y deja el .uf2 y el .zip de DFU como artefacto.
+name: nRF52 digipeater
+
+on:
+    push:
+        paths:
+            - "nrf52/**"
+            - "lib/aprs_gate/**"
+            - "include/radiolib_compat.h"
+            - "include/freq_corr.h"
+            - "tools/hex2uf2.py"
+            - ".github/workflows/nrf52.yml"
+    workflow_dispatch:
+
+jobs:
+    faketec:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.13"
+            - name: Pruebas de las reglas en el PC
+              run: g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp -o test_node && ./test_node
+            - name: PlatformIO
+              run: pip install --upgrade platformio
+            - name: Compilar
+              run: pio run -d nrf52 -e faketec_digi
+            - name: UF2
+              run: |
+                  python3 tools/hex2uf2.py nrf52/.pio/build/faketec_digi/firmware.hex aprs-lora-plus-digi-faketec.uf2
+                  cp nrf52/.pio/build/faketec_digi/firmware.zip aprs-lora-plus-digi-faketec-dfu.zip
+                  ls -l aprs-lora-plus-digi-faketec.uf2 aprs-lora-plus-digi-faketec-dfu.zip
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: aprs-lora-plus-digi-faketec
+                  path: |
+                      aprs-lora-plus-digi-faketec.uf2
+                      aprs-lora-plus-digi-faketec-dfu.zip

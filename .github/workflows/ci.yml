@@ -20,9 +20,10 @@ jobs:
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
                   node tools/tests/test_webui_geo.js
                   node tools/tests/test_webui_iaru.js
-                  g++ -std=c++11 -Iinclude -Isrc tools/tests/test_iaru_plan.cpp src/iaru_plan.cpp -o test_iaru && ./test_iaru
+                  g++ -std=c++11 -Ilib/aprs_gate tools/tests/test_iaru_plan.cpp lib/aprs_gate/iaru_plan.cpp -o test_iaru && ./test_iaru
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_gnss.cpp -o test_gnss && ./test_gnss
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_freq.cpp -o test_freq && ./test_freq
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp -o test_node && ./test_node
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_casic.cpp -o test_casic && ./test_casic
 
     boards:

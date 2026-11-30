@@ -1,4 +1,4 @@
-// Prueba en el PC del modulo de regiones IARU (sin Arduino), el del tracker APRS LoRa+: g++ -std=c++11 -Iinclude -Isrc tools/tests/test_iaru_plan.cpp src/iaru_plan.cpp -o /tmp/test_iaru && /tmp/test_iaru
+// Prueba en el PC del modulo de regiones IARU (sin Arduino), el del tracker APRS LoRa+: g++ -std=c++11 -Ilib/aprs_gate tools/tests/test_iaru_plan.cpp lib/aprs_gate/iaru_plan.cpp -o /tmp/test_iaru && /tmp/test_iaru
 // Copyright (C) 2026 Manuel - EA7JRS   (GPL-3.0-or-later)
 //   ./test_iaru           -> pruebas
 //   ./test_iaru --tables  -> vuelca las tablas de canales en JSON (tools/check_iaru_tables.py las compara con script.js)
