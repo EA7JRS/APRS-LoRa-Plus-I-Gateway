@@ -27,6 +27,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 [data-theme="night"] .brand,[data-theme="night"] .brand small{color:#000}
 .grow{flex:1}
 .tbtn{background:transparent;border:1px solid rgba(40,181,225,.6);color:#e6edf3;border-radius:8px;height:34px;min-width:38px;padding:0 9px;cursor:pointer;font-size:.82rem;font-weight:600}
+.tbtn[hidden]{display:none}
+@media(max-width:420px){.top{gap:6px;padding:0 10px}.tbtn{min-width:34px;padding:0 7px}.save{padding:0 10px}.logo{width:34px;height:34px}}
 .tbtn:hover{background:rgba(40,181,225,.15)}
 .save{background:#3ce68a;border:1px solid #3ce68a;color:#131a22;border-radius:8px;height:34px;padding:0 14px;font-weight:700;cursor:pointer}
 .save:hover{background:#5df0a0}
@@ -117,6 +119,7 @@ td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Co
   <div class="grow"></div>
   <button class="tbtn" id="langBtn" title="Idioma / Language">EN</button>
   <button class="tbtn" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 20 20" width="16" height="16" style="vertical-align:-3px;pointer-events:none"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 010 16z" fill="currentColor"/></svg></button>
+  <button class="tbtn" id="fsBtn" aria-label="Fullscreen" hidden><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;pointer-events:none"><path id="fsIco" d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button>
   <button class="save" id="saveBtn"></button>
   <div class="menu" id="themeMenu"></div>
 </header>
@@ -513,6 +516,7 @@ function render(){
   document.documentElement.lang=LANG;
   document.getElementById("langBtn").textContent=LANG==="es"?"EN":"ES";
   document.getElementById("saveBtn").textContent=T(["Guardar","Save"]);
+  document.getElementById("fsBtn").title=T(["Pantalla completa","Fullscreen"]);
   document.getElementById("sub").textContent="iGate / Digipeater · "+VERSION+" · "+CFG.callsign;
   var cur=(location.hash||"").slice(1); if(!SECTIONS.some(function(s){return s.id===cur;})) cur="panel";
   var nav="",g=-1;
@@ -547,6 +551,7 @@ document.addEventListener("click",function(e){
   if(th){ setTheme(th); return; }
   if(b.id==="langBtn"){ LANG=LANG==="es"?"en":"es"; try{ localStorage.setItem("igLang",LANG); }catch(x){} render(); themeMenu(); return; }
   if(b.id==="themeBtn"){ document.getElementById("themeMenu").classList.toggle("open"); return; }
+  if(b.id==="fsBtn"){ toggleFs(); return; }
   if(b.id==="saveBtn"){ save(); return; }
   if(act==="addap"){ CFG.wifi.AP.push({ssid:"",password:""}); render(); }
   else if(act==="delap"){ CFG.wifi.AP.splice(+b.getAttribute("data-i"),1); if(!CFG.wifi.AP.length) CFG.wifi.AP.push({ssid:"",password:""}); render(); }
@@ -589,6 +594,18 @@ function save(){
   if(bad){ toast(T(["Hay "+bad+" errores: corrígelos en «Comprobar» antes de guardar.","There are "+bad+" errors: fix them in «Config check» before saving."])); location.hash="comprobar"; return; }
   fetch("configuration.json",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:formBody()}).then(function(r){ toast(r.ok?T(["Guardado. El equipo se reinicia.","Saved. The device is rebooting."]):T(["No se pudo guardar.","Could not save."])); }).catch(function(){ toast(T(["Guardado. El equipo se reinicia.","Saved. The device is rebooting."])); });
 }
+/* ---------- pantalla completa ---------- */
+var FS_EL=document.documentElement;
+function fsOn(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
+function toggleFs(){
+  try{
+    if(fsOn()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+    else { var p=(FS_EL.requestFullscreen||FS_EL.webkitRequestFullscreen).call(FS_EL); if(p&&p.catch) p.catch(function(){ toast(T(["Este navegador no permite la pantalla completa aquí.","This browser does not allow fullscreen here."])); }); }
+  }catch(e){ toast(T(["Este navegador no permite la pantalla completa aquí.","This browser does not allow fullscreen here."])); }
+}
+function fsIcon(){ var i=document.getElementById("fsIco"); if(i) i.setAttribute("d",fsOn()?"M8 3v5H3M12 3v5h5M17 12h-5v5M3 12h5v5":"M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"); }
+if(FS_EL.requestFullscreen||FS_EL.webkitRequestFullscreen){ document.getElementById("fsBtn").hidden=false; document.addEventListener("fullscreenchange",fsIcon); document.addEventListener("webkitfullscreenchange",fsIcon); }
+
 /* ---------- tema ---------- */
 var THEMES=[["system",["Sistema","System"]],["light",["Claro","Light"]],["dark",["Oscuro","Dark"]],["night",["Nocturno (rojo)","Night (red)"]]];
 function themeMode(){ var m=null; try{ m=localStorage.getItem("igTheme"); }catch(e){} return m||"system"; }
