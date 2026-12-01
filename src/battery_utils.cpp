@@ -42,29 +42,6 @@ int     externalI2CSensorType           = 0; // 0 = None | 1 = INA219
 
 Adafruit_INA219     ina219;
 
-
-#ifdef HAS_ADC_CALIBRATION
-    #include <driver/adc.h>         // controlador ADC clasico (Arduino core 3.x ya no lo incluye solo)
-    #include <esp_adc_cal.h>
-
-    #if defined(TTGO_LORA32_V2_1) || defined(TTGO_LORA32_V2_1_GPS) || defined(TTGO_LORA32_V2_1_915) || defined(TTGO_LORA32_V2_1_915_GPS)
-        #define InternalBattery_ADC_Channel ADC1_CHANNEL_7  // t_lora32 pin35
-        #define ExternalVoltage_ADC_Channel ADC1_CHANNEL_6  // t_lora32 pin34
-    #endif
-
-    #if CONFIG_IDF_TARGET_ESP32
-    #define ADC_EXAMPLE_CALI_SCHEME ESP_ADC_CAL_VAL_EFUSE_VREF
-    #elif CONFIG_IDF_TARGET_ESP32S2
-    #define ADC_EXAMPLE_CALI_SCHEME ESP_ADC_CAL_VAL_EFUSE_TP
-    #elif CONFIG_IDF_TARGET_ESP32C3
-    #define ADC_EXAMPLE_CALI_SCHEME ESP_ADC_CAL_VAL_EFUSE_TP
-    #elif CONFIG_IDF_TARGET_ESP32S3
-    #define ADC_EXAMPLE_CALI_SCHEME ESP_ADC_CAL_VAL_EFUSE_TP_FIT
-    #endif
-
-    esp_adc_cal_characteristics_t adc_chars;
-#endif
-
 bool calibrationEnable = false;
 
 
@@ -77,29 +54,16 @@ namespace BATTERY_Utils {
     void adcCalibration() {
         #ifdef HAS_ADC_CALIBRATION
             if (calibrationEnable) {
-                adc1_config_width(ADC_WIDTH_BIT_12);
-                adc1_config_channel_atten(InternalBattery_ADC_Channel, ADC_ATTEN_DB_12);
-                adc1_config_channel_atten(ExternalVoltage_ADC_Channel, ADC_ATTEN_DB_12);
+                analogReadResolution(12);
+                analogSetAttenuation(ADC_11db);
             }
         #endif
     }
 
     void adcCalibrationCheck() {
         #ifdef HAS_ADC_CALIBRATION
-            esp_err_t ret;
-            ret = esp_adc_cal_check_efuse(ADC_EXAMPLE_CALI_SCHEME);
-            /*if (ret == ESP_ERR_NOT_SUPPORTED) {
-                Serial.println("Calibration scheme not supported, skip software calibration");
-            } else if (ret == ESP_ERR_INVALID_VERSION) {
-                Serial.println("eFuse not burnt, skip software calibration");
-            } else */
-            if (ret == ESP_OK) {
-                esp_adc_cal_characterize(ADC_UNIT_1, ADC_ATTEN_DB_12, ADC_WIDTH_BIT_12, 1100, &adc_chars);
-                //Serial.printf("eFuse Vref:%u mV\n", adc_chars.vref);
-                calibrationEnable = true;
-            } /*else {
-                Serial.println("Invalid Calibration Arg");
-            }*/
+            // En Arduino-ESP32 3.x, analogReadMilliVolts() usa driver_ng con calibracion eFuse integrada
+            calibrationEnable = true;
         #endif
     }
 
@@ -159,16 +123,20 @@ namespace BATTERY_Utils {
                 POWER_Utils::adc_ctrl_ON();
             #endif
 
-            int sampleSum = 0;
+            uint32_t sampleSum = 0;
             for (int i = 0; i < adcReadings; i++) {
                 #if defined(ESP32_DIY_LoRa_SX1278) || defined(ESP32_DIY_LoRa_915_SX1276) || defined(ESP32_DIY_1W_LoRa_E22_400M30S) || defined(ESP32_DIY_1W_LoRa_915_E22_900M30S) || defined(ESP32_DIY_1W_LoRa_E32_400M30S) || defined(ESP32C3_SuperMini_DIY_LoRa_SX1278)
                     sampleSum = 0;
                 #else
                     #ifdef HAS_ADC_CALIBRATION
-                        if (calibrationEnable){
-                            sampleSum += adc1_get_raw(InternalBattery_ADC_Channel);
+                        if (calibrationEnable) {
+                            #ifdef BATTERY_PIN
+                                sampleSum += analogReadMilliVolts(BATTERY_PIN);
+                            #endif
                         } else {
-                            sampleSum += analogRead(BATTERY_PIN);
+                            #ifdef BATTERY_PIN
+                                sampleSum += analogRead(BATTERY_PIN);
+                            #endif
                         }
                     #else
                         #ifdef BATTERY_PIN
@@ -185,46 +153,43 @@ namespace BATTERY_Utils {
                 POWER_Utils::adc_ctrl_OFF();
 
                 #ifdef HELTEC_WP_V1
-                double inputDivider = (1.0 / (10.0 + 10.0)) * 10.0;  // The voltage divider is a 10k + 10k resistor in series
+                double inputDivider = (1.0 / (10.0 + 10.0)) * 10.0;
                 #else
-                double inputDivider = (1.0 / (390.0 + 100.0)) * 100.0;  // The voltage divider is a 390k + 100k resistor in series, 100k on the low side.
+                double inputDivider = (1.0 / (390.0 + 100.0)) * 100.0;
                 #endif
-                return (((sampleSum/adcReadings) * adcReadingTransformation) / inputDivider) + 0.285; // Yes, this offset is excessive, but the ADC on the ESP32s3 is quite inaccurate and noisy. Adjust to own measurements.
+                return (((sampleSum/adcReadings) * adcReadingTransformation) / inputDivider) + 0.285;
             #else
                 #ifdef HAS_ADC_CALIBRATION
-                    if (calibrationEnable){
-                        float voltage = esp_adc_cal_raw_to_voltage(sampleSum / adcReadings, &adc_chars);
-                        voltage *= 2;       // for 100K/100K voltage divider
-                        voltage /= 1000;
+                    if (calibrationEnable) {
+                        float voltage = (sampleSum / (float)adcReadings) * 2.0f / 1000.0f; // 100K/100K voltage divider
                         return voltage;
                     } else {
-                        return (2 * (sampleSum/adcReadings) * adcReadingTransformation) + voltageDividerCorrection;  // raw voltage without mapping
+                        return (2 * (sampleSum/adcReadings) * adcReadingTransformation) + voltageDividerCorrection;
                     }
                 #else
                     #ifdef LIGHTGATEWAY_PLUS_1_0
-                        double inputDivider = (1.0 / (560.0 + 100.0)) * 100.0;  // The voltage divider is a 560k + 100k resistor in series, 100k on the low side.
+                        double inputDivider = (1.0 / (560.0 + 100.0)) * 100.0;
                         return (((sampleSum/adcReadings) * adcReadingTransformation) / inputDivider) + 0.41;
                     #elif defined(RAK3112)
-                        return (sampleSum/adcReadings) * adcReadingTransformation * (3 * 1.73 * 1.187 / 3.3);   // multiplier from MeshCore RAK3112Board.h
+                        return (sampleSum/adcReadings) * adcReadingTransformation * (3 * 1.73 * 1.187 / 3.3);
                     #elif defined(RAK3312)
-                        return (sampleSum/adcReadings) * adcReadingTransformation * (3 * 1.73 * 1.187 / 3.3) * (1.667 / 2.11);  // RAK3112 value scaled by Meshtastic RAK3312/RAK3112 ratio
+                        return (sampleSum/adcReadings) * adcReadingTransformation * (3 * 1.73 * 1.187 / 3.3) * (1.667 / 2.11);
                     #else
-                        return (2 * (sampleSum/adcReadings) * adcReadingTransformation) + voltageDividerCorrection;  // raw voltage without mapping
+                        return (2 * (sampleSum/adcReadings) * adcReadingTransformation) + voltageDividerCorrection;
                     #endif
                 #endif
             #endif
-            // return mapVoltage(voltage, 3.34, 4.71, 3.0, 4.2); // mapped voltage
         #endif
     }
 
     float checkExternalVoltage() {
         if (externalI2CSensorType == 0) {
-            int sample;
-            int sampleSum = 0;
+            uint32_t sample = 0;
+            uint32_t sampleSum = 0;
             for (int i = 0; i < 100; i++) {
                 #ifdef HAS_ADC_CALIBRATION
-                    if (calibrationEnable){
-                        sample = adc1_get_raw(ExternalVoltage_ADC_Channel);
+                    if (calibrationEnable) {
+                        sample = analogReadMilliVolts(Config.battery.externalVoltagePin);
                     } else {
                         sample = analogRead(Config.battery.externalVoltagePin);
                     }
@@ -238,8 +203,7 @@ namespace BATTERY_Utils {
             float extVoltage;
             #ifdef HAS_ADC_CALIBRATION
                 if (calibrationEnable) {
-                    extVoltage = esp_adc_cal_raw_to_voltage(sampleSum / 100.0, &adc_chars) * voltageDividerTransformation; // in mV
-                    extVoltage /= 1000.0;
+                    extVoltage = ((sampleSum / 100.0f) * voltageDividerTransformation) / 1000.0f;
                 } else {
                     extVoltage = ((((sampleSum/100.0)* adcReadingTransformation) + readingCorrection) * voltageDividerTransformation) - multiplyCorrection;
                 }
@@ -247,9 +211,7 @@ namespace BATTERY_Utils {
                 extVoltage = ((((sampleSum/100.0)* adcReadingTransformation) + readingCorrection) * voltageDividerTransformation) - multiplyCorrection;
             #endif
 
-            return extVoltage; // raw voltage without mapping
-
-            // return mapVoltage(voltage, 5.05, 6.32, 4.5, 5.5); // mapped voltage
+            return extVoltage;
         } else if (externalI2CSensorType == 1) { // INA219
             int sampleSum = 0;
             for (int i = 0; i < 100; i++) {
