@@ -30,6 +30,7 @@ public:
     int     RSSI;
     int     freqError;      // Hz, lo que mide el chip en esa trama
     float   SNR;
+    const char* format = "lora";    // "lora", "fsk" o "ais" (RxModes::format)
 };
 
 namespace Utils {

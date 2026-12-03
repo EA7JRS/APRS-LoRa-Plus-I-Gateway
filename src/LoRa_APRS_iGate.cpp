@@ -201,14 +201,17 @@ void loop() {
         }
 
         if (packet != "") {
-            APRS_IS_Utils::noteHeardOnRF();     // para las reglas de Internet a radio: quien se oye por radio y a cuantos saltos
+            // Con varios modos de recepcion solo se emite en el principal: lo oido en los demas va a APRS-IS, TNC y MQTT,
+            // pero ni se repite ni cuenta como "oido por radio" para mandarle mensajes de Internet
+            const bool onMain = LoRa_Utils::lastRxOnMain();
+            if (onMain) APRS_IS_Utils::noteHeardOnRF();     // para las reglas de Internet a radio: quien se oye por radio y a cuantos saltos
             EMERGENCY_Utils::process(packet.substring(3), lastAprsPacket.rssi, lastAprsPacket.snr);    // aviso de Mic-E "Emergency"
 
-            if (Config.aprs_is.active) {    // If APRSIS enabled
+            if (Config.aprs_is.active && LoRa_Utils::lastRxGated()) {    // If APRSIS enabled (y ese formato se sube)
                 APRS_IS_Utils::processLoRaPacket(packet); // Send received packet to APRSIS
             }
 
-            if (Config.loramodule.txActive && (Config.digi.mode == 1 || Config.digi.mode == 2 || Config.digi.mode == 3 || backupDigiMode)) { // If Digi enabled
+            if (onMain && Config.loramodule.txActive && (Config.digi.mode == 1 || Config.digi.mode == 2 || Config.digi.mode == 3 || backupDigiMode)) { // If Digi enabled
                 DIGI_Utils::processLoRaPacket(packet); // Send received packet to Digi
             }
 

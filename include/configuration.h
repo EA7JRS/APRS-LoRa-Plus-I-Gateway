@@ -106,6 +106,26 @@ public:
     int     maxHops;            // ...a estos saltos como mucho (0 = solo en directo)
     int     txLimitPerMin;      // paquetes de Internet a radio por minuto (0 = sin limite)
     bool    courtesyPosit;      // tras un mensaje, la siguiente posicion del remitente
+    bool    gateFsk;            // subir a APRS-IS lo recibido en APRS FSK 9600
+    bool    gateAis;            // subir a APRS-IS lo recibido en el perfil AIS LoRa / MAPRS
+};
+
+class RXMODES {                 // APRS LoRa+ iGate: modos de recepcion (lib/aprs_gate/rx_modes.h). Indices = RxModes::Id
+public:
+    String  mainMode;           // "lora1", "lora2", "fsk", "ais"
+    bool    on[6];
+    int     dwellSec[6];
+    bool    returnMain;
+};
+
+class FSKCONFIG {               // APRS LoRa+ iGate: APRS FSK 9600 (AX.25 sobre G3RUH), solo radios SX1262 / SX1268
+public:
+    long    freq;               // Hz
+    int     bitRate;            // bd
+    int     deviation;          // Hz
+    long    rxBw;               // Hz (la radio usa el ancho valido mas cercano)
+    bool    fx25;               // emitir con FX.25 (correccion de errores; quien no lo conoce sigue leyendo la trama AX.25)
+    bool    il2p;               // emitir en IL2P (solo lo leen estaciones IL2P)
 };
 
 class PSKREPORTER {             // APRS LoRa+ iGate: pasarela de las balizas CW recibidas a PSK Reporter
@@ -145,6 +165,7 @@ public:
     int     power;
     bool    cadActive;
     double  freqCorrPpm;                // APRS LoRa+ iGate: correccion del oscilador en ppm (-50..50), en RX y TX, como en el tracker
+    int     cadFskRssi;                 // umbral de canal ocupado en FSK (dBm)
     int     iaruRegion;                 // region IARU: 1, 2 o 3; 0 = automatica, la de la posicion de la estacion (IARU_Plan::regionAt)
 };
 
@@ -265,6 +286,8 @@ public:
     VALIDATION              validation;
     GPSCONFIG               gps;
     IGATE                   igate;
+    RXMODES                 rxModes;
+    FSKCONFIG               fsk;
     LoraModule              loramodule;
     Display                 display;
     BATTERY                 battery;

@@ -96,6 +96,21 @@ Keep in mind: the stamp has one-second resolution and a LoRa frame takes several
 
 Measure three times with the device warm and use the average. SX1276 / SX1278 radios cannot emit a continuous carrier: measure one of their beacons with the SDR. The card also shows, for reference, the mean frequency error of the frames received directly; it includes each station's own error, so it is not applied automatically.
 
+**Receive modes.** A single radio: one format and one frequency at a time. In *Radio & formats > Receive modes* you enable what the device listens to:
+
+| Mode | What it is | Radios |
+|---|---|---|
+| APRS LoRa (main profile) | The frequency and profile of the Web UI | All |
+| APRS LoRa · 434.855 SF9 CR 4/7 | The usual second profile | All |
+| AIS LoRa / MAPRS · SF9 | The nautical profile of the trackers and the MAPRS transponder: the main profile frequency, SF9, CR 4/5 | All |
+| APRS FSK 9600 | AX.25 over G3RUH; it also receives FX.25 and IL2P | SX1262 / SX1268 only |
+
+- With **a single mode** listening is fixed. With **several**, the radio moves from one to the next after each one's dwell time (scan) and, while on one, misses what arrives on the others. *Return to the main mode* puts the main one between the others.
+- **Transmissions always go out in the main mode**: beacons, digipeater and Internet-to-RF messages. What is received in the other modes is gated to APRS-IS (it can be turned off per format in *iGate*) and goes to the TNC and MQTT, but it is not repeated on RF.
+- **APRS FSK 9600**: the radio delivers the bits in 255-byte blocks (212 ms) and loses a few bits between blocks; a frame that falls across two blocks is lost. It is valid reception, but not that of a dedicated modem. Before transmitting in FSK the channel is checked by signal level (*FSK busy-channel threshold*).
+- With the digipeater's maximum power saving only APRS LoRa is received.
+- SSDV and CW with locator are still to come.
+
 ## 7. iGate (APRS-IS)
 
 **Server.** *Automatic* by default: the regional address of the APRS Tier 2 network for your position (in Spain, `euro.aprs2.net`). You can also set a region, the worldwide `rotate.aprs2.net` or another server.
@@ -177,7 +192,7 @@ The **Config check** page reviews the configuration before saving: callsign, SSI
 
 ## 14. Still to come
 
-- The ecosystem receive modes: APRS FSK 9600, AIS LoRa / MAPRS, SSDV and CW.
+- The SSDV and CW-with-locator receive modes (APRS FSK 9600, AIS LoRa / MAPRS and scanning are done).
 - Automatic update with a time window.
 - Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
 

@@ -33,6 +33,8 @@
 #include "lora_utils.h"
 #include "iaru_plan.h"
 #include "freq_corr.h"
+#include "rx_modes.h"
+#include "ax25_g3ruh.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -93,6 +95,15 @@ std::string lastRawFrame;                   // ultima trama LoRa recibida, sin l
     #define CHIP_MAX_POWER  22
 #endif
 
+// APRS FSK 9600: el chip mueve bits en bloques de longitud fija y el G3RUH, el NRZI, el HDLC y el CRC se hacen por
+// software. Solo SX1262 / SX1268: el SX127x no pasa de 64 bytes por bloque en FSK (una trama APRS no cabe) y el LLCC68
+// es solo LoRa.
+#if defined(HAS_SX1262) || defined(HAS_SX1268)
+    #define RADIO_HAS_FSK   1
+#else
+    #define RADIO_HAS_FSK   0
+#endif
+
 #ifndef RADIO_MAX_POWER             // optional per board in board_pinout.h (e.g. 1W PA modules)
     #define RADIO_MAX_POWER CHIP_MAX_POWER
 #endif
@@ -122,6 +133,191 @@ namespace LoRa_Utils {
         return power;
     }
 
+    // ---- Modos de recepcion (lib/aprs_gate/rx_modes.h): una radio, un formato y una frecuencia a la vez -------------------
+    struct Rf { bool fsk; long freqHz; int sf; int cr4; long bwHz; };
+
+    static RxModes::Plan        plan;
+    static RxModes::Scheduler   scheduler;
+    static int                  curMode       = RxModes::LORA1;     // modo que se esta escuchando
+    static bool                 fskMode       = false;              // modem cargado en el chip (false = LoRa)
+    static bool                 modemStarted  = false;
+    static uint32_t             dwellStartMs  = 0;
+    static uint32_t             fmtCount[3]   = { 0, 0, 0 };        // paquetes aceptados: LoRa, FSK, AIS
+    static int                  lastRxMode    = RxModes::LORA1;     // modo en el que llego el ultimo paquete
+
+    uint32_t supportedModes() {
+        uint32_t m = (1u << RxModes::LORA1) | (1u << RxModes::LORA2) | (1u << RxModes::AIS);
+        if (RADIO_HAS_FSK) m |= 1u << RxModes::FSK;
+        return m;
+    }
+
+    static void loadPlan() {
+        plan.returnMain = Config.rxModes.returnMain;
+        plan.mainId     = RxModes::idOf(Config.rxModes.mainMode.c_str());
+        for (int i = 0; i < RxModes::COUNT; i++) { plan.on[i] = Config.rxModes.on[i]; plan.dwellSec[i] = Config.rxModes.dwellSec[i]; }
+        if (Config.digi.ecoMode == 1) {                 // ahorro maximo: la radio despierta al equipo, solo APRS LoRa fijo
+            for (int i = 0; i < RxModes::COUNT; i++) plan.on[i] = (i == RxModes::LORA1);
+        }
+        RxModes::normalize(plan, supportedModes());
+        scheduler.start(plan);
+        curMode = scheduler.current();
+    }
+
+    static RxModes::Lora mainLora(bool tx) {
+        if (tx) return { Config.loramodule.txFreq, Config.loramodule.txSpreadingFactor, Config.loramodule.txCodingRate4, Config.loramodule.txSignalBandwidth };
+        return { Config.loramodule.rxFreq, Config.loramodule.rxSpreadingFactor, Config.loramodule.rxCodingRate4, Config.loramodule.rxSignalBandwidth };
+    }
+
+    static Rf rxRf(int mode) {
+        if (mode == RxModes::FSK) return { true, Config.fsk.freq, 0, 0, 0 };
+        const RxModes::Lora l = RxModes::loraOf(mode, mainLora(false));
+        return { false, l.freqHz, l.sf, l.cr4, l.bwHz };
+    }
+
+    // Se emite siempre en el modo principal. En APRS LoRa, con el perfil de transmision de la WebUI (frecuencia cruzada)
+    static Rf txRf(bool onRxFreq) {
+        if (plan.mainId == RxModes::LORA1 && !onRxFreq) {
+            const RxModes::Lora l = mainLora(true);
+            return { false, l.freqHz, l.sf, l.cr4, l.bwHz };
+        }
+        return rxRf(plan.mainId);
+    }
+
+    static bool sameRf(const Rf& a, const Rf& b) {
+        return a.fsk == b.fsk && a.freqHz == b.freqHz && (a.fsk || (a.sf == b.sf && a.cr4 == b.cr4 && a.bwHz == b.bwHz));
+    }
+
+    // begin() y beginFSK() reinician el chip: hay que volver a poner lo que depende de la placa
+    static void applyBoardRadioSettings() {
+        int power = validPower(Config.loramodule.power);
+        int state = radio.setOutputPower(power);
+        if (state != RADIOLIB_ERR_NONE) Utils::println("LoRa setOutputPower failed! State: " + String(state));     // log and keep going
+        #if defined(HAS_SX1278) || defined(HAS_SX1276)
+            radio.setCurrentLimit(120); // OCP ceiling for SX127x: ~120mA needed at +20dBm (not a fixed consumption)
+        #else                           // SX1262 / SX1268 / LLCC68 (also 1W Ebyte E22 / E220 modules)
+            radio.setCurrentLimit(140);
+        #endif
+        #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
+            radio.setRxBoostedGainMode(true);
+        #endif
+        #if defined(HAS_TCXO) && !defined(HAS_1W_LORA)
+            radio.setDio2AsRfSwitch();
+        #endif
+        #if defined(TTGO_T_BEAM_1W)
+            radio.setDio2AsRfSwitch(true);                          // DIO2 drives the 1W PA
+            radio.setPaRampTime(RADIOLIB_SX126X_PA_RAMP_800U);      // PA needs >800us to settle (default 200us)
+        #endif
+    }
+
+    #if RADIO_HAS_FSK
+    #define G3RUH_RX_LEN        255         // bytes por bloque de recepcion (212 ms a 9600 bd)
+    #define G3RUH_LEAD_FLAGS    60          // banderas 0x7E antes de la trama (50 ms a 9600 bd); se reducen si no cabe en un bloque
+    #define FSK_QUEUE_SIZE      4
+
+    static AX25G3::Decoder  fskDecoder;
+    static String           fskQueue[FSK_QUEUE_SIZE];
+    static uint8_t          fskQueueCount = 0;
+    static int              fskLastRssi   = 0;
+
+    static void fskOnFrame(const uint8_t* frame, size_t len, void*) {
+        char tnc2[AX25G3::MAX_FRAME + 120];
+        if (AX25G3::frameToTnc2(frame, len, tnc2, sizeof(tnc2)) == 0) return;
+        if (fskQueueCount < FSK_QUEUE_SIZE) fskQueue[fskQueueCount++] = String(tnc2);
+    }
+
+    static void fskReadBlock() {
+        uint8_t block[256];
+        size_t  n = radio.getPacketLength();
+        if (n == 0 || n > sizeof(block)) n = G3RUH_RX_LEN;
+        if (radio.readData(block, n) == RADIOLIB_ERR_NONE) {
+            fskLastRssi = (int)radio.getRSSI();
+            fskDecoder.feed(block, n, fskOnFrame, nullptr);
+        }
+    }
+    #endif
+
+    static void startRx() {
+        #if RADIO_HAS_FSK
+        if (fskMode) radio.fixedPacketLengthMode(G3RUH_RX_LEN);
+        #endif
+        radio.startReceive();
+    }
+
+    // Carga un perfil en el chip. Si cambia el modem (LoRa <-> FSK) o es el arranque, lo reinicia entero
+    static int applyRf(const Rf& rf, bool force = false) {
+        const float mhz = (float)rf.freqHz / 1000000.0f;
+        int state = RADIOLIB_ERR_NONE;
+        if (rf.fsk) {
+            #if RADIO_HAS_FSK
+            if (force || !modemStarted || !fskMode) {
+                state = RLCompat::beginFsk(radio, mhz, Config.fsk.bitRate / 1000.0f, Config.fsk.deviation / 1000.0f, Config.fsk.rxBw / 1000.0f, 10, 16, BOARD_TCXO_V);
+                if (state != RADIOLIB_ERR_NONE) return state;
+                uint8_t noSync[1] = { 0 };
+                radio.setSyncWord(noSync, 0);                       // sin sincronismo ni preambulo: todos los bits van al decodificador
+                radio.setPreambleLength(0);
+                radio.setCRC(0);
+                radio.setWhitening(false);
+                radio.setDataShaping(RADIOLIB_SHAPING_0_5);         // GFSK BT 0,5, como G3RUH
+                applyBoardRadioSettings();
+                fskMode      = true;
+                modemStarted = true;
+            }
+            radio.setFrequency(correctedHz(rf.freqHz));             // begin() recibe MHz en coma flotante: se fija en Hz ya corregida
+            fskDecoder.reset();
+            fskQueueCount = 0;
+            #else
+            state = RADIOLIB_ERR_UNSUPPORTED;
+            #endif
+            return state;
+        }
+        if (force || !modemStarted || fskMode) {
+            // RadioLib 8.0: begin() con struct de configuracion; la tension del TCXO va en su campo (0 V = cristal)
+            state = RLCompat::beginLoRaDefault(radio, mhz, BOARD_TCXO_V);
+            if (state != RADIOLIB_ERR_NONE) return state;
+            radio.setCRC(true);
+            applyBoardRadioSettings();
+            fskMode      = false;
+            modemStarted = true;
+        }
+        radio.setFrequency(correctedHz(rf.freqHz));
+        radio.setSpreadingFactor(rf.sf);
+        radio.setCodingRate(rf.cr4);
+        radio.setBandwidth((uint32_t)rf.bwHz);
+        return state;
+    }
+
+    int         currentMode()    { return curMode; }
+    int         mainMode()       { return plan.mainId; }
+    int         scanCount()      { return RxModes::activeCount(plan); }
+    uint32_t    formatCount(int f) { return (f >= 0 && f < 3) ? fmtCount[f] : 0; }
+    bool        lastRxOnMain()   { return lastRxMode == plan.mainId; }
+    bool        lastRxGated() {                                     // lo recibido en ese modo se sube a APRS-IS
+        if (lastRxMode == RxModes::FSK) return Config.igate.gateFsk;
+        if (lastRxMode == RxModes::AIS) return Config.igate.gateAis;
+        return true;
+    }
+
+    // Escaneo: cumplido el tiempo del modo actual, la radio pasa al siguiente. Lo que llegue por los demas mientras tanto se pierde
+    static void scanTick() {
+        const uint32_t dwell = scheduler.dwellMs();
+        if (dwell == 0 || millis() - dwellStartMs < dwell) return;
+        if (operationDone && !transmitFlag) return;                 // hay un paquete recibido sin leer: primero se lee
+        const int next = scheduler.advance();
+        dwellStartMs = millis();
+        if (next == curMode) return;
+        radio.standby();
+        const int state = applyRf(rxRf(next));
+        if (state != RADIOLIB_ERR_NONE) {
+            Utils::println("Receive mode " + String(RxModes::name(next)) + " failed! State: " + String(state));
+            applyRf(rxRf(curMode), true);                           // se queda en el que estaba
+        } else {
+            curMode = next;
+        }
+        operationDone = false;
+        transmitFlag  = false;
+        startRx();
+    }
+
     void setup() {
         #ifdef RADIO_VCC_PIN        // LoRa module power switch (QRP Labs LightGateway, T-Beam 1W)
             pinMode(RADIO_VCC_PIN, OUTPUT);
@@ -141,8 +337,15 @@ namespace LoRa_Utils {
         #elif defined(RADIO_RXEN)                           // T-Beam 1W: RXEN = LNA only, DIO2 drives the PA
             radio.setRfSwitchPins(RADIO_RXEN, RADIOLIB_NC);
         #endif
-        // RadioLib 8.0: begin() con struct de configuracion; frecuencia y ancho en Hz; el TCXO se fija antes (0 V = cristal)
-        int state = RLCompat::beginLoRaDefault(radio, (float)Config.loramodule.rxFreq / 1000000.0f, BOARD_TCXO_V);
+        loadPlan();
+        int state = applyRf(rxRf(curMode), true);
+        if (state != RADIOLIB_ERR_NONE && curMode != RxModes::LORA1) {
+            Utils::println("Receive mode " + String(RxModes::name(curMode)) + " failed (state " + String(state) + "): falling back to APRS LoRa");
+            plan = RxModes::defaults();
+            scheduler.start(plan);
+            curMode = scheduler.current();
+            state = applyRf(rxRf(curMode), true);
+        }
         if (state != RADIOLIB_ERR_NONE) {
             Utils::println("Starting LoRa failed! State: " + String(state));
             while (true);
@@ -153,51 +356,10 @@ namespace LoRa_Utils {
         #if defined(HAS_SX1278) || defined(HAS_SX1276)
             radio.setDio0Action(setFlag, RISING);
         #endif
-
-        /*#ifdef SX126X_DIO3_TCXO_VOLTAGE
-            if (radio.setTCXO(float(SX126X_DIO3_TCXO_VOLTAGE)) == RADIOLIB_ERR_NONE) {
-                Utils::println("Set LoRa Module TCXO Voltage to:" + String(SX126X_DIO3_TCXO_VOLTAGE));
-            } else {
-                Utils::println("Set LoRa Module TCXO Voltage failed! State: " + String(state));
-                while (true);
-        }
-         #endif*/
-
-        radio.setSpreadingFactor(Config.loramodule.rxSpreadingFactor);
-        radio.setCodingRate(Config.loramodule.rxCodingRate4);
-        radio.setBandwidth((uint32_t)Config.loramodule.rxSignalBandwidth);
-        radio.setCRC(true);
-
-        int power = validPower(Config.loramodule.power);
-        if (power != Config.loramodule.power) {
-            Utils::println("LoRa power adjusted: " + String(Config.loramodule.power) + " -> " + String(power));
-        }
-        state = radio.setOutputPower(power);
-        if (state != RADIOLIB_ERR_NONE) {
-            Utils::println("LoRa setOutputPower failed! State: " + String(state));     // log and keep going
-        }
-        #if defined(HAS_SX1278) || defined(HAS_SX1276)
-            radio.setCurrentLimit(120); // OCP ceiling for SX127x: ~120mA needed at +20dBm (not a fixed consumption)
-        #else                           // SX1262 / SX1268 / LLCC68 (also 1W Ebyte E22 / E220 modules)
-            radio.setCurrentLimit(140);
-        #endif
-
-        #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
-            radio.setRxBoostedGainMode(true);
-        #endif
-
-        #if defined(HAS_TCXO) && !defined(HAS_1W_LORA)
-            radio.setDio2AsRfSwitch();
-        #endif
-        #if defined(TTGO_T_BEAM_1W)
-            radio.setDio2AsRfSwitch(true);                          // DIO2 drives the 1W PA
-            radio.setPaRampTime(RADIOLIB_SX126X_PA_RAMP_800U);      // PA needs >800us to settle (default 200us)
-        #endif
-
-        if (Config.loramodule.freqCorrPpm != 0.0) {     // begin() recibe MHz en coma flotante (unos 30 Hz de resolucion): se fija en Hz ya corregida
-            radio.setFrequency(correctedHz(Config.loramodule.rxFreq));
-            Utils::println("LoRa frequency correction: " + String(Config.loramodule.freqCorrPpm, 3) + " ppm");
-        }
+        if (Config.loramodule.freqCorrPpm != 0.0) Utils::println("LoRa frequency correction: " + String(Config.loramodule.freqCorrPpm, 3) + " ppm");
+        if (RxModes::activeCount(plan) > 1) Utils::println("Receive modes: scanning " + String(RxModes::activeCount(plan)) + " modes, main " + String(RxModes::name(plan.mainId)));
+        else                                Utils::println("Receive mode: " + String(RxModes::name(curMode)) + " (fixed)");
+        dwellStartMs = millis();
 
         if (Config.loramodule.txActive) {               // aviso del plan de banda (no bloquea: las normas de cada pais mandan)
             const int region = iaruRegion();
@@ -256,22 +418,24 @@ namespace LoRa_Utils {
             if (!carrierOn && carrierSeconds > 0) {
                 const int seconds = carrierSeconds;
                 radio.standby();
-                radio.setFrequency(correctedHz(Config.loramodule.txFreq));
+                const long carrierHz = txRf(false).freqHz;          // la frecuencia de emision del modo principal
+                radio.setFrequency(correctedHz(carrierHz));
                 const int state = radio.transmitDirect();
                 if (state != RADIOLIB_ERR_NONE) {
                     Utils::println("Carrier failed! State: " + String(state));
                     carrierSeconds = 0;
                     changeFreqRx();
-                    radio.startReceive();
+                    startRx();
                     return;
                 }
                 carrierOn    = true;
                 carrierEndMs = millis() + (uint32_t)seconds * 1000UL;
-                Utils::println("Carrier on " + String(correctedHz(Config.loramodule.txFreq)) + " Hz for " + String(seconds) + " s");
+                Utils::println("Carrier on " + String(correctedHz(carrierHz)) + " Hz for " + String(seconds) + " s");
             } else if (carrierOn && (int32_t)(millis() - carrierEndMs) >= 0) {
                 radio.standby();
                 changeFreqRx();
-                radio.startReceive();
+                startRx();
+                dwellStartMs   = millis();
                 carrierOn      = false;
                 carrierSeconds = 0;
                 Utils::println("Carrier off");
@@ -279,22 +443,22 @@ namespace LoRa_Utils {
         #endif
     }
 
-    void changeFreqTx() {
-        radio.setFrequency(correctedHz(Config.loramodule.txFreq));
-        radio.setSpreadingFactor(Config.loramodule.txSpreadingFactor);
-        radio.setCodingRate(Config.loramodule.txCodingRate4);
-        radio.setBandwidth((uint32_t)Config.loramodule.txSignalBandwidth);
-    }
+    void changeFreqTx() { applyRf(txRf(false)); }
+    void changeFreqRx() { applyRf(rxRf(curMode)); }
 
-    void changeFreqRx() {
-        radio.setFrequency(correctedHz(Config.loramodule.rxFreq));
-        radio.setSpreadingFactor(Config.loramodule.rxSpreadingFactor);
-        radio.setCodingRate(Config.loramodule.rxCodingRate4);
-        radio.setBandwidth((uint32_t)Config.loramodule.rxSignalBandwidth);
-    }
-
-    bool doCAD() {      // CAD (Channel Activity Detection)
+    static bool channelBusy() {
+        #if RADIO_HAS_FSK
+        if (fskMode) {
+            radio.startReceive();                               // el RSSI instantaneo solo vale con el receptor en marcha
+            delay(6);                                           // asentamiento del AGC
+            return radio.getRSSI(false) > (float)Config.loramodule.cadFskRssi;
+        }
+        #endif
         return radio.scanChannel() != RADIOLIB_CHANNEL_FREE;    // false=channel free | true=RADIOLIB_LORA_DETECTED or CAD failed
+    }
+
+    bool doCAD() {      // CAD (Channel Activity Detection); en FSK, portadora por encima del umbral
+        return channelBusy();
     }
 
     bool doDIFS() {
@@ -338,9 +502,17 @@ namespace LoRa_Utils {
             }
         #endif
 
-        if (Config.loramodule.txFreq != Config.loramodule.rxFreq) {
-            if (!packetIsBeacon || (packetIsBeacon && Config.beacon.beaconFreq == 1)) {
-                changeFreqTx();
+        // Se emite en el modo principal: si la radio escucha otra cosa (escaneo o frecuencia cruzada), se cambia y se vuelve
+        const Rf txProfile  = txRf(packetIsBeacon && Config.beacon.beaconFreq != 1);
+        const bool retune   = !sameRf(txProfile, rxRf(curMode));
+        if (retune) {
+            radio.standby();
+            if (applyRf(txProfile) != RADIOLIB_ERR_NONE) {
+                Utils::println("Tx profile failed, packet dropped: " + newPacket);
+                applyRf(rxRf(curMode), true);
+                operationDone = false; transmitFlag = false;
+                startRx();
+                return;
             }
         }
 
@@ -363,7 +535,29 @@ namespace LoRa_Utils {
             #ifdef FAN_CTRL_PIN
                 THERMAL_Utils::onTxStart();
             #endif
-            int state = radio.transmit("\x3c\xff\x01" + newPacket);
+            int state;
+            #if RADIO_HAS_FSK
+            if (fskMode) {
+                // TNC2 -> trama AX.25 UI -> bits en el aire (banderas, HDLC, FCS, NRZI y aleatorizador G3RUH). Si con FX.25 o
+                // IL2P no cabe en un bloque de 255 bytes, sale como AX.25 normal
+                uint8_t frame[AX25G3::MAX_FRAME], air[256];
+                const size_t fl = AX25G3::tnc2ToFrame(newPacket.c_str(), frame, sizeof(frame));
+                size_t n = 0;
+                if (fl) {
+                    if (Config.fsk.il2p)        n = AX25G3::g3ruhEncodeIl2p(frame, fl, air, sizeof(air), G3RUH_LEAD_FLAGS);
+                    else if (Config.fsk.fx25)   n = AX25G3::g3ruhEncodeFx25(frame, fl, air, sizeof(air), G3RUH_LEAD_FLAGS, 16);
+                    if (n == 0)                 n = AX25G3::g3ruhEncode(frame, fl, air, sizeof(air), G3RUH_LEAD_FLAGS);
+                }
+                if (n == 0) {
+                    state = RADIOLIB_ERR_PACKET_TOO_LONG;           // no es una trama AX.25 valida o no cabe
+                } else {
+                    radio.fixedPacketLengthMode((uint8_t)n);
+                    state = radio.transmit(air, n);
+                }
+                fskDecoder.reset();
+            } else
+            #endif
+            state = radio.transmit("\x3c\xff\x01" + newPacket);
             #ifdef FAN_CTRL_PIN
                 THERMAL_Utils::onTxEnd();
             #endif
@@ -372,7 +566,7 @@ namespace LoRa_Utils {
                 if (Config.syslog.active && networkManager->isConnected()) {
                     SYSLOG_Utils::logLoRaTx(newPacket);
                 }
-                Utils::print("---> LoRa Packet Tx : ");
+                Utils::print(fskMode ? "---> FSK Packet Tx  : " : "---> LoRa Packet Tx : ");
                 Utils::println(newPacket);
             } else {
                 Utils::print(F("failed, code "));
@@ -382,12 +576,8 @@ namespace LoRa_Utils {
         #ifdef INTERNAL_LED_PIN
             if (Config.digi.ecoMode != 1) digitalWrite(INTERNAL_LED_PIN, LOW);      // disabled in Ultra Eco Mode
         #endif
-        if (Config.loramodule.txFreq != Config.loramodule.rxFreq) {
-            if (!packetIsBeacon || (packetIsBeacon && Config.beacon.beaconFreq == 1)) {
-                changeFreqRx();
-            }
-        }
-        if (cadDropped) radio.startReceive();   // no Tx end IRQ will restart Rx
+        if (retune) applyRf(rxRf(curMode));
+        if (cadDropped) { operationDone = false; transmitFlag = false; startRx(); }   // no Tx end IRQ will restart Rx
     }
 
     String receivePacketFromSleep() {
@@ -408,13 +598,73 @@ namespace LoRa_Utils {
         return packet;
     }
 
+    // Un paquete APRS ya recibido (con la cabecera LoRa APRS de 3 bytes delante): lista negra, registro, lista de la WebUI y mapa
+    static bool acceptPacket(String& packet, int mode, bool withQuality) {
+        String sender = packet.substring(3, packet.indexOf(">"));
+        if (packet.substring(0,3) != "\x3c\xff\x01" || STATION_Utils::isBlacklisted(sender)) return false;     // avoid processing BlackListed stations
+        const char* label = mode == RxModes::FSK ? "<--- FSK Packet Rx  (RSSI:" : (mode == RxModes::AIS ? "<--- AIS LoRa Rx    (RSSI:" : "<--- LoRa Packet Rx (RSSI:");
+        if (withQuality) Utils::println(String(label) + String(rssi) + " | SNR:" + String(snr) + " | FreqErr:" + String(freqError) + ") : " + packet.substring(3));
+        else             Utils::println(String(label) + String(rssi) + ") : " + packet.substring(3));
+
+        lastAprsPacket = APRSPacketLib::processReceivedPacket(packet.substring(3), rssi, snr, freqError);
+        lastRxMode     = mode;
+        fmtCount[mode == RxModes::FSK ? 1 : (mode == RxModes::AIS ? 2 : 0)]++;
+        if (Config.digi.ecoMode == 0) {
+            if (receivedPackets.size() >= 10) {
+                receivedPackets.erase(receivedPackets.begin());
+            }
+            ReceivedPacket receivedPacket;
+            receivedPacket.rxDate   = NTP_Utils::getFormatedDate();
+            receivedPacket.rxTime   = NTP_Utils::getFormatedTime();
+            receivedPacket.packet   = sanitizeForWeb(packet.substring(3));
+            receivedPacket.RSSI     = rssi;
+            receivedPacket.freqError = freqError;
+            receivedPacket.SNR      = snr;
+            receivedPacket.format   = RxModes::format(mode);
+            receivedPackets.push_back(receivedPacket);
+
+            if (lastAprsPacket.type == 0 || lastAprsPacket.type == 4) {   // 0 = GPS, 4 = Mic-E (only ones with position)
+                MAP_Utils::upsert(lastAprsPacket.sender, lastAprsPacket.latitude, lastAprsPacket.longitude, lastAprsPacket.path, lastAprsPacket.overlay + lastAprsPacket.symbol, lastAprsPacket.rssi, lastAprsPacket.snr);
+            }
+        }
+
+        if (Config.syslog.active && networkManager->isConnected()) {
+            SYSLOG_Utils::logLoRaRx(lastAprsPacket, packet, rssi, snr, freqError); // RX
+        }
+        return true;
+    }
+
     String receivePacket() {
         String packet = "";
         if (carrierActive()) return packet;         // portadora de calibracion: la radio no esta en recepcion
+        scanTick();
+
+        #if RADIO_HAS_FSK
+        if (fskMode) {
+            if (operationDone) {
+                operationDone = false;
+                if (transmitFlag) transmitFlag = false;
+                else              fskReadBlock();   // un bloque de bits al decodificador; las tramas completas quedan en la cola
+                startRx();
+            }
+            while (fskQueueCount > 0) {
+                const String tnc2 = fskQueue[0];
+                for (uint8_t i = 1; i < fskQueueCount; i++) fskQueue[i - 1] = fskQueue[i];
+                fskQueueCount--;
+                rssi = fskLastRssi; snr = 0; freqError = 0;         // en FSK el chip no da SNR ni error de frecuencia
+                packet = String("\x3c\xff\x01") + tnc2;             // la cabecera LoRa APRS que espera el resto del firmware
+                lastRawFrame.assign(tnc2.c_str(), tnc2.length());
+                if (acceptPacket(packet, RxModes::FSK, false)) return packet;
+                packet = "";
+            }
+            return packet;
+        }
+        #endif
+
         if (operationDone) {
             operationDone = false;
             if (transmitFlag) {
-                radio.startReceive();
+                startRx();
                 transmitFlag = false;
             } else {
                 // Se lee en bytes: la trama se guarda tal cual llego (lastRawFrame) para subirla a APRS-IS sin tocarla,
@@ -429,39 +679,10 @@ namespace LoRa_Utils {
                     for (size_t i = 0; i < rawLen && rawBuf[i] != 0; i++) packet += (char)rawBuf[i];
                     if (rawLen > 3) lastRawFrame.assign((const char*)rawBuf + 3, rawLen - 3);
                     if (packet != "") {
-
-                        String sender   = packet.substring(3, packet.indexOf(">"));
-                        if (packet.substring(0,3) == "\x3c\xff\x01" && !STATION_Utils::isBlacklisted(sender)) {     // avoid processing BlackListed stations
-                            rssi        = radio.getRSSI();
-                            snr         = radio.getSNR();
-                            freqError   = radio.getFrequencyError();
-                            Utils::println("<--- LoRa Packet Rx (RSSI:" + String(rssi) + " | SNR:" + String(snr) + " | FreqErr:" + String(freqError) + ") : " + packet.substring(3));
-
-                            lastAprsPacket = APRSPacketLib::processReceivedPacket(packet.substring(3), rssi, snr, freqError);
-                            if (Config.digi.ecoMode == 0) {
-                                if (receivedPackets.size() >= 10) {
-                                    receivedPackets.erase(receivedPackets.begin());
-                                }
-                                ReceivedPacket receivedPacket;
-                                receivedPacket.rxDate   = NTP_Utils::getFormatedDate();
-                                receivedPacket.rxTime   = NTP_Utils::getFormatedTime();
-                                receivedPacket.packet   = sanitizeForWeb(packet.substring(3));
-                                receivedPacket.RSSI     = rssi;
-                                receivedPacket.freqError = freqError;
-                                receivedPacket.SNR      = snr;
-                                receivedPackets.push_back(receivedPacket);
-
-                                if (lastAprsPacket.type == 0 || lastAprsPacket.type == 4) {   // 0 = GPS, 4 = Mic-E (only ones with position)
-                                    MAP_Utils::upsert(lastAprsPacket.sender, lastAprsPacket.latitude, lastAprsPacket.longitude, lastAprsPacket.path, lastAprsPacket.overlay + lastAprsPacket.symbol, lastAprsPacket.rssi, lastAprsPacket.snr);
-                                }
-                            }
-
-                            if (Config.syslog.active && networkManager->isConnected()) {
-                                SYSLOG_Utils::logLoRaRx(lastAprsPacket, packet, rssi, snr, freqError); // RX
-                            }
-                        } else {
-                            packet = "";
-                        }
+                        rssi        = radio.getRSSI();
+                        snr         = radio.getSNR();
+                        freqError   = radio.getFrequencyError();
+                        if (!acceptPacket(packet, curMode, true)) packet = "";
                         return packet;
                     }
                 } else if (state == RADIOLIB_ERR_CRC_MISMATCH) {
@@ -484,7 +705,7 @@ namespace LoRa_Utils {
     }
 
     void wakeRadio() {
-        radio.startReceive();
+        startRx();
     }
 
     void sleepRadio() {

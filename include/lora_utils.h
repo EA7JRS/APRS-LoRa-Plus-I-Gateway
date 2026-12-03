@@ -37,6 +37,13 @@ namespace LoRa_Utils {
     int     requestCarrier(int seconds);    // 0 = pedida, 1 = el chip no puede, 2 = sin permiso de emision, 3 = ya hay una
     bool    carrierActive();
     void    carrierLoop();
+    uint32_t supportedModes();              // modos de recepcion que admite esta radio (bits por RxModes::Id)
+    int     currentMode();                  // modo que se esta escuchando (RxModes::Id)
+    int     mainMode();                     // modo principal: en el se emite
+    int     scanCount();                    // modos activos (1 = escucha fija)
+    uint32_t formatCount(int format);       // paquetes aceptados: 0 LoRa, 1 FSK, 2 AIS LoRa
+    bool    lastRxOnMain();                 // el ultimo paquete llego por el modo principal
+    bool    lastRxGated();                  // lo recibido en ese modo se sube a APRS-IS
     void    wakeRadio();
     void    sleepRadio();
 

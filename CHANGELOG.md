@@ -2,6 +2,8 @@
 
 ## Sin publicar (tras la 5.5.4)
 
+- **Modos de recepción**: además de APRS LoRa, el segundo perfil APRS LoRa (434.855 SF9 CR 4/7), el perfil **AIS LoRa / MAPRS** (SF9) y **APRS FSK 9600** (AX.25 sobre G3RUH, con FX.25 e IL2P; solo radios SX1262 / SX1268), en escucha fija o con **escaneo** entre los activos. Se emite siempre en el modo principal; lo recibido en los demás se sube a APRS-IS pero no se repite. El código de paquetes (AX.25, G3RUH, FX.25, IL2P) es el del tracker, con sus pruebas. Sin probar en hardware.
+- Plataforma **espressif32 9.0.0** (ESP-IDF 6): corregido el despertar por GPIO de las placas ESP32-C3, que no compilaba.
 - **Mapa de verdad** en la WebUI: fondo de OpenStreetMap con tu estación y las estaciones oídas, zoom, encuadre y arrastre (antes era un esquema de posiciones relativas sin mapa). El navegador necesita Internet para el fondo.
 - **Validación del indicativo como en la app Android**: casilla para el DMR ID / CCS7 (7 cifras) en *Estación*; solo vale si radioid.net tiene ese identificador para ese indicativo exacto, y el indicativo ha de tener forma de radioaficionado. Antes bastaba con pulsar un botón, sin escribir el identificador.
 - **APRS LoRa+ Digi para la FakeTec** (nRF52840 + SX1262 / SX1268): digipeater autónomo, sin WiFi ni Internet, con las mismas reglas de digipeater del iGate, baliza propia y configuración por el puerto serie USB. Proyecto aparte en `nrf52/`; se instala con un `.uf2`. Ver [`docs/FAKETEC_DIGI.md`](docs/FAKETEC_DIGI.md). Sin probar en hardware.

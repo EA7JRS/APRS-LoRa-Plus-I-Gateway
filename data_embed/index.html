@@ -154,7 +154,7 @@ var CFG = {
   gps:{useGps:true,useGalileo:true,useBeidou:false,useGlonass:false,useQzss:false,useSbas:true,assistNow:true,sbasDiffCorr:true,sbasRanging:true,sbasIntegrity:false,ppsEnabled:true,ppsRising:true,nmeaLean:true,dynModel:0,rateMs:1000,minElev:5,staticHoldCms:0,staticHoldDistM:0,ppsFreqHz:1,ppsLenMs:100,ppsCableDelayNs:50,ppsUserDelayNs:0},
   validation:{callsign:"",dmrId:0},
   lora:{iaruRegion:0,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
-  fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:15600,fx25:true,il2p:false},
+  fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:39000,fx25:true,il2p:false},
   scan:{returnMain:true,p:[
     {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"ssdv",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
   wifi:{autoAP:{enabled:true,password:"1234567890",timeout:10},AP:[{ssid:"",password:""}]},
@@ -288,7 +288,7 @@ var SECTIONS = [
      ["lora.rxFreq","sr",["Frecuencia RX: canal del plan de banda","RX frequency: band-plan channel"],null,iaruFreqOptions],
      ["lora.rxFreq","nr",["Frecuencia RX (Hz)","RX frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],
      ["lora.rxSpreadingFactor","s","SF",null,SFS],["lora.rxCodingRate4","s","CR",null,CRS],["lora.rxSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS]]},
-   {h:["APRS FSK 9600","APRS FSK 9600"],cap:"fsk",p:["AX.25 sobre G3RUH. Solo SX126x / SX127x (no LLCC68).","AX.25 over G3RUH. SX126x / SX127x only (not LLCC68)."],f:[
+   {h:["APRS FSK 9600","APRS FSK 9600"],cap:"fsk",p:["AX.25 sobre G3RUH; recibe también FX.25 e IL2P. Solo radios SX1262 / SX1268. La radio lee en bloques de 255 bytes: una trama que cae entre dos bloques se pierde.","AX.25 over G3RUH; it also receives FX.25 and IL2P. SX1262 / SX1268 radios only. The radio reads in 255-byte blocks: a frame that falls across two blocks is lost."],f:[
      ["fsk.freq","n",["Frecuencia (Hz)","Frequency (Hz)"]],["fsk.bitRate","s",["Velocidad","Bit rate"],null,[[9600,"9600 bd"],[4800,"4800 bd"],[1200,"1200 bd"]]],
      ["fsk.deviation","n",["Desviación (Hz)","Deviation (Hz)"]],["fsk.rxBw","n",["Ancho RX (Hz)","RX bandwidth (Hz)"]],
      ["fsk.fx25","b",["FX.25 (corrección de errores)","FX.25 (error correction)"]],["fsk.il2p","b","IL2P"]]},
@@ -437,7 +437,7 @@ function dxRecord(){ var best={};                    // récord por modo: {lora:
   if(changed&&!DEMO) try{ localStorage.setItem("dxRecords",JSON.stringify(best)); }catch(e){}
   return {best:best,now:now}; }
 function dxReset(f){ try{ var b=JSON.parse(localStorage.getItem("dxRecords")||"{}")||{}; if(f) delete b[f]; else b={}; localStorage.setItem("dxRecords",JSON.stringify(b)); }catch(e){} render(); }
-function dxCard(rec){ var modes=cap("modes")?DX_MODES:["lora"], max=0, h='';
+function dxCard(rec){ var modes=cap("modes")?DX_MODES.filter(fmtAvail):["lora"], max=0, h='';
   modes.forEach(function(f){ if(rec.best[f]&&rec.best[f].km>max) max=rec.best[f].km; });
   h+='<div class="card"><h3>'+T(["Récord de distancia por modo","Distance record by mode"])+'</h3><p>'+T(["Estación más lejana oída en directo (sin digipeater) en cada modo.","Farthest station heard directly (no digipeater) in each mode."])+'</p>';
   modes.forEach(function(f){ var r=rec.best[f];
@@ -484,8 +484,10 @@ function regionalServer(lat,lon){
   return "asia.aprs2.net";
 }
 function srvNow(){ return CFG.aprs_is.serverAuto!==false?regionalServer(CFG.beacon.latitude,CFG.beacon.longitude):CFG.aprs_is.server; }
-function scanOn(){ return CFG.scan.p.filter(function(p){return p.on;}).length>1; }
-function fixModes(){ var p=CFG.scan.p; if(!p.some(function(x){return x.on;})) p[0].on=true; var m=p.filter(function(x){return x.id===CFG.radio.mode&&x.on;})[0]; if(!m) CFG.radio.mode=p.filter(function(x){return x.on;})[0].id; }
+function modeAvail(id){ return id==="lora1"||id==="lora2"||id==="ais"||cap(id); }      // FSK, SSDV y CW: solo si el equipo los anuncia
+function fmtAvail(f){ return f==="lora"||f==="ais"||cap(f); }
+function scanOn(){ return CFG.scan.p.filter(function(p){return p.on&&modeAvail(p.id);}).length>1; }
+function fixModes(){ var p=CFG.scan.p; p.forEach(function(x){ if(!modeAvail(x.id)) x.on=false; }); if(!p.some(function(x){return x.on;})) p[0].on=true; var m=p.filter(function(x){return x.id===CFG.radio.mode&&x.on;})[0]; if(!m) CFG.radio.mode=p.filter(function(x){return x.on;})[0].id; }
 function modeOn(id){ return CFG.scan.p.some(function(p){return p.on&&p.id===id;}); }
 function passcodeFor(call){ var b=String(call).toUpperCase().split("-")[0],h=0x73e2; for(var i=0;i<b.length;i+=2){ h^=b.charCodeAt(i)<<8; if(i+1<b.length) h^=b.charCodeAt(i+1); } return h&0x7fff; }
 // Validacion del indicativo con la base de DMR ID / CCS7 (radioid.net). El equipo guarda el indicativo validado y su
@@ -565,10 +567,11 @@ function customCard(name){
     return '<div class="chk" style="border:0;padding-top:0"><span class="lv '+(on&&g&&g.module?"o":"w")+'">'+(on?T(["GPS EN USO","GPS IN USE"]):T(["GPS APAGADO","GPS OFF"]))+'</span><span>'+T(["Receptor detectado: ","Receiver detected: "])+'<b>'+esc(mod)+'</b>'+ant+'</span></div>';
   }
   if(name==="scan"){
-    var on=CFG.scan.p.filter(function(p){return p.on;}).length;
+    fixModes(); var on=CFG.scan.p.filter(function(p){return p.on;}).length, now=STATUS.mode&&PROF[STATUS.mode]?T(PROF[STATUS.mode]):"";
     var h='<div class="chk" style="border:0;padding-top:0"><span class="lv '+(on>1?"w":"o")+'">'+(on>1?T(["VARIOS","SCAN"]):T(["FIJO","FIXED"]))+'</span><span>'+(on>1?T(["Escaneo entre "+on+" modos.","Scanning "+on+" modes."]):T(["Escucha fija en un solo modo.","Fixed listening on a single mode."]))+'</span></div><div class="tw"><table class="modes"><tr><th>'+T(["Modo","Mode"])+'</th><th>'+T(["Activo","On"])+'</th><th>'+T(["Principal","Main"])+'</th><th>'+T(["Tiempo (s)","Dwell (s)"])+'</th></tr>';
-    CFG.scan.p.forEach(function(p,i){ h+='<tr><td>'+esc(T(PROF[p.id]))+'</td><td><label class="sw"><input type="checkbox" data-k="scan.p.'+i+'.on" data-re="1"'+(p.on?" checked":"")+'></label></td><td><input type="radio" name="mainMode" data-main="'+p.id+'"'+(CFG.radio.mode===p.id?" checked":"")+(p.on?"":" disabled")+' style="width:18px;height:18px;accent-color:var(--accent)"></td><td><input type="number" style="width:84px" data-k="scan.p.'+i+'.dwell" value="'+p.dwell+'"'+(on>1&&p.on?"":" disabled")+'></td></tr>'; });
-    return h+'</table></div>'+(on>1?'<label class="sw" style="margin-top:8px"><input type="checkbox" data-k="scan.returnMain"'+(CFG.scan.returnMain?" checked":"")+'><b>'+T(["Volver al modo principal después de cada uno","Return to the main mode after each one"])+'</b></label>':'');
+    CFG.scan.p.forEach(function(p,i){ if(!modeAvail(p.id)) return; h+='<tr><td>'+esc(T(PROF[p.id]))+'</td><td><label class="sw"><input type="checkbox" data-k="scan.p.'+i+'.on" data-re="1"'+(p.on?" checked":"")+'></label></td><td><input type="radio" name="mainMode" data-main="'+p.id+'"'+(CFG.radio.mode===p.id?" checked":"")+(p.on?"":" disabled")+' style="width:18px;height:18px;accent-color:var(--accent)"></td><td><input type="number" style="width:84px" data-k="scan.p.'+i+'.dwell" value="'+p.dwell+'"'+(on>1&&p.on?"":" disabled")+'></td></tr>'; });
+    return h+'</table></div>'+(on>1?'<label class="sw" style="margin-top:8px"><input type="checkbox" data-k="scan.returnMain"'+(CFG.scan.returnMain?" checked":"")+'><b>'+T(["Volver al modo principal después de cada uno","Return to the main mode after each one"])+'</b></label>':'')+
+      '<em>'+esc(T(["Se emite siempre en el modo principal (balizas, digipeater y mensajes de Internet). Lo recibido en los demás modos se sube a APRS-IS, pero no se repite por radio.","Transmissions always go out in the main mode (beacons, digipeater and messages from the Internet). What is received in the other modes is gated to APRS-IS, but not repeated on RF."]))+(now&&!DEMO?' '+esc(T(["Escuchando ahora: ","Listening now: "])+now)+'.':'')+'</em>';
   }
   if(name==="wifi"){
     var w='<div class="tw"><table><tr><th>SSID</th><th>'+T(["Clave","Password"])+'</th><th></th></tr>';
@@ -596,10 +599,10 @@ function panel(){
     tile(["APRS-IS","APRS-IS"],'<span class="dot'+(s.is?"":" bad")+'"></span>'+(s.is?T(["En línea","Online"]):s.isState===5?T(["Sin validar","Not validated"]):s.isState===4?T(["Passcode","Passcode"]):s.isState===0?T(["Apagado","Off"]):T(["Caído","Down"])),[s.isServer||srvNow(),s.isServer||srvNow()])+
     (CAPS?tile(["Estaciones oídas","Stations heard"],STATIONS.length,["por radio","on RF"]):tile(["Oídos por radio","Heard on RF"],s.rfRx,["paquetes","packets"]))+tile(["Radio → IS","RF → IS"],s.isUp)+tile(["IS → Radio","IS → RF"],s.isDown)+
     tile(["Digipeteados","Digipeated"],s.digi)+tile(["Duplicados","Duplicates"],s.dupes,["descartados","dropped"])+
-    (cap("modes")?tile(["Canal ocupado","Channel busy"],s.busy+" %",["CAD, última hora","CAD, last hour"]):'')+tile(["En marcha","Uptime"],s.uptime,["WiFi "+s.wifi+" dBm","WiFi "+s.wifi+" dBm"])+'</div>';
+    (cap("busy")?tile(["Canal ocupado","Channel busy"],s.busy+" %",["CAD, última hora","CAD, last hour"]):'')+tile(["En marcha","Uptime"],s.uptime,["WiFi "+s.wifi+" dBm","WiFi "+s.wifi+" dBm"])+'</div>';
   if(cap("modes")){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
-  ["lora","fsk","ais","ssdv","cw"].forEach(function(f){ var n=s.fmt[f]; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
+  ["lora","fsk","ais","ssdv","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
   var rec=dxRecord(); h+=dxCard(rec);
   h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
@@ -813,6 +816,8 @@ function formBody(){
   var aps=CFG.wifi.AP.filter(function(a){ return a.ssid; });
   put("wifi.APs",aps.length); aps.forEach(function(a,i){ put("wifi.AP."+i+".ssid",a.ssid); put("wifi.AP."+i+".password",a.password); });
   put("startupDelay",CFG.other.startupDelay||0);
+  if(CAPS&&CAPS.indexOf("modes")>=0){ put("modes.present","1"); fixModes(); if(CFG.scan.returnMain) put("scan.returnMain","1");
+    CFG.scan.p.forEach(function(p){ if(p.on) put("scan."+p.id+".on","1"); put("scan."+p.id+".dwell",p.dwell); }); }
   if(CAPS&&CAPS.indexOf("gnss")>=0) put("gps.present","1");     // solo las placas con receptor configurable guardan el grupo GNSS
   return q.join("&");
 }
@@ -846,8 +851,9 @@ function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] in
 var DEMO_STATIONS=[{call:"EA7KDU-7",lat:36.552,lon:-6.27,sym:"/["},{call:"EA7JRS-9",lat:36.535,lon:-6.245,sym:"/k"},{call:"EA7JRS-8",lat:36.505,lon:-6.335,sym:"/s"},{call:"CW-EA7ABC",lat:36.585,lon:-6.2,sym:"/n"},{call:"EA7HNP-12",lat:36.48,lon:-6.21,sym:"/b"}];
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
+  if(s.fmt) merge(STATUS.fmt,s.fmt);
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
 }
 function refresh(){                                 // estado, paquetes y estaciones del equipo
@@ -856,7 +862,7 @@ function refresh(){                                 // estado, paquetes y estaci
     return getJson("received-packets.json"); }).then(function(pk){
     var bySym={}; STATIONS.forEach(function(x){ bySym[x.call]=x.sym; });
     PACKETS=(pk||[]).slice().reverse().map(function(x){ var raw=String(x.packet||""),from=raw.split(">")[0];
-      return {t:x.rxTime||"",f:"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,ferr:x.FreqErr,act:[],raw:raw}; });
+      return {t:x.rxTime||"",f:x.fmt||"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,ferr:x.FreqErr,act:[],raw:raw}; });
   });
 }
 applyTheme(); themeMenu();

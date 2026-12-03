@@ -18,6 +18,7 @@
 
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include "rx_modes.h"
 #include "network_manager.h"
 #include "configuration.h"
 #include "lora_utils.h"
@@ -83,7 +84,13 @@ namespace WEB_Utils {
         JsonDocument doc;
         doc["version"]      = versionNumber;
         doc["board"]        = FW_Update::boardId();
-        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
+        doc["mode"]         = RxModes::name(LoRa_Utils::currentMode());     // modo que se escucha ahora mismo
+        doc["mainMode"]     = RxModes::name(LoRa_Utils::mainMode());
+        doc["scan"]         = LoRa_Utils::scanCount();
+        doc["fmt"]["lora"]  = LoRa_Utils::formatCount(0);
+        doc["fmt"]["fsk"]   = LoRa_Utils::formatCount(1);
+        doc["fmt"]["ais"]   = LoRa_Utils::formatCount(2);
+        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
         doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
@@ -192,6 +199,7 @@ namespace WEB_Utils {
             data[i]["RSSI"]     = receivedPackets[i].RSSI;
             data[i]["FreqErr"]  = receivedPackets[i].freqError;
             data[i]["SNR"]      = receivedPackets[i].SNR;
+            data[i]["fmt"]      = receivedPackets[i].format;
         }
 
         String buffer;
@@ -300,6 +308,24 @@ namespace WEB_Utils {
         Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
         Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
         Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+        if (request->hasParam("modes.present", true)) {     // la WebUI que conoce los modos manda el grupo entero
+            Config.igate.gateFsk                = request->hasParam("igate.gateFsk", true);
+            Config.igate.gateAis                = request->hasParam("igate.gateAis", true);
+            Config.rxModes.mainMode             = getParamStringSafe("radio.mode", Config.rxModes.mainMode);
+            Config.rxModes.returnMain           = request->hasParam("scan.returnMain", true);
+            for (int i = 0; i < RxModes::COUNT; i++) {
+                const String key = String("scan.") + RxModes::name(i);
+                Config.rxModes.on[i]            = request->hasParam(key + ".on", true);
+                Config.rxModes.dwellSec[i]      = constrain(getParamIntSafe(key + ".dwell", Config.rxModes.dwellSec[i]), RxModes::MIN_DWELL, RxModes::MAX_DWELL);
+            }
+            Config.fsk.freq                     = getParamIntSafe("fsk.freq", Config.fsk.freq);
+            Config.fsk.bitRate                  = constrain(getParamIntSafe("fsk.bitRate", Config.fsk.bitRate), 1200, 19200);
+            Config.fsk.deviation                = constrain(getParamIntSafe("fsk.deviation", Config.fsk.deviation), 600, 20000);
+            Config.fsk.rxBw                     = constrain(getParamIntSafe("fsk.rxBw", Config.fsk.rxBw), 4800, 467000);
+            Config.fsk.fx25                     = request->hasParam("fsk.fx25", true);
+            Config.fsk.il2p                     = request->hasParam("fsk.il2p", true);
+            Config.loramodule.cadFskRssi        = constrain(getParamIntSafe("lora.cadFskRssi", Config.loramodule.cadFskRssi), -130, -40);
+        }
 
         Config.validation.callsign          = getParamStringSafe("validation.callsign", "");
         Config.validation.dmrId             = (uint32_t)getParamIntSafe("validation.dmrId", 0);

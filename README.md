@@ -33,11 +33,11 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
 | **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva e instalación del firmware desde el navegador o desde un archivo `.bin`. |
 | **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
-| **Dependencias** | Plataforma espressif32 8.0.0 (Arduino core 3.x), RadioLib 8.0.0 y el resto de librerías al nivel del tracker APRS LoRa+. |
+| **Dependencias** | Plataforma espressif32 9.0.0 (Arduino core 3.x), RadioLib 8.0.0 y el resto de librerías al nivel del tracker APRS LoRa+. |
 
 ## Pendiente
 
-- Modos de recepción del ecosistema: APRS FSK 9600 (G3RUH, FX.25, IL2P), AIS LoRa / MAPRS, SSDV y CW con locator, con modo fijo y escaneo opcional.
+- Modos de recepción SSDV y CW con locator. Ya están, sin probar en hardware: APRS FSK 9600 (G3RUH, FX.25, IL2P; radios SX1262 / SX1268), AIS LoRa / MAPRS, segundo perfil APRS LoRa y escaneo entre modos.
 - Actualización automática con franja horaria (el aviso de versión nueva y la instalación desde la WebUI ya están).
 - Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
 - Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
@@ -99,6 +99,6 @@ What it adds to the base firmware:
 - **FakeTec (nRF52840)** *(on `main`, after 5.5.4)*: a separate **standalone digipeater** firmware for the FakeTec and other ProMicro DIY boards, no WiFi: [`docs/FAKETEC_DIGI.md`](docs/FAKETEC_DIGI.md).
 - **Signal and distance** in the last packets: S-meter as on the trackers (S9 = −93 dBm, 6 dB per S unit), distance and bearing of each station, and a card with the distance record per mode (direct reception only).
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
-- **Up-to-date dependencies**: espressif32 8.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
+- **Up-to-date dependencies**: espressif32 9.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
 
-Still to do: the ecosystem receive modes (APRS FSK 9600, AIS LoRa / MAPRS, SSDV, CW), automatic updates with a time window and directed queries.
+Receive modes (untested on hardware): APRS FSK 9600 on SX1262 / SX1268 radios, AIS LoRa / MAPRS, a second APRS LoRa profile and scanning between them. Still to do: the SSDV and CW receive modes, automatic updates with a time window and directed queries.

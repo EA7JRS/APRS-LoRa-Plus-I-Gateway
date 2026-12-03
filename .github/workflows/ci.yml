@@ -18,6 +18,10 @@ jobs:
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_modes.cpp lib/aprs_gate/rx_modes.cpp -o test_modes && ./test_modes
+                  g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_fx25.cpp lib/aprs_gate/ax25_g3ruh.cpp lib/aprs_gate/fx25.cpp lib/aprs_gate/il2p.cpp -o test_fx25 && ./test_fx25
+                  g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_g3ruh_fx25.cpp lib/aprs_gate/ax25_g3ruh.cpp lib/aprs_gate/fx25.cpp lib/aprs_gate/il2p.cpp -o test_g3ruh_fx25 && ./test_g3ruh_fx25
+                  g++ -O2 -Ilib/aprs_gate tools/tests/il2p/test_il2p.cpp lib/aprs_gate/il2p.cpp lib/aprs_gate/fx25.cpp lib/aprs_gate/ax25_g3ruh.cpp -o test_il2p && ./test_il2p tools/tests/il2p/vectors.txt
                   node tools/tests/test_webui_geo.js
                   node tools/tests/test_webui_iaru.js
                   node tools/tests/test_webui_valid.js

@@ -96,6 +96,21 @@ A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segun
 
 Mide tres veces con el equipo caliente y usa la media. Las radios SX1276 / SX1278 no dan portadora continua: mide una baliza suya con el SDR. La tarjeta enseña además, como orientación, el error medio de frecuencia de las tramas recibidas en directo; incluye el error de cada estación, así que no se aplica solo.
 
+**Modos de recepción.** Una sola radio: un formato y una frecuencia a la vez. En *Radio y formatos > Modos de recepción* se activa lo que el equipo escucha:
+
+| Modo | Qué es | Radios |
+|---|---|---|
+| APRS LoRa (perfil principal) | La frecuencia y el perfil de la WebUI | Todas |
+| APRS LoRa · 434.855 SF9 CR 4/7 | El segundo perfil habitual | Todas |
+| AIS LoRa / MAPRS · SF9 | El perfil náutico de los trackers y del transponder MAPRS: la frecuencia del perfil principal, SF9, CR 4/5 | Todas |
+| APRS FSK 9600 | AX.25 sobre G3RUH; recibe también FX.25 e IL2P | Solo SX1262 / SX1268 |
+
+- Con **un solo modo** la escucha es fija. Con **varios**, la radio pasa de uno a otro según el tiempo de cada uno (escaneo) y, mientras escucha uno, pierde lo que llegue por los demás. *Volver al modo principal* intercala el principal entre los otros.
+- **Se emite siempre en el modo principal**: balizas, digipeater y mensajes de Internet a radio. Lo recibido en los demás modos se sube a APRS-IS (se puede apagar por formato en *iGate*) y va al TNC y a MQTT, pero no se repite por radio.
+- **APRS FSK 9600**: la radio entrega los bits en bloques de 255 bytes (212 ms) y entre bloque y bloque pierde unos bits; una trama que cae entre dos bloques se pierde. Es una recepción válida, pero no la de un módem dedicado. Antes de emitir en FSK se escucha el canal por nivel de señal (*Umbral de canal ocupado en FSK*).
+- Con el ahorro máximo de energía del digipeater solo se escucha APRS LoRa.
+- SSDV y CW con locator siguen pendientes.
+
 ## 7. iGate (APRS-IS)
 
 **Servidor.** De serie, *Automático*: la dirección regional de la red APRS Tier 2 que corresponde a tu posición (en España, `euro.aprs2.net`). También puedes fijar una región, la mundial `rotate.aprs2.net` u otro servidor.
@@ -177,7 +192,7 @@ La página **Comprobar** revisa la configuración antes de guardar: indicativo, 
 
 ## 14. Qué falta todavía
 
-- Modos de recepción del ecosistema: APRS FSK 9600, AIS LoRa / MAPRS, SSDV y CW.
+- Modos de recepción SSDV y CW con locator (APRS FSK 9600, AIS LoRa / MAPRS y el escaneo ya están).
 - Actualización automática con franja horaria.
 - Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
 

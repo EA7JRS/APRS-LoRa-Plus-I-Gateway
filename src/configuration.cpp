@@ -28,6 +28,7 @@
 #define IGATE_FS_BEGIN() SPIFFS.begin(false)
 #define IGATE_RESTART() ESP.restart()
 #endif
+#include "rx_modes.h"
 #include "configuration.h"
 #include "board_pinout.h"
 #include "display.h"
@@ -111,6 +112,22 @@ bool Configuration::writeFile() {
         data["igate"]["maxHops"]                    = igate.maxHops;
         data["igate"]["txLimitPerMin"]              = igate.txLimitPerMin;
         data["igate"]["courtesyPosit"]              = igate.courtesyPosit;
+        data["igate"]["gateFsk"]                    = igate.gateFsk;
+        data["igate"]["gateAis"]                    = igate.gateAis;
+
+        data["radio"]["mode"]                       = rxModes.mainMode;
+        data["scan"]["returnMain"]                  = rxModes.returnMain;
+        for (int i = 0; i < RxModes::COUNT; i++) {
+            data["scan"]["p"][i]["id"]              = RxModes::name(i);
+            data["scan"]["p"][i]["on"]              = rxModes.on[i];
+            data["scan"]["p"][i]["dwell"]           = rxModes.dwellSec[i];
+        }
+        data["fsk"]["freq"]                         = fsk.freq;
+        data["fsk"]["bitRate"]                      = fsk.bitRate;
+        data["fsk"]["deviation"]                    = fsk.deviation;
+        data["fsk"]["rxBw"]                         = fsk.rxBw;
+        data["fsk"]["fx25"]                         = fsk.fx25;
+        data["fsk"]["il2p"]                         = fsk.il2p;
 
         data["gps"]["useGps"]                      = gps.useGps;
         data["gps"]["useGalileo"]                  = gps.useGalileo;
@@ -165,6 +182,7 @@ bool Configuration::writeFile() {
         data["lora"]["cadActive"]                   = loramodule.cadActive;
         data["lora"]["freqCorrPpm"]                 = loramodule.freqCorrPpm;
         data["lora"]["iaruRegion"]                  = loramodule.iaruRegion;
+        data["lora"]["cadFskRssi"]                  = loramodule.cadFskRssi;
 
         int rxSpreadingFactor = loramodule.rxSpreadingFactor;
         int txSpreadingFactor = loramodule.txSpreadingFactor;
@@ -366,6 +384,28 @@ bool Configuration::readFile() {
         igate.maxHops                   = constrain((int)(data["igate"]["maxHops"] | 2), 0, 7);
         igate.txLimitPerMin             = constrain((int)(data["igate"]["txLimitPerMin"] | 6), 0, 30);
         igate.courtesyPosit             = data["igate"]["courtesyPosit"] | true;
+        igate.gateFsk                   = data["igate"]["gateFsk"] | true;
+        igate.gateAis                   = data["igate"]["gateAis"] | true;
+
+        {   // modos de recepcion: de serie, solo APRS LoRa en escucha fija
+            const RxModes::Plan def = RxModes::defaults();
+            rxModes.mainMode            = data["radio"]["mode"] | "lora1";
+            rxModes.returnMain          = data["scan"]["returnMain"] | true;
+            for (int i = 0; i < RxModes::COUNT; i++) { rxModes.on[i] = def.on[i]; rxModes.dwellSec[i] = def.dwellSec[i]; }
+            JsonArrayConst slots = data["scan"]["p"];
+            for (JsonObjectConst slot : slots) {
+                const int id = RxModes::idOf(slot["id"] | "");
+                if (id < 0) continue;
+                rxModes.on[id]          = slot["on"] | def.on[id];
+                rxModes.dwellSec[id]    = constrain((int)(slot["dwell"] | def.dwellSec[id]), RxModes::MIN_DWELL, RxModes::MAX_DWELL);
+            }
+        }
+        fsk.freq                        = data["fsk"]["freq"] | 432500000L;
+        fsk.bitRate                     = constrain((int)(data["fsk"]["bitRate"] | 9600), 1200, 19200);
+        fsk.deviation                   = constrain((int)(data["fsk"]["deviation"] | 3000), 600, 20000);
+        fsk.rxBw                        = constrain((long)(data["fsk"]["rxBw"] | 39000L), 4800L, 467000L);
+        fsk.fx25                        = data["fsk"]["fx25"] | true;
+        fsk.il2p                        = data["fsk"]["il2p"] | false;
 
         gps.useGps                      = data["gps"]["useGps"] | true;
         gps.useGalileo                  = data["gps"]["useGalileo"] | true;
@@ -438,6 +478,7 @@ bool Configuration::readFile() {
         loramodule.cadActive            = data["lora"]["cadActive"] | true;
         loramodule.freqCorrPpm          = constrain((double)(data["lora"]["freqCorrPpm"] | 0.0), -50.0, 50.0);
         loramodule.iaruRegion           = constrain((int)(data["lora"]["iaruRegion"] | 0), 0, 3);
+        loramodule.cadFskRssi           = constrain((int)(data["lora"]["cadFskRssi"] | -95), -130, -40);
 
         if (data["display"]["alwaysOn"].isNull() ||
             data["display"]["timeout"].isNull() ||
@@ -639,6 +680,21 @@ void Configuration::setDefaultValues() {
     igate.maxHops                   = 2;
     igate.txLimitPerMin             = 6;
     igate.courtesyPosit             = true;
+    igate.gateFsk                   = true;
+    igate.gateAis                   = true;
+
+    {
+        const RxModes::Plan def = RxModes::defaults();
+        rxModes.mainMode            = "lora1";
+        rxModes.returnMain          = true;
+        for (int i = 0; i < RxModes::COUNT; i++) { rxModes.on[i] = def.on[i]; rxModes.dwellSec[i] = def.dwellSec[i]; }
+    }
+    fsk.freq                        = 432500000L;
+    fsk.bitRate                     = 9600;
+    fsk.deviation                   = 3000;
+    fsk.rxBw                        = 39000L;
+    fsk.fx25                        = true;
+    fsk.il2p                        = false;
 
     validation.callsign             = "";
     validation.dmrId                = 0;
@@ -694,6 +750,7 @@ void Configuration::setDefaultValues() {
     loramodule.cadActive            = true;
     loramodule.freqCorrPpm          = 0.0;
     loramodule.iaruRegion           = 0;
+    loramodule.cadFskRssi           = -95;
 
     display.alwaysOn                = true;
     display.timeout                 = 4;
