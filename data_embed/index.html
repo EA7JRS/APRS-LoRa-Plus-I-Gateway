@@ -87,7 +87,9 @@ td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Co
 .chk .lv{flex:none;width:64px;text-align:center;border-radius:6px;font-size:.7rem;font-weight:700;padding:2px 0;margin-top:2px}
 .lv.e{background:var(--accent);color:#fff}.lv.w{background:var(--warn);color:#1c2127}.lv.o{background:var(--ok);color:#10301f}
 .demo{background:var(--accent-soft);border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:8px 12px;font-size:.84rem;margin-bottom:14px}
-.map{position:relative;height:340px;border-radius:12px;background:var(--panel2);border:1px solid var(--border);overflow:hidden}
+.map{position:relative;height:min(62vh,460px);min-height:300px;border-radius:12px;background:var(--panel2);border:1px solid var(--border);overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+.mapo{position:absolute;left:50%;top:50%;width:0;height:0}.mapo img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}.mapm{position:absolute;white-space:nowrap;font-size:12px;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.mapb{position:absolute;left:8px;top:8px;display:flex;gap:6px}.mapb .btn{padding:4px 11px;min-width:34px}.mapa{position:absolute;right:0;bottom:0;font-size:10px;background:rgba(255,255,255,.8);color:#333;padding:1px 5px}.mapa a{color:#333}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--ok);border-radius:10px;padding:10px 16px;z-index:50;display:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .menu{position:absolute;right:10px;top:52px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:5px;display:none;z-index:40;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .menu.open{display:block}
@@ -604,17 +606,46 @@ function panel(){
   PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td>'+dxCells(p,rec)+'<td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
   return h+'</table></div></div>';
 }
-function mapa(){
-  var pts=[[+CFG.beacon.latitude,+CFG.beacon.longitude,CFG.callsign,curSym(),1]].concat(STATIONS.filter(function(x){ return isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon); }).map(function(x){ return [x.lat,x.lon,x.call,x.sym||"/."]; }));
-  var la=pts.map(function(p){return p[0];}),lo=pts.map(function(p){return p[1];}),a0=Math.min.apply(0,la),a1=Math.max.apply(0,la),o0=Math.min.apply(0,lo),o1=Math.max.apply(0,lo);
-  function X(p){ return 8+62*(p[1]-o0)/(o1-o0||1); } function Y(p){ return 88-76*(p[0]-a0)/(a1-a0||1); }
-  var s='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">';
-  for(var g=1;g<6;g++) s+='<path d="M'+g*16.6+' 0V100M0 '+g*16.6+'H100" stroke="var(--border)" stroke-width=".3" vector-effect="non-scaling-stroke"/>';
-  pts.forEach(function(p){ if(!p[4]) s+='<path d="M'+X(pts[0])+' '+Y(pts[0])+'L'+X(p)+' '+Y(p)+'" stroke="var(--dim)" stroke-dasharray="3 5" stroke-width="1" vector-effect="non-scaling-stroke"/>'; });
-  s+='</svg>';
-  pts.forEach(function(p){ var z=p[4]?32:24; s+='<div style="position:absolute;left:'+X(p)+'%;top:'+Y(p)+'%;transform:translate(-'+z/2+'px,-'+z/2+'px);white-space:nowrap;font-size:12px">'+symIcon(p[3],z)+' <b>'+esc(p[2])+'</b></div>'; });
-  return '<div class="card"><h3>'+T(["Estaciones oídas","Stations heard"])+'</h3><p>'+T(["Posición relativa de las estaciones oídas por radio, cada una con su símbolo APRS.","Relative position of the stations heard on RF, each with its APRS symbol."])+'</p><div class="map">'+s+'</div></div>';
+// ---- MAP BEGIN ----
+// Mapa de teselas (OpenStreetMap) sin librerias: proyeccion de Mercator esferica, pixeles del mundo a zoom z
+function mapPx(lat,lon,z){ var n=256*Math.pow(2,z),la=Math.max(-85.0511,Math.min(85.0511,lat))*Math.PI/180; return [(lon+180)/360*n,(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n]; }
+function mapLatLon(x,y,z){ var n=256*Math.pow(2,z); return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180]; }
+// Centro y zoom (como mucho zmax) para que todos los puntos [lat, lon] quepan en w x h pixeles
+function mapFit(pts,w,h,zmax){
+  if(!pts.length) return {z:2,lat:30,lon:0};
+  for(var z=zmax;z>=1;z--){ var x0=1e12,x1=-1e12,y0=1e12,y1=-1e12; pts.forEach(function(p){ var q=mapPx(p[0],p[1],z); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); });
+    if((x1-x0<=w&&y1-y0<=h)||z===1){ var c=mapLatLon((x0+x1)/2,(y0+y1)/2,z); return {z:z,lat:c[0],lon:c[1]}; } }
 }
+// ---- MAP END ----
+var MAPV={auto:true,z:2,lat:30,lon:0};
+function mapPoints(){
+  var own=[+CFG.beacon.latitude,+CFG.beacon.longitude,CFG.callsign,curSym(),1],pts=(isFinite(own[0])&&isFinite(own[1])&&(own[0]||own[1]))?[own]:[];
+  return pts.concat(STATIONS.filter(function(x){ return isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon); }).map(function(x){ return [x.lat,x.lon,x.call,x.sym||"/."]; }));
+}
+function mapInner(){
+  var pts=mapPoints(); if(MAPV.auto){ var f=mapFit(pts,260,240,15); MAPV.z=f.z; MAPV.lat=f.lat; MAPV.lon=f.lon; }
+  var z=MAPV.z,n=Math.pow(2,z),c=mapPx(MAPV.lat,MAPV.lon,z),tx=Math.floor(c[0]/256),ty=Math.floor(c[1]/256),h='<div class="mapo">';
+  for(var dy=-2;dy<=2;dy++) for(var dx=-4;dx<=4;dx++){ var x=tx+dx,y=ty+dy; if(y<0||y>=n) continue;
+    h+='<img alt="" draggable="false" src="https://tile.openstreetmap.org/'+z+'/'+(((x%n)+n)%n)+'/'+y+'.png" style="left:'+Math.round(x*256-c[0])+'px;top:'+Math.round(y*256-c[1])+'px" onerror="this.style.display=\'none\'">'; }
+  var own=pts.filter(function(p){ return p[4]; })[0],o=own&&mapPx(own[0],own[1],z);
+  h+='<svg style="position:absolute;left:0;top:0;overflow:visible" width="1" height="1">';
+  if(o) pts.forEach(function(p){ if(p[4]) return; var q=mapPx(p[0],p[1],z); h+='<path d="M'+(o[0]-c[0]).toFixed(1)+' '+(o[1]-c[1]).toFixed(1)+'L'+(q[0]-c[0]).toFixed(1)+' '+(q[1]-c[1]).toFixed(1)+'" stroke="#d32f2f" stroke-opacity=".7" stroke-dasharray="4 5" stroke-width="1.5" fill="none"/>'; });
+  h+='</svg>';
+  pts.forEach(function(p){ var q=mapPx(p[0],p[1],z),s=p[4]?32:24; h+='<div class="mapm" style="left:'+(q[0]-c[0]).toFixed(1)+'px;top:'+(q[1]-c[1]).toFixed(1)+'px;transform:translate(-'+s/2+'px,-'+s/2+'px)">'+symIcon(p[3],s)+' <b>'+esc(p[2])+'</b></div>'; });
+  return h+'</div><div class="mapb"><button type="button" class="btn" data-act="mapin">+</button><button type="button" class="btn" data-act="mapout">&minus;</button><button type="button" class="btn" data-act="mapfit">'+T(["Encuadrar","Fit"])+'</button></div><div class="mapa">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>';
+}
+function mapRedraw(){ var m=document.getElementById("map"); if(m) m.innerHTML=mapInner(); }
+function mapZoom(d){ if(d===0) MAPV.auto=true; else { MAPV.auto=false; MAPV.z=Math.max(1,Math.min(18,MAPV.z+d)); } mapRedraw(); }
+function mapa(){
+  var n=mapPoints().length;
+  return '<div class="card"><h3>'+T(["Estaciones oídas","Stations heard"])+'</h3><p>'+T(["Tu estación y las estaciones oídas por radio, cada una con su símbolo APRS. Se arrastra para mover. El fondo es OpenStreetMap: el navegador necesita Internet para verlo.","Your station and the stations heard on RF, each with its APRS symbol. Drag to move. The background is OpenStreetMap: the browser needs Internet access to show it."])+(n?'':' <b>'+T(["Todavía no hay ninguna posición que mostrar: pon la de la estación en Estación.","No position to show yet: set the station's in Station."])+'</b>')+'</p><div class="map" id="map">'+mapInner()+'</div></div>';
+}
+(function(){ var d=null;
+  document.addEventListener("pointerdown",function(e){ var m=document.getElementById("map"); if(!m||!m.contains(e.target)||(e.target.closest&&e.target.closest("button,a"))) return; d={x:e.clientX,y:e.clientY,c:mapPx(MAPV.lat,MAPV.lon,MAPV.z)}; });
+  document.addEventListener("pointermove",function(e){ if(!d) return; var dx=e.clientX-d.x,dy=e.clientY-d.y; if(Math.abs(dx)+Math.abs(dy)<4) return; var n=256*Math.pow(2,MAPV.z),c=mapLatLon(d.c[0]-dx,Math.max(0,Math.min(n,d.c[1]-dy)),MAPV.z); MAPV.auto=false; MAPV.lat=c[0]; MAPV.lon=((c[1]+540)%360)-180; var o=document.querySelector("#map .mapo"); if(o) o.style.transform="translate("+dx+"px,"+dy+"px)"; });
+  function up(){ if(d){ d=null; if(!MAPV.auto) mapRedraw(); } }
+  document.addEventListener("pointerup",up); document.addEventListener("pointercancel",up);
+})();
 function mensajes(){
   return '<div class="card"><h3>'+T(["Enviar mensaje APRS","Send APRS message"])+'</h3><div class="grid"><label class="f"><span>'+T(["Para (indicativo)","To (callsign)"])+'</span><input type="text" id="mTo"></label><label class="f"><span>'+T(["Vía","Via"])+'</span><select id="mVia"><option>'+T(["Radio","RF"])+'</option><option>APRS-IS</option></select></label><label class="f wide"><span>'+T(["Mensaje","Message"])+'</span><input type="text" id="mTxt" maxlength="67"></label></div><div class="row" style="margin-top:12px"><button class="btn pri" data-act="send">'+T(["Enviar","Send"])+'</button></div></div>'+
     '<div class="card"><h3>'+T(["Mensajes recibidos","Received messages"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["De","From"])+'</th><th>'+T(["Mensaje","Message"])+'</th></tr><tr><td class="mono">09:48:55</td><td><b>EA5XYZ</b></td><td>QSL 73</td></tr><tr><td class="mono">08:12:30</td><td><b>EA7KDU-7</b></td><td>?APRSS</td></tr></table></div></div>';
@@ -737,6 +768,7 @@ document.addEventListener("click",function(e){
   if(act==="addap"){ CFG.wifi.AP.push({ssid:"",password:""}); render(); }
   else if(act==="delap"){ CFG.wifi.AP.splice(+b.getAttribute("data-i"),1); if(!CFG.wifi.AP.length) CFG.wifi.AP.push({ssid:"",password:""}); render(); }
   else if(act==="validate") validateCall();
+  else if(act==="mapin") mapZoom(1); else if(act==="mapout") mapZoom(-1); else if(act==="mapfit") mapZoom(0);
   else if(act) toast(DEMO?T(["Vista previa: sin equipo conectado.","Preview: no device connected."]):deviceAction(act));
 });
 window.addEventListener("hashchange",render);

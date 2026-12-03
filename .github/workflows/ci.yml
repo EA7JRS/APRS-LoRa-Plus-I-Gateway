@@ -21,6 +21,7 @@ jobs:
                   node tools/tests/test_webui_geo.js
                   node tools/tests/test_webui_iaru.js
                   node tools/tests/test_webui_valid.js
+                  node tools/tests/test_webui_map.js
                   g++ -std=c++11 -Ilib/aprs_gate tools/tests/test_iaru_plan.cpp lib/aprs_gate/iaru_plan.cpp -o test_iaru && ./test_iaru
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_gnss.cpp -o test_gnss && ./test_gnss
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_freq.cpp -o test_freq && ./test_freq
