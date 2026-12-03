@@ -16,6 +16,7 @@
  * along with LoRa APRS iGate. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <esp_idf_version.h>
 #include "configuration.h"
 #include "board_pinout.h"
 #include "sleep_utils.h"
@@ -56,7 +57,11 @@ namespace SLEEP_Utils {
             #if defined(CONFIG_IDF_TARGET_ESP32) || defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3)
                 esp_sleep_enable_ext1_wakeup(GPIO_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_HIGH);
             #elif defined(CONFIG_IDF_TARGET_ESP32C3)
-                esp_deep_sleep_enable_gpio_wakeup(1ULL << GPIO_WAKEUP_PIN, ESP_GPIO_WAKEUP_GPIO_HIGH);
+                #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)     // ESP-IDF 6 (plataforma espressif32 9.x): funcion renombrada (EA7JRS)
+                    esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown(1ULL << GPIO_WAKEUP_PIN, ESP_GPIO_WAKEUP_GPIO_HIGH);
+                #else
+                    esp_deep_sleep_enable_gpio_wakeup(1ULL << GPIO_WAKEUP_PIN, ESP_GPIO_WAKEUP_GPIO_HIGH);
+                #endif
             #endif
             //#if defined(ARDUINO_ARCH_STM32) || defined(ARDUINO_ARCH_NRF52)
         }
