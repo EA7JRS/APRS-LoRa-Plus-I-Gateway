@@ -34,7 +34,7 @@ The boards are the project's 54 ESP32 variants (LilyGO T-Beam, T-Beam Supreme, L
 
 ## 4. Callsign validation (DMR ID / CCS7)
 
-In **Station**, the *Validate at radioid.net* button looks your callsign up in the DMR ID / CCS7 database and stores its ID.
+In **Station**, type the **DMR ID / CCS7** (7 digits) of your callsign and press *Validate*: the Web UI asks radioid.net and accepts it only if that ID belongs to that exact callsign, the same check as the Android app. Then press *Save*. The browser needs Internet access for this (it does not work while the phone or PC is joined only to the device's own WiFi).
 
 - **Until validated, the device only receives:** no RF transmission and no APRS-IS connection.
 - Validation goes with the callsign, ignoring the SSID. Changing the callsign requires validating again.

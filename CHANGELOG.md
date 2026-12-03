@@ -2,6 +2,7 @@
 
 ## Sin publicar (tras la 5.5.4)
 
+- **Validación del indicativo como en la app Android**: casilla para el DMR ID / CCS7 (7 cifras) en *Estación*; solo vale si radioid.net tiene ese identificador para ese indicativo exacto, y el indicativo ha de tener forma de radioaficionado. Antes bastaba con pulsar un botón, sin escribir el identificador.
 - **APRS LoRa+ Digi para la FakeTec** (nRF52840 + SX1262 / SX1268): digipeater autónomo, sin WiFi ni Internet, con las mismas reglas de digipeater del iGate, baliza propia y configuración por el puerto serie USB. Proyecto aparte en `nrf52/`; se instala con un `.uf2`. Ver [`docs/FAKETEC_DIGI.md`](docs/FAKETEC_DIGI.md). Sin probar en hardware.
 
 ## 5.5.4 — 2026-11-30 (versión preliminar)

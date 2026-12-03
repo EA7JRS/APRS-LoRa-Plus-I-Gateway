@@ -34,7 +34,7 @@ Las placas son las 54 variantes ESP32 del proyecto (LilyGO T-Beam, T-Beam Suprem
 
 ## 4. Validación del indicativo (DMR ID / CCS7)
 
-En **Estación**, el botón *Validar en radioid.net* comprueba tu indicativo en la base de DMR ID / CCS7 y guarda su identificador.
+En **Estación**, escribe el **DMR ID / CCS7** (7 cifras) de tu indicativo y pulsa *Validar*: la WebUI consulta radioid.net y solo lo acepta si ese identificador es de ese indicativo exacto, la misma comprobación que la app Android. Después pulsa *Guardar*. El navegador necesita Internet para esto (no vale con el móvil o el PC conectado solo al WiFi del propio equipo).
 
 - **Sin validar, el equipo solo recibe:** no transmite por radio ni se conecta a APRS-IS.
 - La validación va con el indicativo, sin contar el SSID. Si cambias de indicativo hay que validar otra vez.

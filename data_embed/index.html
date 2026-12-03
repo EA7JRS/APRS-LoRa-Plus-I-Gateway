@@ -490,15 +490,35 @@ function passcodeFor(call){ var b=String(call).toUpperCase().split("-")[0],h=0x7
 // identificador, y solo transmite y entra en APRS-IS si coincide con el configurado (sin contar el SSID).
 function baseCall(c){ return String(c||"").toUpperCase().split("-")[0]; }
 function validated(){ return CFG.validation.dmrId>0&&baseCall(CFG.callsign).length>=3&&baseCall(CFG.callsign)===baseCall(CFG.validation.callsign); }
+// ---- VALID BEGIN ----
+// Mismas reglas que la app Android (CallsignCheck / Licence): indicativo con forma de radioaficionado, y el DMR ID / CCS7
+// que escribe el usuario ha de ser uno de los que radioid.net tiene para ese indicativo exacto.
+var VALID_CALL_RE=/^([A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z0-9]{0,3}[A-Z]$/;
+function amateurCall(c){ var b=String(c||"").trim().toUpperCase().split("-")[0]; return (b==="N0CALL"||b==="NOCALL"||!VALID_CALL_RE.test(b))?"":b; }
+function dmrIdOf(t){ var d=String(t==null?"":t).trim(); return /^[0-9]{7}$/.test(d)?+d:0; }
+// r: 0 = vale, 1 = respuesta inesperada, 2 = el indicativo no esta, 3 = ese ID no es de ese indicativo
+function radioIdCheck(j,base,id){
+  if(!j||!Array.isArray(j.results)) return {r:1,ids:[]};
+  var ids=j.results.filter(function(x){ return x&&String(x.callsign||"").trim().toUpperCase()===base; }).map(function(x){ return +x.id; }).filter(function(n){ return n>0; });
+  if(!ids.length) return {r:2,ids:ids};
+  return {r:ids.indexOf(id)<0?3:0,ids:ids};
+}
+// ---- VALID END ----
+var VAL_ID="",VAL_MSG="";
+function valIdShown(){ return VAL_ID!==""?VAL_ID:(validated()?String(CFG.validation.dmrId):""); }
+function valDone(msg){ VAL_MSG=msg; render(); toast(msg); }
 function validateCall(){
-  var call=baseCall(CFG.callsign);
-  if(call.length<3||/^NOCALL/.test(call)){ toast(T(["Escribe primero tu indicativo.","Enter your callsign first."])); return; }
+  var box=document.getElementById("valId"); if(box) VAL_ID=box.value;
+  var call=amateurCall(CFG.callsign),id=dmrIdOf(valIdShown());
+  if(!call){ valDone(T(["Escribe primero un indicativo de radioaficionado válido.","Enter a valid amateur callsign first."])); return; }
+  if(!id){ valDone(T(["Escribe tu DMR ID / CCS7: son 7 cifras.","Enter your DMR ID / CCS7: 7 digits."])); return; }
   toast(T(["Consultando radioid.net…","Asking radioid.net…"]));
-  fetch("https://database.radioid.net/api/dmr/user/?callsign="+encodeURIComponent(call)).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
-    var hit=(j.results||[]).filter(function(x){ return String(x.callsign||"").toUpperCase()===call; })[0];
-    if(hit&&hit.id>0){ CFG.validation={callsign:call,dmrId:+hit.id}; render(); toast(T(["Indicativo validado: DMR ID ","Callsign validated: DMR ID "])+hit.id+T([". Pulsa Guardar.",". Press Save."])); }
-    else { CFG.validation={callsign:"",dmrId:0}; render(); toast(call+T([" no está en la base de DMR ID / CCS7."," is not in the DMR ID / CCS7 database."])); }
-  }).catch(function(){ toast(T(["No se pudo consultar radioid.net: este navegador necesita acceso a Internet.","Could not reach radioid.net: this browser needs Internet access."])); });
+  fetch("https://database.radioid.net/api/dmr/user/?callsign="+encodeURIComponent(call)).then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){
+    var c=radioIdCheck(j,call,id);
+    if(c.r===0){ CFG.validation={callsign:call,dmrId:id}; VAL_ID=""; valDone(T(["Indicativo validado: ","Callsign validated: "])+call+" · DMR ID "+id+T([". Pulsa Guardar.",". Press Save."])); return; }
+    CFG.validation={callsign:"",dmrId:0};
+    valDone(c.r===2?call+T([" no tiene DMR ID / CCS7 en radioid.net (regístralo allí primero)."," has no DMR ID / CCS7 in radioid.net (register it there first)."]):c.r===3?id+T([" no es un DMR ID / CCS7 de "," is not a DMR ID / CCS7 of "])+call+T([" en radioid.net."," in radioid.net."]):T(["Respuesta inesperada de radioid.net.","Unexpected answer from radioid.net."]));
+  }).catch(function(e){ valDone(typeof e==="number"?T(["radioid.net respondió HTTP ","radioid.net answered HTTP "])+e:T(["Sin conexión con radioid.net: este navegador necesita acceso a Internet (no vale conectado solo al WiFi del equipo).","No connection with radioid.net: this browser needs Internet access (not while joined only to the device's own WiFi)."])); });
 }
 function curSym(){ return String(CFG.beacon.overlay||"/").charAt(0)+String(CFG.beacon.symbol||"&").charAt(0); }
 function applySym(){ if(CFG.beacon.symbolAuto!==false){ var a=autoSym(); CFG.beacon.overlay=a.charAt(0); CFG.beacon.symbol=a.charAt(1); } }
@@ -511,7 +531,7 @@ function set(k,v){ var p=k.split("."),o=CFG; for(var i=0;i<p.length-1;i++){ if(t
 /* ---------- dibujo ---------- */
 function field(d){
   var k=d[0],ty=d[1],lab=esc(T(d[2])),help=d[3]?"<em>"+esc(T(d[3]))+"</em>":"",v=get(k),w=d[5]?" wide":"";
-  if(ty==="ssid"){ var n=ssidOf(v); return '<label class="f"><span>'+lab+'</span><input type="text" data-k="'+k+'" data-re="1" value="'+esc(v)+'" autocomplete="off"><em>SSID -'+n+': '+esc(T(SSIDUSE[n]||["no válido","not valid"]))+'</em></label>'+(cap("validation")?'<div class="f"><span>'+T(["Validación del indicativo (DMR ID / CCS7)","Callsign validation (DMR ID / CCS7)"])+'</span><div class="chk" style="border:0;padding:4px 0"><span class="lv '+(validated()?"o":"e")+'">'+(validated()?"OK":T(["FALTA","MISSING"]))+'</span><span>'+(validated()?esc(baseCall(CFG.callsign))+' · DMR ID '+esc(CFG.validation.dmrId):T(["Sin validar: el equipo solo recibe","Not validated: the device only receives"]))+'</span></div><div class="row"><button type="button" class="btn" data-act="validate">'+T(["Validar en radioid.net","Validate at radioid.net"])+'</button></div><em>'+esc(T(["Sin validar no transmite por radio ni se conecta a APRS-IS","Without validation it does not transmit on RF or connect to APRS-IS"]))+'</em></div>':''); }
+  if(ty==="ssid"){ var n=ssidOf(v); return '<label class="f"><span>'+lab+'</span><input type="text" data-k="'+k+'" data-re="1" value="'+esc(v)+'" autocomplete="off"><em>SSID -'+n+': '+esc(T(SSIDUSE[n]||["no válido","not valid"]))+'</em></label>'+(cap("validation")?'<div class="f"><span>'+T(["Validación del indicativo (DMR ID / CCS7)","Callsign validation (DMR ID / CCS7)"])+'</span><div class="chk" style="border:0;padding:4px 0"><span class="lv '+(validated()?"o":"e")+'">'+(validated()?"OK":T(["FALTA","MISSING"]))+'</span><span>'+(validated()?esc(baseCall(CFG.callsign))+' · DMR ID '+esc(CFG.validation.dmrId):T(["Sin validar: el equipo solo recibe","Not validated: the device only receives"]))+'</span></div><div class="row"><input type="text" id="valId" inputmode="numeric" maxlength="7" placeholder="DMR ID / CCS7" value="'+esc(valIdShown())+'" oninput="VAL_ID=this.value.replace(/[^0-9]/g,\'\');this.value=VAL_ID" autocomplete="off" style="max-width:11em"><button type="button" class="btn" data-act="validate">'+T(["Validar","Validate"])+'</button></div>'+(VAL_MSG?'<em>'+esc(VAL_MSG)+'</em>':'')+'<em>'+esc(T(["Escribe el DMR ID / CCS7 (7 cifras) de tu indicativo: se comprueba en radioid.net. Sin validar no transmite por radio ni se conecta a APRS-IS","Enter the DMR ID / CCS7 (7 digits) of your callsign: it is checked at radioid.net. Without validation it does not transmit on RF or connect to APRS-IS"]))+'</em></div>':''); }
   if(ty==="sym"){ applySym(); var cs=curSym(),au=CFG.beacon.symbolAuto!==false,ls=symList(ssidOf(CFG.callsign)).slice(); if(!au&&ls.indexOf(cs)<0) ls.unshift(cs);
     return '<div class="f wide"><span>'+lab+'</span><div class="symrow">'+symIcon(cs,48)+'<select data-sym="1"><option value="auto"'+(au?" selected":"")+'>'+esc(T(["Automático","Automatic"])+": "+symName(autoSym()))+'</option>'+ls.map(function(o){ return '<option value="'+esc(o)+'"'+(!au&&o===cs?" selected":"")+'>'+esc(symName(o))+'</option>'; }).join("")+'</select></div><em>'+esc(T(["Según el SSID y las funciones activas (tablas de símbolos de APRS)","From the SSID and the enabled functions (APRS symbol tables)"]))+'</em><div class="symchips">'+ls.map(function(o){ return '<button type="button" class="symchip'+(o===cs?" on":"")+'" data-symk="'+esc(o)+'">'+symIcon(o,24)+esc(symName(o))+'</button>'; }).join("")+'</div></div>'; }
   if(ty==="srv"){ var au2=CFG.aprs_is.serverAuto!==false,rs=regionalServer(CFG.beacon.latitude,CFG.beacon.longitude),known=SERVERS.some(function(o){return o[0]===v;}),cu=!au2&&!known;
