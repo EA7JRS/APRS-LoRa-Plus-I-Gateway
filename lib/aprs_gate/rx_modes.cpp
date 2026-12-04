@@ -46,8 +46,12 @@ namespace RxModes {
             if (p.dwellSec[i] > MAX_DWELL) p.dwellSec[i] = MAX_DWELL;
         }
         if (activeCount(p) == 0) p.on[LORA1] = true;
-        if (p.mainId < 0 || p.mainId >= COUNT || !p.on[p.mainId]) {
-            for (int i = 0; i < COUNT; i++) if (p.on[i]) { p.mainId = i; break; }
+        // El principal es el modo en el que se emite: ha de ser uno de paquetes APRS si hay alguno activo
+        if (p.mainId < 0 || p.mainId >= COUNT || !p.on[p.mainId] || !isAprs(p.mainId)) {
+            int pick = -1;
+            for (int i = 0; i < COUNT && pick < 0; i++) if (p.on[i] && isAprs(i)) pick = i;
+            for (int i = 0; i < COUNT && pick < 0; i++) if (p.on[i]) pick = i;         // solo CW / SSDV: estacion de solo escucha
+            p.mainId = pick;
         }
     }
 

@@ -19,6 +19,7 @@
 #include <APRSPacketLib.h>
 #include <RadioLib.h>
 #include <string>
+#include <math.h>
 #include "radiolib_compat.h"
 
 // Voltaje del TCXO de la placa (0 V = cristal); en RadioLib 8.0 se aplica antes de begin()
@@ -35,6 +36,10 @@
 #include "freq_corr.h"
 #include "rx_modes.h"
 #include "ax25_g3ruh.h"
+#include "cw_morse.h"
+#include "cw_spot.h"
+#include "psk_reporter.h"
+#include "ssdv_rx.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -50,6 +55,8 @@
 extern Configuration    Config;
 extern NetManager   *networkManager;
 extern bool             packetIsBeacon;
+extern bool             passcodeValid;
+extern bool             backupDigiMode;
 
 extern std::vector<ReceivedPacket> receivedPackets;
 
@@ -120,8 +127,15 @@ namespace LoRa_Utils {
         return out;
     }
 
+    static SemaphoreHandle_t    fskWake = nullptr;      // la interrupcion de la radio despierta a la tarea que lee los bloques FSK
+
     void setFlag(void) {
         operationDone = true;
+        if (fskWake != nullptr) {
+            BaseType_t woken = pdFALSE;
+            xSemaphoreGiveFromISR(fskWake, &woken);
+            if (woken == pdTRUE) portYIELD_FROM_ISR();
+        }
     }
 
     int validPower(int requested) {
@@ -134,7 +148,7 @@ namespace LoRa_Utils {
     }
 
     // ---- Modos de recepcion (lib/aprs_gate/rx_modes.h): una radio, un formato y una frecuencia a la vez -------------------
-    struct Rf { bool fsk; long freqHz; int sf; int cr4; long bwHz; };
+    struct Rf { bool fsk; long freqHz; int sf; int cr4; long bwHz; bool cw = false; };     // cw: FSK estrecho para escuchar telegrafia
 
     static RxModes::Plan        plan;
     static RxModes::Scheduler   scheduler;
@@ -142,12 +156,13 @@ namespace LoRa_Utils {
     static bool                 fskMode       = false;              // modem cargado en el chip (false = LoRa)
     static bool                 modemStarted  = false;
     static uint32_t             dwellStartMs  = 0;
-    static uint32_t             fmtCount[3]   = { 0, 0, 0 };        // paquetes aceptados: LoRa, FSK, AIS
+    static uint32_t             fmtCount[5]   = { 0, 0, 0, 0, 0 };  // aceptados: LoRa, FSK, AIS, balizas CW e imagenes SSDV
+    static bool                 cwModem       = false;              // el modem cargado es el FSK estrecho de la escucha CW
     static int                  lastRxMode    = RxModes::LORA1;     // modo en el que llego el ultimo paquete
 
     uint32_t supportedModes() {
-        uint32_t m = (1u << RxModes::LORA1) | (1u << RxModes::LORA2) | (1u << RxModes::AIS);
-        if (RADIO_HAS_FSK) m |= 1u << RxModes::FSK;
+        uint32_t m = (1u << RxModes::LORA1) | (1u << RxModes::LORA2) | (1u << RxModes::AIS) | (1u << RxModes::SSDV);
+        if (RADIO_HAS_FSK) m |= (1u << RxModes::FSK) | (1u << RxModes::CW);
         return m;
     }
 
@@ -170,6 +185,8 @@ namespace LoRa_Utils {
 
     static Rf rxRf(int mode) {
         if (mode == RxModes::FSK) return { true, Config.fsk.freq, 0, 0, 0 };
+        if (mode == RxModes::CW)  { Rf r = { true, Config.cwRx.freq, 0, 0, 0 }; r.cw = true; return r; }
+        if (mode == RxModes::SSDV) return { false, Config.ssdvRx.freq, Config.ssdvRx.sf, Config.ssdvRx.cr4, Config.ssdvRx.bw };
         const RxModes::Lora l = RxModes::loraOf(mode, mainLora(false));
         return { false, l.freqHz, l.sf, l.cr4, l.bwHz };
     }
@@ -184,7 +201,7 @@ namespace LoRa_Utils {
     }
 
     static bool sameRf(const Rf& a, const Rf& b) {
-        return a.fsk == b.fsk && a.freqHz == b.freqHz && (a.fsk || (a.sf == b.sf && a.cr4 == b.cr4 && a.bwHz == b.bwHz));
+        return a.fsk == b.fsk && a.cw == b.cw && a.freqHz == b.freqHz && (a.fsk || (a.sf == b.sf && a.cr4 == b.cr4 && a.bwHz == b.bwHz));
     }
 
     // begin() y beginFSK() reinician el chip: hay que volver a poner lo que depende de la placa
@@ -214,31 +231,170 @@ namespace LoRa_Utils {
     #define G3RUH_LEAD_FLAGS    60          // banderas 0x7E antes de la trama (50 ms a 9600 bd); se reducen si no cabe en un bloque
     #define FSK_QUEUE_SIZE      4
 
-    static AX25G3::Decoder  fskDecoder;
-    static String           fskQueue[FSK_QUEUE_SIZE];
-    static uint8_t          fskQueueCount = 0;
-    static int              fskLastRssi   = 0;
+    // La radio solo la toca quien tiene este cerrojo: loop() o una de las dos tareas de recepcion (bloques FSK, nivel CW)
+    static SemaphoreHandle_t    radioLock   = nullptr;
+
+    // ---- APRS FSK 9600: los bloques los lee una tarea despertada por la interrupcion de la radio, no loop(). En recepcion
+    // continua el chip empieza el bloque siguiente el solo, sobre el mismo buffer: hay que leer el anterior en menos de lo
+    // que tarda en llegar un byte (0,8 ms a 9600 bd), y loop() no lo garantiza. Si el chip no rearmase (se nota porque
+    // dejan de llegar bloques), la tarea pasa a rearmar ella tras cada bloque, que sigue siendo mas rapido que desde loop().
+    struct FskFrame { char tnc2[AX25G3::MAX_FRAME + 120]; int rssi; };
+    static AX25G3::Decoder      fskDecoder;
+    static QueueHandle_t        fskFrames   = nullptr;
+    static volatile bool        fskRun      = false;
+    static volatile bool        fskRearm    = false;        // false = se confia en la recepcion continua del chip
+    static volatile uint32_t    fskLastBlockMs = 0;
+    static volatile int         fskBlockRssi = 0;
 
     static void fskOnFrame(const uint8_t* frame, size_t len, void*) {
-        char tnc2[AX25G3::MAX_FRAME + 120];
-        if (AX25G3::frameToTnc2(frame, len, tnc2, sizeof(tnc2)) == 0) return;
-        if (fskQueueCount < FSK_QUEUE_SIZE) fskQueue[fskQueueCount++] = String(tnc2);
+        static FskFrame f;                                  // solo lo usa la tarea
+        if (AX25G3::frameToTnc2(frame, len, f.tnc2, sizeof(f.tnc2)) == 0) return;
+        f.rssi = fskBlockRssi;
+        xQueueSend(fskFrames, &f, 0);
     }
 
-    static void fskReadBlock() {
-        uint8_t block[256];
-        size_t  n = radio.getPacketLength();
-        if (n == 0 || n > sizeof(block)) n = G3RUH_RX_LEN;
-        if (radio.readData(block, n) == RADIOLIB_ERR_NONE) {
-            fskLastRssi = (int)radio.getRSSI();
-            fskDecoder.feed(block, n, fskOnFrame, nullptr);
+    static void fskTask(void*) {
+        static uint8_t block[256];
+        for (;;) {
+            if (xSemaphoreTake(fskWake, pdMS_TO_TICKS(100)) != pdTRUE || !fskRun) continue;
+            size_t n = 0;
+            if (xSemaphoreTake(radioLock, pdMS_TO_TICKS(50)) != pdTRUE) continue;
+            if (fskRun) {
+                n = radio.getPacketLength();
+                if (n == 0 || n > sizeof(block)) n = G3RUH_RX_LEN;
+                if (radio.readData(block, n) != RADIOLIB_ERR_NONE) n = 0;
+                else fskBlockRssi = (int)radio.getRSSI();
+                if (fskRearm) { radio.fixedPacketLengthMode(G3RUH_RX_LEN); radio.startReceive(); }
+                fskLastBlockMs = millis();
+                // dentro del cerrojo: loop() reinicia el decodificador al cambiar de modo o tras emitir, y no puede pillarlo a medias
+                if (n > 0) fskDecoder.feed(block, n, fskOnFrame, nullptr);
+            }
+            xSemaphoreGive(radioLock);
+        }
+    }
+    #endif
+
+    // ---- Balizas CW con locator: el chip en FSK estrecho (4,8 kHz) y el nivel de senal instantaneo cada 4 ms. La
+    // manipulacion sale de ese nivel (CWMorse::Envelope) y de ahi las letras. El muestreo va en una tarea aparte porque
+    // loop() no garantiza el ritmo; la radio solo la toca quien tiene el cerrojo.
+    #if RADIO_HAS_FSK
+    static QueueHandle_t        cwChars     = nullptr;
+    static volatile bool        cwRun       = false;
+    static volatile float       cwLevel     = -150.0f, cwSnr = 0.0f;
+    static volatile uint8_t     cwWpm       = 0;
+    static String               cwText;
+    static CwSpot::Dedupe       cwSeen;
+
+    static void cwTask(void*) {
+        CWMorse::Envelope env;
+        CWMorse::Decoder  dec;
+        bool running = false, keyed = false;
+        for (;;) {
+            if (!cwRun) { running = false; vTaskDelay(pdMS_TO_TICKS(20)); continue; }
+            if (!running) {                                     // empieza una escucha: todo de cero
+                env.begin();
+                dec.begin((uint8_t)constrain(Config.cwRx.wpm, (int)CWMorse::WPM_MIN, (int)CWMorse::WPM_MAX), true);
+                keyed = false;
+                running = true;
+            }
+            float level = -150.0f;
+            bool got = false;
+            if (xSemaphoreTake(radioLock, pdMS_TO_TICKS(2)) == pdTRUE) {
+                if (cwRun) { level = radio.getRSSI(false); got = true; }
+                xSemaphoreGive(radioLock);
+            }
+            if (got) {
+                const uint32_t now = millis();
+                const bool k = env.update(level);
+                if (k != keyed) { keyed = k; if (k) dec.keyDown(now); else dec.keyUp(now); }
+                const char c = dec.tick(now);
+                if (c) xQueueSend(cwChars, &c, 0);
+                cwLevel = env.level();
+                cwSnr   = env.valid() ? env.peak() - env.noise() : 0.0f;
+                cwWpm   = dec.wpm();
+            }
+            vTaskDelay(pdMS_TO_TICKS(4));
+        }
+    }
+
+    static void cwStart() {
+        if (radioLock == nullptr) radioLock = xSemaphoreCreateMutex();
+        if (cwChars == nullptr) {
+            cwChars = xQueueCreate(64, sizeof(char));
+            xTaskCreate(cwTask, "cwrx", 4096, nullptr, 3, nullptr);
+        }
+        cwText = "";
+        xQueueReset(cwChars);
+        cwRun = true;
+    }
+
+    static void fskStart() {
+        if (radioLock == nullptr) radioLock = xSemaphoreCreateMutex();
+        if (fskFrames == nullptr) {
+            fskFrames = xQueueCreate(FSK_QUEUE_SIZE, sizeof(FskFrame));
+            fskWake   = xSemaphoreCreateBinary();
+            xTaskCreate(fskTask, "fskrx", 8192, nullptr, 4, nullptr);
+        }
+        xSemaphoreTake(fskWake, 0);                             // sin avisos atrasados de antes
+        fskLastBlockMs = millis();
+        fskRun = true;
+    }
+
+    // Tras esto ninguna de las dos tareas toca la radio (lo que llaman cwStop() las rutas de emision y de cambio de modo)
+    static void cwStop() {
+        if ((!cwRun && !fskRun) || radioLock == nullptr) return;
+        cwRun  = false;
+        fskRun = false;
+        xSemaphoreTake(radioLock, portMAX_DELAY);
+        xSemaphoreGive(radioLock);
+    }
+
+    // Letras decodificadas -> texto -> baliza con indicativo y locator -> lista de la WebUI, mapa, PSK Reporter y APRS-IS
+    static void cwPoll() {
+        char c;
+        bool word = false;
+        while (xQueueReceive(cwChars, &c, 0) == pdTRUE) {
+            cwText += c;
+            if (c == ' ') word = true;
+        }
+        if (cwText.length() > 160) cwText = cwText.substring(cwText.length() - 120);
+        if (!word) return;
+        CwSpot::Spot spot;
+        if (!CwSpot::find(cwText.c_str(), spot)) return;
+        cwText = "";                                            // lo ya anunciado no se vuelve a leer
+        if (!cwSeen.accept(spot.call, millis())) return;
+        const int level = (int)lroundf(cwLevel), snrDb = (int)lroundf(cwSnr), wpm = cwWpm;
+        int hh = 0, mm = 0, ss = 0;
+        const bool timed = Utils::utcNow(hh, mm, ss);
+        const String object = String(CwSpot::object(spot, hh, mm, ss, Config.cwRx.freq, level, wpm).c_str());
+        const String line   = Config.callsign + ">APLJRT:" + object;
+        Utils::println("<--- CW beacon       : " + String(spot.call.c_str()) + " " + String(spot.locator.c_str()) + " (" + String(level) + " dBm, SNR " + String(snrDb) + " dB, " + String(wpm) + " wpm)");
+        fmtCount[3]++;
+        if (Config.digi.ecoMode == 0) {
+            if (receivedPackets.size() >= 10) receivedPackets.erase(receivedPackets.begin());
+            ReceivedPacket r;
+            r.rxDate    = NTP_Utils::getFormatedDate();
+            r.rxTime    = NTP_Utils::getFormatedTime();
+            r.packet    = sanitizeForWeb(line);
+            r.RSSI      = level;
+            r.freqError = 0;
+            r.SNR       = snrDb;
+            r.format    = "cw";
+            receivedPackets.push_back(r);
+            MAP_Utils::upsert(String("CW-") + spot.call.c_str(), spot.lat, spot.lon, "", "/m", level, snrDb);
+        }
+        PSK_Reporter::addSpot(String(spot.call.c_str()), String(spot.locator.c_str()), (uint32_t)Config.cwRx.freq, snrDb, "CW");
+        if (timed && Config.igate.gateCw && Config.aprs_is.active && passcodeValid && !backupDigiMode) {
+            APRS_IS_Utils::upload(Config.callsign + ">APLJRT,TCPIP*:" + object);     // objeto propio de la estacion: no viene de un paquete de radio
         }
     }
     #endif
 
     static void startRx() {
         #if RADIO_HAS_FSK
-        if (fskMode) radio.fixedPacketLengthMode(G3RUH_RX_LEN);
+        cwStop();
+        if (cwModem) { radio.startReceive(); cwStart(); return; }
+        if (fskMode) { radio.fixedPacketLengthMode(G3RUH_RX_LEN); radio.startReceive(); fskStart(); return; }
         #endif
         radio.startReceive();
     }
@@ -247,9 +403,22 @@ namespace LoRa_Utils {
     static int applyRf(const Rf& rf, bool force = false) {
         const float mhz = (float)rf.freqHz / 1000000.0f;
         int state = RADIOLIB_ERR_NONE;
+        #if RADIO_HAS_FSK
+        cwStop();                                                   // desde aqui la radio es de quien llama
+        if (rf.cw) {
+            state = RLCompat::beginFsk(radio, mhz, 4.8f, 2.4f, 4.8f, 10, 16, BOARD_TCXO_V);    // FSK estrecho: solo interesa el nivel de senal
+            if (state != RADIOLIB_ERR_NONE) return state;
+            applyBoardRadioSettings();
+            radio.setFrequency(correctedHz(rf.freqHz));
+            fskMode      = true;
+            cwModem      = true;
+            modemStarted = true;
+            return state;
+        }
+        #endif
         if (rf.fsk) {
             #if RADIO_HAS_FSK
-            if (force || !modemStarted || !fskMode) {
+            if (force || !modemStarted || !fskMode || cwModem) {
                 state = RLCompat::beginFsk(radio, mhz, Config.fsk.bitRate / 1000.0f, Config.fsk.deviation / 1000.0f, Config.fsk.rxBw / 1000.0f, 10, 16, BOARD_TCXO_V);
                 if (state != RADIOLIB_ERR_NONE) return state;
                 uint8_t noSync[1] = { 0 };
@@ -260,11 +429,12 @@ namespace LoRa_Utils {
                 radio.setDataShaping(RADIOLIB_SHAPING_0_5);         // GFSK BT 0,5, como G3RUH
                 applyBoardRadioSettings();
                 fskMode      = true;
+                cwModem      = false;
                 modemStarted = true;
             }
             radio.setFrequency(correctedHz(rf.freqHz));             // begin() recibe MHz en coma flotante: se fija en Hz ya corregida
             fskDecoder.reset();
-            fskQueueCount = 0;
+            if (fskFrames != nullptr) xQueueReset(fskFrames);
             #else
             state = RADIOLIB_ERR_UNSUPPORTED;
             #endif
@@ -277,6 +447,7 @@ namespace LoRa_Utils {
             radio.setCRC(true);
             applyBoardRadioSettings();
             fskMode      = false;
+            cwModem      = false;
             modemStarted = true;
         }
         radio.setFrequency(correctedHz(rf.freqHz));
@@ -289,7 +460,7 @@ namespace LoRa_Utils {
     int         currentMode()    { return curMode; }
     int         mainMode()       { return plan.mainId; }
     int         scanCount()      { return RxModes::activeCount(plan); }
-    uint32_t    formatCount(int f) { return (f >= 0 && f < 3) ? fmtCount[f] : 0; }
+    uint32_t    formatCount(int f) { return (f >= 0 && f < 5) ? fmtCount[f] : 0; }
     bool        lastRxOnMain()   { return lastRxMode == plan.mainId; }
     bool        lastRxGated() {                                     // lo recibido en ese modo se sube a APRS-IS
         if (lastRxMode == RxModes::FSK) return Config.igate.gateFsk;
@@ -302,9 +473,14 @@ namespace LoRa_Utils {
         const uint32_t dwell = scheduler.dwellMs();
         if (dwell == 0 || millis() - dwellStartMs < dwell) return;
         if (operationDone && !transmitFlag) return;                 // hay un paquete recibido sin leer: primero se lee
+        // Una imagen SSDV son decenas de paquetes seguidos: mientras sigan llegando, la radio no se mueve de ahi
+        if (curMode == RxModes::SSDV && SSDV_Rx::lastPacketMs() != 0 && millis() - SSDV_Rx::lastPacketMs() < 20000) return;
         const int next = scheduler.advance();
         dwellStartMs = millis();
         if (next == curMode) return;
+        #if RADIO_HAS_FSK
+        cwStop();
+        #endif
         radio.standby();
         const int state = applyRf(rxRf(next));
         if (state != RADIOLIB_ERR_NONE) {
@@ -312,6 +488,7 @@ namespace LoRa_Utils {
             applyRf(rxRf(curMode), true);                           // se queda en el que estaba
         } else {
             curMode = next;
+            if (curMode == RxModes::SSDV && !SSDV_Rx::begin(&radio)) Utils::println("SSDV: not enough memory, images will not be received");
         }
         operationDone = false;
         transmitFlag  = false;
@@ -350,6 +527,7 @@ namespace LoRa_Utils {
             Utils::println("Starting LoRa failed! State: " + String(state));
             while (true);
         }
+        if (curMode == RxModes::SSDV && !SSDV_Rx::begin(&radio)) Utils::println("SSDV: not enough memory, images will not be received");
         #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
             radio.setDio1Action(setFlag);
         #endif
@@ -417,6 +595,9 @@ namespace LoRa_Utils {
         #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
             if (!carrierOn && carrierSeconds > 0) {
                 const int seconds = carrierSeconds;
+                #if RADIO_HAS_FSK
+                cwStop();
+                #endif
                 radio.standby();
                 const long carrierHz = txRf(false).freqHz;          // la frecuencia de emision del modo principal
                 radio.setFrequency(correctedHz(carrierHz));
@@ -502,10 +683,20 @@ namespace LoRa_Utils {
             }
         #endif
 
+        if (!RxModes::isAprs(plan.mainId)) {        // estacion de solo escucha (solo CW): no hay modo en el que emitir
+            Utils::println("No APRS receive mode enabled: packet not sent: " + newPacket);
+            return;
+        }
+        #if RADIO_HAS_FSK
+        cwStop();                                   // la radio es de loop() hasta que vuelva la escucha (startRx)
+        #endif
         // Se emite en el modo principal: si la radio escucha otra cosa (escaneo o frecuencia cruzada), se cambia y se vuelve
         const Rf txProfile  = txRf(packetIsBeacon && Config.beacon.beaconFreq != 1);
         const bool retune   = !sameRf(txProfile, rxRf(curMode));
         if (retune) {
+            #if RADIO_HAS_FSK
+            cwStop();
+            #endif
             radio.standby();
             if (applyRf(txProfile) != RADIOLIB_ERR_NONE) {
                 Utils::println("Tx profile failed, packet dropped: " + newPacket);
@@ -640,18 +831,29 @@ namespace LoRa_Utils {
         scanTick();
 
         #if RADIO_HAS_FSK
-        if (fskMode) {
-            if (operationDone) {
+        if (cwModem) {                              // escucha CW: no hay paquetes, solo letras que llegan de la tarea de muestreo
+            if (operationDone) {                    // fin de una emision: vuelve la escucha
                 operationDone = false;
-                if (transmitFlag) transmitFlag = false;
-                else              fskReadBlock();   // un bloque de bits al decodificador; las tramas completas quedan en la cola
+                if (transmitFlag) { transmitFlag = false; startRx(); }
+            }
+            cwPoll();
+            return packet;
+        }
+        if (fskMode) {
+            if (operationDone) {                    // los bloques los lee la tarea; aqui solo importa el fin de una emision
+                operationDone = false;
+                if (transmitFlag) { transmitFlag = false; startRx(); }
+            }
+            // tres bloques sin llegar (un bloque son 255 bytes a la velocidad elegida): el chip no sigue solo
+            const uint32_t blockMs = (uint32_t)G3RUH_RX_LEN * 8000UL / (uint32_t)max(Config.fsk.bitRate, 1200);
+            if (fskRun && millis() - fskLastBlockMs > 3 * blockMs + 200) {
+                if (!fskRearm) { fskRearm = true; Utils::println("FSK: the radio does not restart by itself, re-arming after each block"); }
                 startRx();
             }
-            while (fskQueueCount > 0) {
-                const String tnc2 = fskQueue[0];
-                for (uint8_t i = 1; i < fskQueueCount; i++) fskQueue[i - 1] = fskQueue[i];
-                fskQueueCount--;
-                rssi = fskLastRssi; snr = 0; freqError = 0;         // en FSK el chip no da SNR ni error de frecuencia
+            static FskFrame f;
+            while (fskFrames != nullptr && xQueueReceive(fskFrames, &f, 0) == pdTRUE) {
+                const String tnc2 = String(f.tnc2);
+                rssi = f.rssi; snr = 0; freqError = 0;              // en FSK el chip no da SNR ni error de frecuencia
                 packet = String("\x3c\xff\x01") + tnc2;             // la cabecera LoRa APRS que espera el resto del firmware
                 lastRawFrame.assign(tnc2.c_str(), tnc2.length());
                 if (acceptPacket(packet, RxModes::FSK, false)) return packet;
@@ -667,6 +869,22 @@ namespace LoRa_Utils {
                 startRx();
                 transmitFlag = false;
             } else {
+                if (curMode == RxModes::SSDV) {             // paquetes de imagen, no APRS
+                    rssi = radio.getRSSI(); snr = radio.getSNR(); freqError = radio.getFrequencyError();
+                    if (SSDV_Rx::onPacket()) {
+                        fmtCount[4]++;
+                        const String line = SSDV_Rx::callsign() + ">SSDV:img " + String(SSDV_Rx::imageId()) + " · " + String(SSDV_Rx::width()) + "x" + String(SSDV_Rx::height()) + " · " + String((unsigned)SSDV_Rx::imageLen()) + " B";
+                        Utils::println("<--- SSDV image      : " + line);
+                        if (Config.digi.ecoMode == 0) {
+                            if (receivedPackets.size() >= 10) receivedPackets.erase(receivedPackets.begin());
+                            ReceivedPacket r;
+                            r.rxDate = NTP_Utils::getFormatedDate(); r.rxTime = NTP_Utils::getFormatedTime();
+                            r.packet = sanitizeForWeb(line); r.RSSI = rssi; r.freqError = freqError; r.SNR = snr; r.format = "ssdv";
+                            receivedPackets.push_back(r);
+                        }
+                    }
+                    return packet;
+                }
                 // Se lee en bytes: la trama se guarda tal cual llego (lastRawFrame) para subirla a APRS-IS sin tocarla,
                 // con sus bytes no ASCII o nulos. "packet" es la vista de texto que usa el resto del firmware. (EA7JRS)
                 static uint8_t rawBuf[256];

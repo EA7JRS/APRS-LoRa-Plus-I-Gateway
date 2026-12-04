@@ -108,6 +108,21 @@ public:
     bool    courtesyPosit;      // tras un mensaje, la siguiente posicion del remitente
     bool    gateFsk;            // subir a APRS-IS lo recibido en APRS FSK 9600
     bool    gateAis;            // subir a APRS-IS lo recibido en el perfil AIS LoRa / MAPRS
+    bool    gateCw;             // subir a APRS-IS las balizas CW con locator, como objetos
+};
+
+class SSDVRXCONFIG {            // APRS LoRa+ iGate: recepcion de imagenes SSDV por LoRa
+public:
+    long    freq;               // Hz
+    int     sf;
+    int     cr4;
+    long    bw;                 // Hz
+};
+
+class CWRXCONFIG {              // APRS LoRa+ iGate: escucha de balizas CW con locator (solo radios SX1262 / SX1268)
+public:
+    long    freq;               // Hz
+    int     wpm;                // velocidad de partida; el decodificador se adapta a la que oye
 };
 
 class UPDATECONFIG {            // APRS LoRa+ iGate: avisos y actualizacion automatica del firmware
@@ -297,6 +312,8 @@ public:
     RXMODES                 rxModes;
     UPDATECONFIG            update;
     FSKCONFIG               fsk;
+    CWRXCONFIG              cwRx;
+    SSDVRXCONFIG            ssdvRx;
     LoraModule              loramodule;
     Display                 display;
     BATTERY                 battery;

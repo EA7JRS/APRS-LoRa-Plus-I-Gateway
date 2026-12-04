@@ -73,6 +73,14 @@ int main() {
     s.advance();
     CHECK("tiempo del secundario", s.dwellMs() == 8000u);
 
+    // el principal no puede ser CW si hay un modo APRS
+    p = defaults(); p.on[CW] = true; p.mainId = CW; normalize(p, ALL | (1u << CW));
+    CHECK("principal APRS", p.mainId == LORA1 && p.on[CW]);
+    s.start(p);
+    CHECK("escaneo con CW", run(s, 4) == "lora1,cw,lora1,cw,lora1");
+    p = defaults(); p.on[LORA1] = false; p.on[CW] = true; normalize(p, ALL | (1u << CW));
+    CHECK("solo CW", p.mainId == CW && activeCount(p) == 1);
+
     // perfiles LoRa
     const Lora m = { 433775000L, 12, 5, 125000L };
     Lora l = loraOf(LORA1, m);

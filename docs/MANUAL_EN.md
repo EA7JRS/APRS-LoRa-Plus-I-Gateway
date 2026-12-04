@@ -34,7 +34,7 @@ The boards are the project's 54 ESP32 variants (LilyGO T-Beam, T-Beam Supreme, L
 
 ## 4. Callsign validation (DMR ID / CCS7)
 
-In **Station**, type the **DMR ID / CCS7** (7 digits) of your callsign and press *Validate*: the Web UI asks radioid.net and accepts it only if that ID belongs to that exact callsign, the same check as the Android app. Then press *Save*. The browser needs Internet access for this (it does not work while the phone or PC is joined only to the device's own WiFi).
+In **Station**, type the **DMR ID / CCS7** (7 digits) of your callsign and press *Validate*: it is accepted only if radioid.net has that ID for that exact callsign, the same check as the Android app. The browser asks and, if it has no Internet (phone joined only to the device's own WiFi), the device itself asks with its own connection and stores the result. **Validation is permanent**: it is stored and neither expires nor is asked again; it is lost only if you change the callsign.
 
 - **Until validated, the device only receives:** no RF transmission and no APRS-IS connection.
 - Validation goes with the callsign, ignoring the SSID. Changing the callsign requires validating again.
@@ -104,12 +104,16 @@ Measure three times with the device warm and use the average. SX1276 / SX1278 ra
 | APRS LoRa · 434.855 SF9 CR 4/7 | The usual second profile | All |
 | AIS LoRa / MAPRS · SF9 | The nautical profile of the trackers and the MAPRS transponder: the main profile frequency, SF9, CR 4/5 | All |
 | APRS FSK 9600 | AX.25 over G3RUH; it also receives FX.25 and IL2P | SX1262 / SX1268 only |
+| CW beacons with locator | Morse on one frequency; decodes "VVV DE ED7YAA IM76HR" | SX1262 / SX1268 only |
+| SSDV images | Those of the trackers' SSDV mode, over LoRa | All |
 
 - With **a single mode** listening is fixed. With **several**, the radio moves from one to the next after each one's dwell time (scan) and, while on one, misses what arrives on the others. *Return to the main mode* puts the main one between the others.
 - **Transmissions always go out in the main mode**: beacons, digipeater and Internet-to-RF messages. What is received in the other modes is gated to APRS-IS (it can be turned off per format in *iGate*) and goes to the TNC and MQTT, but it is not repeated on RF.
-- **APRS FSK 9600**: the radio delivers the bits in 255-byte blocks (212 ms) and loses a few bits between blocks; a frame that falls across two blocks is lost. It is valid reception, but not that of a dedicated modem. Before transmitting in FSK the channel is checked by signal level (*FSK busy-channel threshold*).
+- **APRS FSK 9600**: the radio delivers the bits in 255-byte blocks (212 ms). They are read by a task woken by the radio itself, so that no bits are lost between one block and the next; if the radio does not chain the blocks by itself, the device notices and re-arms it after each one (it says so in the log). It is not a dedicated modem: a frame that falls right on a block change may be lost. Before transmitting in FSK the channel is checked by signal level (*FSK busy-channel threshold*).
+- **CW beacons with locator**: each beacon with a callsign and a locator appears on the Dashboard and the map (as `CW-CALLSIGN`, at the centre of its square), goes to PSK Reporter if enabled and, if ticked under *iGate*, to APRS-IS as an object. The same station is announced at most every 10 minutes. Receive only.
+- **SSDV images**: the Dashboard shows the last complete image. An image is dozens of packets in a row: when scanning, the radio stays on SSDV while they keep coming (20 s without packets and it moves on). It needs free memory (40 kB; 120 kB with PSRAM).
+- If the only active mode is CW or SSDV, the device only listens: it sends no beacons and does not digipeat.
 - With the digipeater's maximum power saving only APRS LoRa is received.
-- SSDV and CW with locator are still to come.
 
 ## 7. iGate (APRS-IS)
 
@@ -192,7 +196,7 @@ The **Config check** page reviews the configuration before saving: callsign, SSI
 
 ## 14. Still to come
 
-- The SSDV and CW-with-locator receive modes (APRS FSK 9600, AIS LoRa / MAPRS and scanning are done).
+- On-air testing of the new receive modes (FSK, CW, SSDV) and of scanning.
 - Automatic update with a time window.
 - Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
 

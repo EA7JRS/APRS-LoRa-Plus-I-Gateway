@@ -18,6 +18,7 @@
 
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include "ssdv_rx.h"
 #include "online_tasks.h"
 #include "rx_modes.h"
 #include "network_manager.h"
@@ -92,7 +93,20 @@ namespace WEB_Utils {
         doc["fmt"]["lora"]  = LoRa_Utils::formatCount(0);
         doc["fmt"]["fsk"]   = LoRa_Utils::formatCount(1);
         doc["fmt"]["ais"]   = LoRa_Utils::formatCount(2);
-        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk" : "") + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
+        doc["fmt"]["cw"]    = LoRa_Utils::formatCount(3);
+        doc["fmt"]["ssdv"]  = LoRa_Utils::formatCount(4);
+        if (SSDV_Rx::lastPacketMs() != 0) {
+            doc["ssdv"]["images"]   = SSDV_Rx::images();
+            doc["ssdv"]["packets"]  = SSDV_Rx::packets();
+            doc["ssdv"]["age"]      = (millis() - SSDV_Rx::lastPacketMs()) / 1000;
+            doc["ssdv"]["len"]      = (uint32_t)SSDV_Rx::imageLen();
+            doc["ssdv"]["gen"]      = SSDV_Rx::generation();
+            doc["ssdv"]["call"]     = SSDV_Rx::callsign();
+            doc["ssdv"]["id"]       = SSDV_Rx::imageId();
+            doc["ssdv"]["w"]        = SSDV_Rx::width();
+            doc["ssdv"]["h"]        = SSDV_Rx::height();
+        }
+        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk,cw" : "") + ",ssdv" + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
         doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
@@ -319,6 +333,13 @@ namespace WEB_Utils {
         if (request->hasParam("modes.present", true)) {     // la WebUI que conoce los modos manda el grupo entero
             Config.igate.gateFsk                = request->hasParam("igate.gateFsk", true);
             Config.igate.gateAis                = request->hasParam("igate.gateAis", true);
+            Config.igate.gateCw                 = request->hasParam("igate.gateCw", true);
+            Config.cwRx.freq                    = getParamIntSafe("cw.freq", Config.cwRx.freq);
+            Config.cwRx.wpm                     = constrain(getParamIntSafe("cw.wpm", Config.cwRx.wpm), 5, 40);
+            Config.ssdvRx.freq                  = getParamIntSafe("ssdv.freq", Config.ssdvRx.freq);
+            Config.ssdvRx.sf                    = constrain(getParamIntSafe("ssdv.sf", Config.ssdvRx.sf), 5, 12);
+            Config.ssdvRx.cr4                   = constrain(getParamIntSafe("ssdv.cr", Config.ssdvRx.cr4), 5, 8);
+            Config.ssdvRx.bw                    = getParamIntSafe("ssdv.bw", Config.ssdvRx.bw);
             Config.rxModes.mainMode             = getParamStringSafe("radio.mode", Config.rxModes.mainMode);
             Config.rxModes.returnMain           = request->hasParam("scan.returnMain", true);
             for (int i = 0; i < RxModes::COUNT; i++) {
@@ -539,6 +560,15 @@ namespace WEB_Utils {
             server.on("/configuration.json", HTTP_GET, handleReadConfiguration);
             server.on("/configuration.json", HTTP_POST, handleWriteConfiguration);
             server.on("/action", HTTP_POST, handleAction);
+            server.on("/ssdv.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {      // ultima imagen SSDV completa
+                if (SSDV_Rx::imageLen() == 0) { request->send(404, "text/plain", "No image yet"); return; }
+                const uint32_t gen = SSDV_Rx::generation();
+                AsyncWebServerResponse *response = request->beginChunkedResponse("image/jpeg", [gen](uint8_t *buffer, size_t maxLen, size_t index) -> size_t {
+                    return SSDV_Rx::read(gen, index, buffer, maxLen);
+                });
+                response->addHeader("Cache-Control", "no-store");
+                request->send(response);
+            });
             server.on("/favicon.png", HTTP_GET, handleFavicon);
             server.on("/aprs-symbols-24-0.png", HTTP_GET, handleAprsSymbols24Primary);
             server.on("/aprs-symbols-24-1.png", HTTP_GET, handleAprsSymbols24Alternate);
