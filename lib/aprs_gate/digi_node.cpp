@@ -126,6 +126,9 @@ namespace DigiNode {
         put("dupe", num((long)c.dupeSec));
         put("limit", num((long)c.perMinute));
         put("cad", c.cad ? "1" : "0");
+        put("wdt", c.wdt ? "1" : "0");
+        put("rxwd", num((long)c.rxwdMin));
+        put("sleep", c.sleep ? "1" : "0");
         return o;
     }
 
@@ -225,6 +228,15 @@ namespace DigiNode {
         } else if (key == "cad") {
             if (!parseBool(value, b)) { error = "on or off"; return false; }
             c.cad = b;
+        } else if (key == "wdt") {
+            if (!parseBool(value, b)) { error = "on or off"; return false; }
+            c.wdt = b;
+        } else if (key == "rxwd") {
+            if (!parseLong(value, n) || (n != 0 && (n < 10 || n > 1440))) { error = "rxwd: 0 (never) or 10 to 1440 minutes"; return false; }
+            c.rxwdMin = (int)n;
+        } else if (key == "sleep") {
+            if (!parseBool(value, b)) { error = "on or off"; return false; }
+            c.sleep = b;
         } else {
             error = "unknown setting";
             return false;
@@ -365,7 +377,8 @@ namespace DigiNode {
                 "  factory              back to the factory settings\n"
                 "  reboot               restart\n"
                 "Settings: callsign validated dmrid lat lon comment path beacon symbol freq sf cr bw power ppm tcxo region\n"
-                "          mode (0 off, 1 fill-in WIDE1-1, 2 WIDEn-N, 3 own callsign and aliases only) maxn direct trap aliases dupe limit cad\n";
+                "          mode (0 off, 1 fill-in WIDE1-1, 2 WIDEn-N, 3 own callsign and aliases only) maxn direct trap aliases dupe limit cad\n"
+                "          wdt (watchdog, takes effect after reboot) rxwd (minutes of silence before the radio is restarted, 0 never) sleep (CPU sleeps between packets)\n";
         } else if (cmd == "show") {
             o = serialize(c);
             o += "# symbol in use: " + symbolInUse(c) + ", IARU region in use: " + num((long)region(c)) + "\n";
@@ -387,6 +400,7 @@ namespace DigiNode {
             o += "rx=" + num((long)e.stats.rx) + " repeated=" + num((long)e.stats.repeated) + " duplicates=" + num((long)e.stats.dupes) +
                  " limited=" + num((long)e.stats.limited) + " not-for-me=" + num((long)e.stats.notForMe) + " invalid=" + num((long)e.stats.invalid) +
                  " beacons=" + num((long)e.stats.beacons) + "\n";
+            action.state = true;
             status();
         } else if (cmd == "beacon") {
             if (!mayTransmit(c)) o = "ERROR callsign not validated: the node only receives\n";

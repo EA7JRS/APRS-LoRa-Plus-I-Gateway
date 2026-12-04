@@ -45,6 +45,9 @@ namespace DigiNode {
         int         dupeSec     = 30;
         int         perMinute   = 20;               // repeticiones por minuto; 0 = sin limite
         bool        cad         = true;
+        bool        wdt         = true;             // vigilancia: reinicia el equipo si el programa se queda colgado
+        int         rxwdMin     = 60;               // minutos sin oir nada tras los que se reinicia la radio; 0 = nunca
+        bool        sleep       = true;             // el procesador duerme entre paquetes
     };
 
     // Texto "clave=valor" (una por linea), para guardar y para la orden "show"
@@ -83,7 +86,7 @@ namespace DigiNode {
     };
 
     // Consola: una linea de orden. Lo que tiene que hacer el equipo queda en Action.
-    struct Action { bool save = false, reboot = false, beaconNow = false, factory = false, radio = false; int carrierS = 0; };
+    struct Action { bool save = false, reboot = false, beaconNow = false, factory = false, radio = false, state = false; int carrierS = 0; };   // state: el equipo anade su estado (reinicios, radio)
     std::string command(Config& c, Engine& e, const std::string& line, Action& action, const char* version);
 }
 

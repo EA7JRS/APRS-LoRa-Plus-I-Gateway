@@ -66,12 +66,28 @@ save
 | `mode` | 0 apagado, 1 relleno WIDE1-1, 2 WIDEn-N, 3 solo indicativo propio y alias |
 | `maxn`, `direct`, `trap`, `aliases` | N máximo, relleno solo de lo oído en directo, corte de rutas abusivas, alias propios |
 | `dupe`, `limit`, `cad` | Ventana de duplicados (s), repeticiones por minuto, escuchar antes de emitir |
+| `wdt` | Vigilancia: 1 (de serie) o 0. El cambio vale tras `save` y `reboot` |
+| `rxwd` | Minutos sin oír nada tras los que se reinicia la radio: 60 de serie, de 10 a 1440, 0 = nunca |
+| `sleep` | Ahorro de energía: 1 (de serie) o 0 |
 
 Las reglas del digipeater son las mismas del iGate APRS LoRa+ (WIDEn-N, duplicados, límite por minuto). `show` y `status` avisan si la frecuencia queda fuera de la banda de tu región o en un segmento de satélites o balizas.
 
+## Desatendido: vigilancia y ahorro de energía
+
+Los dos vienen activados de serie; no hay que tocar nada. *Sin probar en hardware ni medir el consumo.*
+
+- **Vigilancia** (`wdt`): el temporizador de vigilancia del nRF52 reinicia el equipo si el programa pasa 60 s colgado. Una vez en marcha no se puede parar: `set wdt 0`, `save` y `reboot` para quitarla.
+- **Radio** (`rxwd`): si pasan 60 minutos sin oír nada, la radio se vuelve a configurar (son unos milisegundos). Si la radio deja de contestar, se reintenta cada 30 s y a los 10 minutos se reinicia el equipo. En un sitio con muy poco tráfico puedes subirlo (`set rxwd 240`) o quitarlo (`set rxwd 0`).
+- **Ahorro** (`sleep`): el procesador duerme y lo despierta la radio al llegar un paquete; el LED no parpadea al recibir. **La radio sigue siempre a la escucha**, así que no se pierde nada, y es ella la que marca el consumo: unos 5 mA en recepción. Los receptores LoRa necesitan 8 símbolos de preámbulo y los trackers APRS mandan justo 8, así que no se puede apagar la radio a ratos sin perder paquetes.
+- **Con el USB conectado** el equipo no duerme, para que la consola responda. El ahorro se nota alimentado por batería o placa solar.
+
+`status` enseña el tiempo en marcha, el motivo del último reinicio (`watchdog`, `software`, `reset button`, `power on`), si la vigilancia está activa y cuántas veces se ha reiniciado la radio.
+
+Para actualizar el firmware usa el **doble reset**: ese reinicio para la vigilancia mientras copias el `.uf2`.
+
 ## Lo que no tiene todavía
 
-Configurador web por USB (validaría el indicativo él solo), pantalla OLED, lectura de batería, ahorro de energía y vigilancia (watchdog).
+Configurador web por USB (validaría el indicativo él solo), pantalla OLED y lectura de batería.
 
 ---
 
@@ -108,6 +124,25 @@ Over the USB serial port, at 115200 baud, with any terminal. Type `help`. The co
 
 **Without a validated callsign (`validated` and `dmrid`) the device only receives.** The digipeater rules are the same as in the APRS LoRa+ iGate (WIDEn-N, duplicates, per-minute limit). `show` and `status` warn when the frequency is outside your region's band or inside a satellite or beacon segment.
 
+## Unattended: watchdog and power saving
+
+Both are on by default; nothing to set. *Not tested on hardware and the current draw has not been measured.*
+
+| Setting | Value |
+|---|---|
+| `wdt` | Watchdog: 1 (default) or 0. Takes effect after `save` and `reboot` |
+| `rxwd` | Minutes of silence before the radio is restarted: 60 by default, 10 to 1440, 0 = never |
+| `sleep` | Power saving: 1 (default) or 0 |
+
+- **Watchdog** (`wdt`): the nRF52 watchdog timer restarts the device if the program hangs for 60 s. Once started it cannot be stopped: `set wdt 0`, `save` and `reboot` to remove it.
+- **Radio** (`rxwd`): after 60 minutes without hearing anything the radio is set up again (a few milliseconds). If the radio stops answering it is retried every 30 s and after 10 minutes the device restarts.
+- **Saving** (`sleep`): the CPU sleeps and the radio wakes it when a packet arrives; the LED does not blink on reception. **The radio keeps listening all the time**, so nothing is missed, and it sets the consumption: about 5 mA in receive. LoRa receivers need 8 preamble symbols and APRS trackers send exactly 8, so the radio cannot be switched off part of the time without losing packets.
+- **With USB connected** the device stays awake so the console answers. The saving shows on battery or solar power.
+
+`status` shows the uptime, the reason of the last reset (`watchdog`, `software`, `reset button`, `power on`), whether the watchdog is running and how many times the radio was restarted.
+
+Update the firmware with the **double reset**: that reset stops the watchdog while you copy the `.uf2`.
+
 ## Not there yet
 
-A web configurator over USB (it would validate the callsign by itself), OLED display, battery reading, power saving and a watchdog.
+A web configurator over USB (it would validate the callsign by itself), OLED display and battery reading.

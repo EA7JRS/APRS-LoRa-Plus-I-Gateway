@@ -9,6 +9,9 @@
  * APRS LoRa+ Digi: digipeater APRS LoRa autonomo para la FakeTec y otras placas nRF52840 + SX1262 / SX1268.
  * Sin WiFi ni Internet: se configura por el puerto serie USB (115200) con ordenes de texto ("help").
  * Las reglas (digipeater, baliza, validacion del indicativo, plan de banda) estan en lib/aprs_gate/digi_node.
+ *
+ * Desatendido: vigilancia por hardware (WDT del nRF52, 60 s), reinicio de la radio si lleva mucho sin oir nada o si deja de
+ * contestar, y el procesador dormido entre paquetes (lo despierta DIO1 de la radio). La radio sigue siempre en recepcion.
  */
 #include <Arduino.h>
 #include <Adafruit_TinyUSB.h>
@@ -28,6 +31,10 @@ using namespace Adafruit_LittleFS_Namespace;
 #define CONFIG_FILE         "/digi.cfg"
 #define CAD_MAX_WAIT_MS     10000UL         // canal ocupado: se espera como mucho esto y el paquete se descarta
 #define MAX_FRAME           255
+#define WDT_SECONDS         60UL            // lo mas largo sin pasar por loop(): espera de canal (10 s) + un paquete largo en SF12
+#define RADIO_RETRY_MS      30000UL         // radio que no contesta: se reintenta cada 30 s...
+#define RADIO_GIVEUP_MS     600000UL        // ...y a los 10 min se reinicia el equipo
+#define SLEEP_MAX_MS        2000UL          // dormido, el bucle se despierta como mucho cada 2 s (baliza, vigilancia, USB)
 
 static Module   loraModule(LORA_CS, LORA_DIO1, LORA_RESET, LORA_BUSY);
 static SX1262   radio62(&loraModule);       // 868 / 915 MHz (HT-RA62, RA-01SH) y tambien 433 con E22-400
@@ -46,10 +53,45 @@ static uint32_t         carrierEnd  = 0;
 static uint32_t         ledOffAt    = 0;
 static std::string      consoleLine;
 
-static void onDio1() { radioFlag = true; }
+static SemaphoreHandle_t wakeSem     = nullptr;
+static uint32_t         resetReason  = 0;
+static uint32_t         lastRadioMs  = 0;          // ultimo paquete (o reinicio de la radio)
+static uint32_t         radioDownMs  = 0;          // desde cuando no contesta la radio
+static uint32_t         radioTryMs   = 0;
+static uint32_t         radioRestarts = 0;
+
+static void onDio1() {
+    radioFlag = true;
+    if (wakeSem) {
+        BaseType_t woken = pdFALSE;
+        xSemaphoreGiveFromISR(wakeSem, &woken);
+        portYIELD_FROM_ISR(woken);
+    }
+}
+
+// ---- vigilancia (WDT) -----------------------------------------------------------------------------------------------
+// Una vez en marcha no se puede parar hasta el siguiente reinicio; sigue contando con el procesador dormido.
+static void wdtStart() {
+    if (NRF_WDT->RUNSTATUS) return;
+    NRF_WDT->CONFIG = (WDT_CONFIG_SLEEP_Run << WDT_CONFIG_SLEEP_Pos) | (WDT_CONFIG_HALT_Pause << WDT_CONFIG_HALT_Pos);
+    NRF_WDT->CRV    = 32768UL * WDT_SECONDS - 1;
+    NRF_WDT->RREN   = WDT_RREN_RR0_Msk;
+    NRF_WDT->TASKS_START = 1;
+}
+static void wdtFeed() { if (NRF_WDT->RUNSTATUS) NRF_WDT->RR[0] = WDT_RR_RR_Reload; }
+
+static const char* resetText(uint32_t r) {
+    if (r & POWER_RESETREAS_DOG_Msk)      return "watchdog";
+    if (r & POWER_RESETREAS_LOCKUP_Msk)   return "CPU lockup";
+    if (r & POWER_RESETREAS_SREQ_Msk)     return "software";
+    if (r & POWER_RESETREAS_RESETPIN_Msk) return "reset button";
+    return "power on";
+}
 
 static void led(bool on) { digitalWrite(PIN_LED1, on ? LED_STATE_ON : !LED_STATE_ON); }
-static void blink(uint32_t ms) { led(true); ledOffAt = millis() + ms; }
+static bool usbHost() { return TinyUSBDevice.mounted(); }
+static bool saving() { return cfg.sleep && !usbHost(); }           // con USB no se ahorra nada y la consola tiene que responder
+static void blink(uint32_t ms) { if (saving()) return; led(true); ledOffAt = millis() + ms; }
 
 // ---- ajustes en la memoria interna ----------------------------------------------------------------------------------
 static void loadConfig() {
@@ -117,6 +159,8 @@ static bool setupRadio() {
     RADIO(setRxBoostedGainMode(true));
     RADIO(setDio1Action(onDio1));
     radioOk = true;
+    lastRadioMs = millis();
+    radioDownMs = 0;
     startReceive();
     return true;
 }
@@ -126,6 +170,7 @@ static bool channelFree() {
     if (!cfg.cad) return true;
     const uint32_t start = millis();
     while (millis() - start < CAD_MAX_WAIT_MS) {
+        wdtFeed();
         if (RADIO(scanChannel()) == RADIOLIB_CHANNEL_FREE) return true;
         delay(100 + random(0, 400));
     }
@@ -141,6 +186,7 @@ static bool transmit(const std::string& tnc2) {
     receiving = false;
     const bool isFree = channelFree();
     bool sent = false;
+    wdtFeed();
     if (isFree) {
         led(true);
         sent = RADIO(transmit(frame, tnc2.size() + 3)) == RADIOLIB_ERR_NONE;
@@ -159,6 +205,7 @@ static void receive() {
     const size_t length = RADIO(getPacketLength());
     const int16_t state = RADIO(readData(frame, length > MAX_FRAME ? MAX_FRAME : length));
     const float rssi = RADIO(getRSSI()), snr = RADIO(getSNR());
+    lastRadioMs = millis();
     startReceive();
     if (state != RADIOLIB_ERR_NONE || length < 4 || length > MAX_FRAME) return;
     if (frame[0] != '<' || frame[1] != 0xFF || frame[2] != 0x01) return;       // no es APRS LoRa
@@ -208,6 +255,16 @@ static void runLine(const std::string& line) {
     const std::string answer = DigiNode::command(cfg, engine, line, action, DIGI_VERSION);
     for (char ch : answer) { if (ch == '\n') Serial.write('\r'); Serial.write(ch); }
     if (action.save) Serial.println(saveConfig() ? "   stored in the internal memory" : "ERROR could not write the internal memory");
+    if (action.state) {
+        const uint32_t up = millis() / 1000UL;
+        Serial.print("uptime="); Serial.print(up / 86400UL); Serial.print("d ");
+        Serial.print((up % 86400UL) / 3600UL); Serial.print("h "); Serial.print((up % 3600UL) / 60UL); Serial.print("m");
+        Serial.print(" last-reset="); Serial.print(resetText(resetReason));
+        Serial.print(" watchdog="); Serial.print(NRF_WDT->RUNSTATUS ? "on" : "off");
+        Serial.print(" sleep="); Serial.print(cfg.sleep ? (usbHost() ? "on (awake while USB is connected)" : "on") : "off");
+        Serial.print(" radio="); Serial.print(radioOk ? "ok" : "NOT ANSWERING");
+        Serial.print(" radio-restarts="); Serial.println(radioRestarts);
+    }
     if (action.radio && !carrierOn) setupRadio();
     if (action.beaconNow) sendBeacon();
     if (action.carrierS > 0) carrierStart(action.carrierS);
@@ -234,8 +291,12 @@ void setup() {
     while (!Serial && millis() - start < 3000) delay(10);           // sin ordenador conectado arranca igual
     Serial.println();
     Serial.println("APRS LoRa+ Digi " DIGI_VERSION " (" DIGI_BOARD ") - (c) 2026 Manuel - EA7JRS - GPL-3.0");
+    resetReason = readResetReason();
+    wakeSem = xSemaphoreCreateBinary();
     InternalFS.begin();
     loadConfig();
+    if (cfg.wdt) wdtStart();
+    Serial.print("Last reset: "); Serial.println(resetText(resetReason));
     randomSeed(NRF_FICR->DEVICEADDR[0] ^ micros());
     SPI.begin();
     setupRadio();
@@ -246,7 +307,31 @@ void setup() {
     Serial.print("> ");
 }
 
+// Radio que no contesta o que lleva demasiado sin oir nada: se vuelve a configurar; si no vuelve, se reinicia el equipo
+static void radioWatch(uint32_t now) {
+    if (!radioOk) {
+        if (radioDownMs == 0) { radioDownMs = now ? now : 1; radioTryMs = now; }
+        if (now - radioDownMs >= RADIO_GIVEUP_MS) { Serial.println("Radio lost for 10 min: restarting"); Serial.flush(); delay(100); NVIC_SystemReset(); }
+        if (now - radioTryMs >= RADIO_RETRY_MS) { radioTryMs = now; radioRestarts++; setupRadio(); }
+        return;
+    }
+    if (cfg.rxwdMin > 0 && now - lastRadioMs >= (uint32_t)cfg.rxwdMin * 60000UL) {
+        Serial.println("Nothing heard for a long time: restarting the radio");
+        radioRestarts++;
+        setupRadio();
+        lastRadioMs = now;                                          // falle o no, el siguiente intento va por su cuenta
+    }
+}
+
+// Con el ahorro activo el bucle se bloquea hasta que la radio avisa (DIO1) o pasa el tiempo; FreeRTOS duerme el procesador
+static void idle() {
+    if (!cfg.sleep) return;
+    if (usbHost()) { delay(5); return; }
+    xSemaphoreTake(wakeSem, pdMS_TO_TICKS(SLEEP_MAX_MS));
+}
+
 void loop() {
+    wdtFeed();
     console();
     const uint32_t now = millis();
     if (ledOffAt != 0 && (int32_t)(now - ledOffAt) >= 0 && !carrierOn) { led(false); ledOffAt = 0; }
@@ -254,7 +339,9 @@ void loop() {
         if ((int32_t)(now - carrierEnd) >= 0) carrierStop();
         return;
     }
-    if (!radioOk) return;
+    radioWatch(now);
+    if (!radioOk) { idle(); return; }
     if (radioFlag) receive();
     if (engine.beaconDue(cfg, now)) sendBeacon();
+    if (!radioFlag) idle();
 }

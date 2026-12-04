@@ -51,6 +51,11 @@ int main() {
     ok("beacon interval", !set(c, "beacon", "5", e) && set(c, "beacon", "0", e) && set(c, "beacon", "30", e));
     ok("symbol", set(c, "symbol", "/#", e) && !c.symAuto && !set(c, "symbol", "#", e) && !set(c, "symbol", "a#", e) && set(c, "symbol", "auto", e) && c.symAuto);
     ok("comment length", !set(c, "comment", std::string(44, 'x'), e) && set(c, "comment", "Digi Cadiz", e));
+    ok("watchdog and sleep on by default", c.wdt && c.sleep && c.rxwdMin == 60);
+    ok("wdt, sleep", set(c, "wdt", "off", e) && !c.wdt && set(c, "sleep", "0", e) && !c.sleep && !set(c, "sleep", "deep", e));
+    ok("rxwd", set(c, "rxwd", "0", e) && c.rxwdMin == 0 && set(c, "rxwd", "120", e) && c.rxwdMin == 120 && !set(c, "rxwd", "5", e) && !set(c, "rxwd", "2000", e));
+    { Config r; load(r, serialize(c)); ok("wdt, rxwd, sleep stored", !r.wdt && !r.sleep && r.rxwdMin == 120); }
+    ok("back on", set(c, "wdt", "1", e) && set(c, "sleep", "on", e) && set(c, "rxwd", "60", e));
     ok("booleans", set(c, "cad", "off", e) && !c.cad && set(c, "cad", "1", e) && c.cad && !set(c, "cad", "maybe", e));
     ok("unknown setting", !set(c, "wifi", "x", e) && e == "unknown setting");
 
@@ -147,7 +152,8 @@ int main() {
         Action a2;
         ok("save", has(command(x, en, "save", a2, "5.5.4"), "OK settings stored") && a2.save && a2.radio);
         ok("show", has(command(x, en, "show", a2, "5.5.4"), "callsign=EA7JRS-1") && has(command(x, en, "show", a2, "5.5.4"), "symbol in use: L#"));
-        ok("status", has(command(x, en, "status", a2, "5.5.4"), "APRS LoRa+ Digi 5.5.4 EA7JRS-1"));
+        ok("status", has(command(x, en, "status", a2, "5.5.4"), "APRS LoRa+ Digi 5.5.4 EA7JRS-1") && a2.state);
+        ok("help names the new settings", has(command(x, en, "help", a2, "5.5.4"), "rxwd") && has(command(x, en, "show", a2, "5.5.4"), "sleep=1"));
         Action a3;
         ok("reboot", has(command(x, en, "reboot", a3, "5.5.4"), "OK") && a3.reboot);
         ok("unknown", has(command(x, en, "wifi on", a3, "5.5.4"), "unknown command"));
