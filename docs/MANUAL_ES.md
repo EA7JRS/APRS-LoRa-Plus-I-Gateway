@@ -105,22 +105,21 @@ Mide tres veces con el equipo caliente y usa la media. Las radios SX1276 / SX127
 | AIS LoRa / MAPRS · SF9 | El perfil náutico de los trackers y del transponder MAPRS: la frecuencia del perfil principal, SF9, CR 4/5 | Todas |
 | APRS FSK 9600 | AX.25 sobre G3RUH; recibe también FX.25 e IL2P | Solo SX1262 / SX1268 |
 | Balizas CW con locator | Telegrafía en una frecuencia; decodifica «VVV DE ED7YAA IM76HR» | Solo SX1262 / SX1268 |
-| Imágenes SSDV | Las del modo SSDV de los trackers, por LoRa | Todas |
 
 - Con **un solo modo** la escucha es fija. Con **varios**, la radio pasa de uno a otro según el tiempo de cada uno (escaneo) y, mientras escucha uno, pierde lo que llegue por los demás. *Volver al modo principal* intercala el principal entre los otros.
 - **Se emite siempre en el modo principal**: balizas, digipeater y mensajes de Internet a radio. Lo recibido en los demás modos se sube a APRS-IS (se puede apagar por formato en *iGate*) y va al TNC y a MQTT, pero no se repite por radio.
 - **APRS FSK 9600**: la radio entrega los bits en bloques de 255 bytes (212 ms). Los lee una tarea que despierta la propia radio, para no perder bits entre un bloque y el siguiente; si la radio no enlaza los bloques sola, el equipo lo detecta y la rearma tras cada uno (lo dice en el registro). No es un módem dedicado: una trama que cae justo en el cambio de bloque puede perderse. Antes de emitir en FSK se escucha el canal por nivel de señal (*Umbral de canal ocupado en FSK*).
 - **Balizas CW con locator**: cada baliza con indicativo y locator sale en el Panel y en el mapa (como `CW-INDICATIVO`, en el centro de su cuadro), va a PSK Reporter si está activado y, si se marca en *iGate*, a APRS-IS como objeto. La misma estación se anuncia como mucho cada 10 minutos. Solo recibe.
-- **Imágenes SSDV**: el Panel muestra la última imagen completa. Una imagen son decenas de paquetes seguidos: con escaneo, la radio se queda en SSDV mientras sigan llegando (20 s sin paquetes y continúa). Necesita memoria libre (40 kB; 120 kB con PSRAM).
-- Si el único modo activo es CW o SSDV, el equipo solo escucha: no emite balizas ni repite.
+- Si el único modo activo es CW, el equipo solo escucha: no emite balizas ni repite.
+- Las imágenes SSDV no se reciben: un iGate o digipeater desatendido no las necesita y ocuparían memoria.
 - Con el ahorro máximo de energía del digipeater solo se escucha APRS LoRa.
 
-**WSJT-X en el Panel.** El equipo puede escuchar por UDP lo que decodifica un WSJT-X de tu red (FT8, FT4, WSPR, FST4W) y mostrarlo en el Panel y en el mapa, con la distancia y el rumbo calculados desde el locator. Se activa en *iGate > WSJT-X*.
+**Balizas de los trackers por WSJT-X.** El equipo puede escuchar por UDP lo que decodifica un WSJT-X de tu red y mostrar en el Panel y en el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con la distancia y el rumbo calculados desde el locator. Se activa en *iGate > Balizas de los trackers por WSJT-X*.
 
 - En WSJT-X: *Settings > Reporting > UDP Server* = la IP del iGate y el puerto (2237 de serie).
 - Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), pon en los dos una dirección multicast (por ejemplo `224.0.0.1`) y escríbela también en el iGate.
-- Solo salen las decodificaciones que llevan locator (los «CQ» de FT8 / FT4, y WSPR / FST4W). Cada estación aparece una vez por modo, con las veces que se ha oído.
-- WSJT-X no dice qué equipo emite. Para distinguir tus trackers, escribe sus indicativos: salen con ★, y con *Mostrar solo esos indicativos* se oculta el resto.
+- WSJT-X no dice qué equipo emite. Por eso **solo se muestran** las balizas del indicativo de la estación (los trackers suelen llevar el mismo) y las de los indicativos que escribas en la lista; todo lo demás que decodifique WSJT-X se descarta.
+- Solo salen las decodificaciones que llevan locator (los «CQ» de FT8 / FT4, y WSPR / FST4W). Cada tracker aparece una vez por modo, con las veces que se ha oído.
 - Solo escucha: no contesta a WSJT-X ni sube nada a APRS-IS.
 
 ## 7. iGate (APRS-IS)
@@ -204,7 +203,7 @@ La página **Comprobar** revisa la configuración antes de guardar: indicativo, 
 
 ## 14. Qué falta todavía
 
-- Probar en el aire los modos de recepción nuevos (FSK, CW, SSDV) y el escaneo.
+- Probar en el aire los modos de recepción nuevos (FSK, CW) y el escaneo.
 - Actualización automática con franja horaria.
 - Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
 

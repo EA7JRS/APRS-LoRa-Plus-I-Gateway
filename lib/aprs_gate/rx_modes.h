@@ -13,11 +13,11 @@
 
 namespace RxModes {
 
-    enum Id { LORA1 = 0, LORA2, FSK, AIS, SSDV, CW, COUNT };
+    enum Id { LORA1 = 0, LORA2, FSK, AIS, CW, COUNT };
 
-    const char* name(int id);               // "lora1", "lora2", "fsk", "ais", "ssdv", "cw" (los identificadores de la WebUI)
+    const char* name(int id);               // "lora1", "lora2", "fsk", "ais", "cw" (los identificadores de la WebUI)
     int         idOf(const char* name);     // -1 si no existe
-    const char* format(int id);             // formato del paquete recibido: "lora", "fsk", "ais", "ssdv", "cw"
+    const char* format(int id);             // formato del paquete recibido: "lora", "fsk", "ais", "cw"
     bool        isAprs(int id);             // produce paquetes APRS (LoRa, FSK y AIS LoRa / MAPRS)
 
     constexpr int MIN_DWELL = 2;            // segundos

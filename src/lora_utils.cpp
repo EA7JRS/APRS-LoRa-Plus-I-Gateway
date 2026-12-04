@@ -39,7 +39,6 @@
 #include "cw_morse.h"
 #include "cw_spot.h"
 #include "psk_reporter.h"
-#include "ssdv_rx.h"
 #include "network_manager.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
@@ -156,12 +155,12 @@ namespace LoRa_Utils {
     static bool                 fskMode       = false;              // modem cargado en el chip (false = LoRa)
     static bool                 modemStarted  = false;
     static uint32_t             dwellStartMs  = 0;
-    static uint32_t             fmtCount[5]   = { 0, 0, 0, 0, 0 };  // aceptados: LoRa, FSK, AIS, balizas CW e imagenes SSDV
+    static uint32_t             fmtCount[4]   = { 0, 0, 0, 0 };     // aceptados: LoRa, FSK, AIS y balizas CW
     static bool                 cwModem       = false;              // el modem cargado es el FSK estrecho de la escucha CW
     static int                  lastRxMode    = RxModes::LORA1;     // modo en el que llego el ultimo paquete
 
     uint32_t supportedModes() {
-        uint32_t m = (1u << RxModes::LORA1) | (1u << RxModes::LORA2) | (1u << RxModes::AIS) | (1u << RxModes::SSDV);
+        uint32_t m = (1u << RxModes::LORA1) | (1u << RxModes::LORA2) | (1u << RxModes::AIS);
         if (RADIO_HAS_FSK) m |= (1u << RxModes::FSK) | (1u << RxModes::CW);
         return m;
     }
@@ -186,7 +185,6 @@ namespace LoRa_Utils {
     static Rf rxRf(int mode) {
         if (mode == RxModes::FSK) return { true, Config.fsk.freq, 0, 0, 0 };
         if (mode == RxModes::CW)  { Rf r = { true, Config.cwRx.freq, 0, 0, 0 }; r.cw = true; return r; }
-        if (mode == RxModes::SSDV) return { false, Config.ssdvRx.freq, Config.ssdvRx.sf, Config.ssdvRx.cr4, Config.ssdvRx.bw };
         const RxModes::Lora l = RxModes::loraOf(mode, mainLora(false));
         return { false, l.freqHz, l.sf, l.cr4, l.bwHz };
     }
@@ -460,7 +458,7 @@ namespace LoRa_Utils {
     int         currentMode()    { return curMode; }
     int         mainMode()       { return plan.mainId; }
     int         scanCount()      { return RxModes::activeCount(plan); }
-    uint32_t    formatCount(int f) { return (f >= 0 && f < 5) ? fmtCount[f] : 0; }
+    uint32_t    formatCount(int f) { return (f >= 0 && f < 4) ? fmtCount[f] : 0; }
     bool        lastRxOnMain()   { return lastRxMode == plan.mainId; }
     bool        lastRxGated() {                                     // lo recibido en ese modo se sube a APRS-IS
         if (lastRxMode == RxModes::FSK) return Config.igate.gateFsk;
@@ -473,8 +471,6 @@ namespace LoRa_Utils {
         const uint32_t dwell = scheduler.dwellMs();
         if (dwell == 0 || millis() - dwellStartMs < dwell) return;
         if (operationDone && !transmitFlag) return;                 // hay un paquete recibido sin leer: primero se lee
-        // Una imagen SSDV son decenas de paquetes seguidos: mientras sigan llegando, la radio no se mueve de ahi
-        if (curMode == RxModes::SSDV && SSDV_Rx::lastPacketMs() != 0 && millis() - SSDV_Rx::lastPacketMs() < 20000) return;
         const int next = scheduler.advance();
         dwellStartMs = millis();
         if (next == curMode) return;
@@ -488,7 +484,6 @@ namespace LoRa_Utils {
             applyRf(rxRf(curMode), true);                           // se queda en el que estaba
         } else {
             curMode = next;
-            if (curMode == RxModes::SSDV && !SSDV_Rx::begin(&radio)) Utils::println("SSDV: not enough memory, images will not be received");
         }
         operationDone = false;
         transmitFlag  = false;
@@ -527,7 +522,6 @@ namespace LoRa_Utils {
             Utils::println("Starting LoRa failed! State: " + String(state));
             while (true);
         }
-        if (curMode == RxModes::SSDV && !SSDV_Rx::begin(&radio)) Utils::println("SSDV: not enough memory, images will not be received");
         #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
             radio.setDio1Action(setFlag);
         #endif
@@ -869,22 +863,6 @@ namespace LoRa_Utils {
                 startRx();
                 transmitFlag = false;
             } else {
-                if (curMode == RxModes::SSDV) {             // paquetes de imagen, no APRS
-                    rssi = radio.getRSSI(); snr = radio.getSNR(); freqError = radio.getFrequencyError();
-                    if (SSDV_Rx::onPacket()) {
-                        fmtCount[4]++;
-                        const String line = SSDV_Rx::callsign() + ">SSDV:img " + String(SSDV_Rx::imageId()) + " · " + String(SSDV_Rx::width()) + "x" + String(SSDV_Rx::height()) + " · " + String((unsigned)SSDV_Rx::imageLen()) + " B";
-                        Utils::println("<--- SSDV image      : " + line);
-                        if (Config.digi.ecoMode == 0) {
-                            if (receivedPackets.size() >= 10) receivedPackets.erase(receivedPackets.begin());
-                            ReceivedPacket r;
-                            r.rxDate = NTP_Utils::getFormatedDate(); r.rxTime = NTP_Utils::getFormatedTime();
-                            r.packet = sanitizeForWeb(line); r.RSSI = rssi; r.freqError = freqError; r.SNR = snr; r.format = "ssdv";
-                            receivedPackets.push_back(r);
-                        }
-                    }
-                    return packet;
-                }
                 // Se lee en bytes: la trama se guarda tal cual llego (lastRawFrame) para subirla a APRS-IS sin tocarla,
                 // con sus bytes no ASCII o nulos. "packet" es la vista de texto que usa el resto del firmware. (EA7JRS)
                 static uint8_t rawBuf[256];

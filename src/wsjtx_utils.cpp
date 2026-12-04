@@ -30,7 +30,6 @@ namespace WSJTX_Utils {
         uint32_t    freqKHz;            // kHz: cabe hasta 4 GHz
         uint32_t    lastMs;
         uint16_t    times;
-        bool        mark;               // esta en la lista de indicativos de la WebUI
     };
 
     static Heard*               heard = nullptr;        // se reserva al activar la funcion
@@ -55,8 +54,9 @@ namespace WSJTX_Utils {
     }
 
     static void note(const WsjtxUdp::Spot& s) {
-        const bool mark = WsjtxUdp::inList(s.call, Config.wsjtx.calls.c_str());
-        if (Config.wsjtx.onlyList && !mark) return;
+        // WSJT-X no dice que equipo emite: se muestran solo las estaciones cuyo indicativo es el de esta estacion
+        // (los trackers suelen llevar el mismo) o esta en la lista de trackers de la WebUI
+        if (!WsjtxUdp::inList(s.call, (Config.wsjtx.calls + "," + Config.callsign).c_str())) return;
         double lat = 0, lon = 0;
         if (!RotorFollow::locatorToLatLon(s.locator.c_str(), lat, lon)) return;
         if (!heard) { heard = (Heard*)calloc(MAX_HEARD, sizeof(Heard)); if (!heard) return; }
@@ -78,7 +78,6 @@ namespace WSJTX_Utils {
         h.snr = (int16_t)s.snr; h.powerDbm = (int16_t)s.powerDbm;
         if (s.freqHz) h.freqKHz = (uint32_t)(s.freqHz / 1000ULL);
         h.lastMs = now ? now : 1;
-        h.mark = mark;
         if (h.times < 0xFFFF) h.times++;
     }
 
@@ -126,7 +125,6 @@ namespace WSJTX_Utils {
                 o["kHz"]  = h.freqKHz;
                 if (h.powerDbm >= 0) o["dBm"] = h.powerDbm;
                 o["n"]    = h.times;
-                o["mark"] = h.mark;
             }
         }
         String out;

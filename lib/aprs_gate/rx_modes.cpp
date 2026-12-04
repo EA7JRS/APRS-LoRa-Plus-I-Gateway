@@ -10,8 +10,8 @@
 
 namespace RxModes {
 
-    static const char* const NAMES[COUNT]   = { "lora1", "lora2", "fsk", "ais", "ssdv", "cw" };
-    static const char* const FORMATS[COUNT] = { "lora", "lora", "fsk", "ais", "ssdv", "cw" };
+    static const char* const NAMES[COUNT]   = { "lora1", "lora2", "fsk", "ais", "cw" };
+    static const char* const FORMATS[COUNT] = { "lora", "lora", "fsk", "ais", "cw" };
 
     const char* name(int id)   { return (id >= 0 && id < COUNT) ? NAMES[id] : ""; }
     const char* format(int id) { return (id >= 0 && id < COUNT) ? FORMATS[id] : "lora"; }
@@ -25,7 +25,7 @@ namespace RxModes {
 
     Plan defaults() {
         Plan p;
-        static const int dwell[COUNT] = { 20, 8, 6, 6, 6, 6 };
+        static const int dwell[COUNT] = { 20, 8, 6, 6, 6 };
         for (int i = 0; i < COUNT; i++) { p.on[i] = (i == LORA1); p.dwellSec[i] = dwell[i]; }
         p.mainId     = LORA1;
         p.returnMain = true;
@@ -50,7 +50,7 @@ namespace RxModes {
         if (p.mainId < 0 || p.mainId >= COUNT || !p.on[p.mainId] || !isAprs(p.mainId)) {
             int pick = -1;
             for (int i = 0; i < COUNT && pick < 0; i++) if (p.on[i] && isAprs(i)) pick = i;
-            for (int i = 0; i < COUNT && pick < 0; i++) if (p.on[i]) pick = i;         // solo CW / SSDV: estacion de solo escucha
+            for (int i = 0; i < COUNT && pick < 0; i++) if (p.on[i]) pick = i;         // solo CW: estacion de solo escucha
             p.mainId = pick;
         }
     }

@@ -117,10 +117,6 @@ bool Configuration::writeFile() {
         data["igate"]["gateCw"]                     = igate.gateCw;
         data["cw"]["freq"]                          = cwRx.freq;
         data["cw"]["wpm"]                           = cwRx.wpm;
-        data["ssdv"]["freq"]                        = ssdvRx.freq;
-        data["ssdv"]["sf"]                          = ssdvRx.sf;
-        data["ssdv"]["cr"]                          = ssdvRx.cr4;
-        data["ssdv"]["bw"]                          = ssdvRx.bw;
 
         data["radio"]["mode"]                       = rxModes.mainMode;
         data["scan"]["returnMain"]                  = rxModes.returnMain;
@@ -168,7 +164,6 @@ bool Configuration::writeFile() {
         data["wsjtx"]["port"]                       = wsjtx.port;
         data["wsjtx"]["group"]                      = wsjtx.group;
         data["wsjtx"]["calls"]                      = wsjtx.calls;
-        data["wsjtx"]["onlyList"]                   = wsjtx.onlyList;
 
         data["digi"]["mode"]                        = digi.mode;
         data["digi"]["ecoMode"]                     = digi.ecoMode;
@@ -405,10 +400,6 @@ bool Configuration::readFile() {
         igate.gateCw                    = data["igate"]["gateCw"] | false;
         cwRx.freq                       = data["cw"]["freq"] | 432050000L;
         cwRx.wpm                        = constrain((int)(data["cw"]["wpm"] | 18), 5, 40);
-        ssdvRx.freq                     = data["ssdv"]["freq"] | 434000000L;
-        ssdvRx.sf                       = constrain((int)(data["ssdv"]["sf"] | 9), 5, 12);
-        ssdvRx.cr4                      = constrain((int)(data["ssdv"]["cr"] | 7), 5, 8);
-        ssdvRx.bw                       = data["ssdv"]["bw"] | 125000L;
 
         {   // modos de recepcion: de serie, solo APRS LoRa en escucha fija
             const RxModes::Plan def = RxModes::defaults();
@@ -462,7 +453,6 @@ bool Configuration::readFile() {
         wsjtx.port                      = constrain((int)(data["wsjtx"]["port"] | 2237), 1024, 65535);
         wsjtx.group                     = data["wsjtx"]["group"] | "";
         wsjtx.calls                     = data["wsjtx"]["calls"] | "";
-        wsjtx.onlyList                  = data["wsjtx"]["onlyList"] | false;
 
         if (data["digi"]["mode"].isNull() ||
             data["digi"]["ecoMode"].isNull() ||
@@ -717,10 +707,6 @@ void Configuration::setDefaultValues() {
     igate.gateCw                    = false;
     cwRx.freq                       = 432050000L;
     cwRx.wpm                        = 18;
-    ssdvRx.freq                     = 434000000L;       // la de serie del modo SSDV del tracker
-    ssdvRx.sf                       = 9;
-    ssdvRx.cr4                      = 7;
-    ssdvRx.bw                       = 125000L;
 
     {
         const RxModes::Plan def = RxModes::defaults();
@@ -770,7 +756,6 @@ void Configuration::setDefaultValues() {
     wsjtx.port                      = 2237;
     wsjtx.group                     = "";
     wsjtx.calls                     = "";
-    wsjtx.onlyList                  = false;
 
     digi.mode                       = 0;
     digi.ecoMode                    = 0;

@@ -25,7 +25,7 @@ int main() {
 
     CHECK("nombres", std::string(name(FSK)) == "fsk" && idOf("ais") == AIS && idOf("x") == -1 && idOf(nullptr) == -1 && std::string(name(99)) == "");
     CHECK("formatos", std::string(format(LORA2)) == "lora" && std::string(format(AIS)) == "ais" && std::string(format(FSK)) == "fsk");
-    CHECK("aprs", isAprs(LORA1) && isAprs(FSK) && isAprs(AIS) && !isAprs(CW) && !isAprs(SSDV));
+    CHECK("aprs", isAprs(LORA1) && isAprs(FSK) && isAprs(AIS) && !isAprs(CW));
 
     Plan p = defaults();
     CHECK("de serie fijo", activeCount(p) == 1 && p.on[LORA1] && p.mainId == LORA1);
@@ -33,9 +33,10 @@ int main() {
     CHECK("fijo no cambia", s.dwellMs() == 0 && s.advance() == LORA1 && s.current() == LORA1);
 
     // modos que el equipo no admite
-    p = defaults(); p.on[FSK] = true; p.on[CW] = true; p.on[SSDV] = true; p.mainId = FSK;
+    p = defaults(); p.on[FSK] = true; p.on[CW] = true; p.mainId = FSK;
     normalize(p, (1u << LORA1) | (1u << LORA2) | (1u << AIS));
-    CHECK("sin FSK ni CW ni SSDV", !p.on[FSK] && !p.on[CW] && !p.on[SSDV] && p.mainId == LORA1 && activeCount(p) == 1);
+    CHECK("sin FSK ni CW", !p.on[FSK] && !p.on[CW] && p.mainId == LORA1 && activeCount(p) == 1);
+    CHECK("modo retirado", idOf("ssdv") == -1);
 
     // ninguno activo
     p = defaults(); p.on[LORA1] = false; normalize(p, ALL);

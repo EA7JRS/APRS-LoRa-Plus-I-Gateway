@@ -76,7 +76,7 @@ th,td{padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
 td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.76rem;color:var(--dim);min-width:230px}
 .modes td:first-child{white-space:normal}.modes th,.modes td{padding:7px 5px}
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;border:1px solid currentColor}
-.c-lora{color:var(--ok)}.c-fsk{color:var(--cyan)}.c-ais{color:#6aa8ff}.c-ssdv{color:#c58cff}.c-cw{color:var(--warn)}.c-is{color:var(--dim)}
+.c-lora{color:var(--ok)}.c-fsk{color:var(--cyan)}.c-ais{color:#6aa8ff}.c-cw{color:var(--warn)}.c-is{color:var(--dim)}
 .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
 .btn{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -156,10 +156,9 @@ var CFG = {
   lora:{iaruRegion:0,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:39000,fx25:true,il2p:false},
   cw:{freq:432050000,wpm:18},
-  wsjtx:{active:false,port:2237,group:"",calls:"",onlyList:false},
-  ssdv:{freq:434000000,sf:9,cr:7,bw:125000},
+  wsjtx:{active:false,port:2237,group:"",calls:""},
   scan:{returnMain:true,p:[
-    {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"ssdv",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
+    {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
   wifi:{autoAP:{enabled:true,password:"1234567890",timeout:10},AP:[{ssid:"",password:""}]},
   network:{dhcp:true,ip:"",gateway:"",subnet:"",dns:""},
   ntp:{server:"ntp.roa.es",gmtCorrection:1},
@@ -177,14 +176,13 @@ var CFG = {
 };
 var UPDATE = { latest:"", notes:"", checked:"" };     // lo rellena el equipo (status.json) o la comprobacion del navegador
 var STATUS = { uptime:"3d 04:12", is:true, wifi:-61, rfRx:1284, rfTx:212, isUp:1102, isDown:37, digi:175, dupes:96, busy:7, viscous:12, limited:3,
-  fmt:{lora:1190,fsk:58,ais:21,ssdv:9,cw:6}, emergencies:[] };
+  fmt:{lora:1190,fsk:58,ais:21,cw:6}, emergencies:[] };
 var PACKETS = [
  {t:"09:51:07",f:"lora",from:"EA7KDU-7",sym:"/[",rssi:-104,snr:-6.5,act:["Digi","IS"],raw:"EA7KDU-7>APLJRT,WIDE1-1:!3632.11N/00617.40W[278/031/A=000052 APRS LoRa+"},
  {t:"09:50:41",f:"fsk",from:"EA7JRS-9",sym:"/k",rssi:-88,snr:null,act:["IS"],raw:"EA7JRS-9>APLJRT,WIDE2-1:=3631.80N/00616.95Wk FSK 9600 G3RUH (FX.25)"},
  {t:"09:50:02",f:"ais",from:"EA7JRS-8",sym:"/s",rssi:-97,snr:2.0,act:["IS"],raw:"EA7JRS-8>APLJRT:;224123450*301050z3630.90N/00619.20Ws045/006 MAPRS"},
  {t:"09:48:55",f:"is",from:"EA5XYZ",sym:"/-",rssi:null,snr:null,act:["RF"],raw:"}EA5XYZ>APRS,TCPIP,EA7JRS-10*::EA7KDU-7 :QSL 73{12"},
  {t:"09:47:30",f:"cw",from:"EA7ABC",sym:"/n",rssi:-118,snr:null,act:["IS"],raw:"EA7JRS-10>APLJRT:;CW-EA7ABC*301047z3640.00N/00550.00Wm CW 432.050 IM76 -118dBm 18wpm"},
- {t:"09:46:12",f:"ssdv",from:"EA7JRS-11",sym:"/O",rssi:-92,snr:5.2,act:["WebUI"],raw:"SSDV img 3 · 24/24 pkt · 320x240"},
  {t:"09:44:03",f:"lora",from:"EA7HNP-12",sym:"/b",rssi:-121,snr:-14.0,act:["dup"],raw:"EA7HNP-12>APLRT1,EA7JRS-10*,WIDE2-1:>https://github.com/EA7JRS/APRS-LoRa-Plus"}
 ];
 
@@ -230,7 +228,7 @@ function iaruRegionOptions(){ var d=iaruDetected();
 var SFS=[7,8,9,10,11,12].map(function(n){return [n,"SF"+n];});
 var CRS=[5,6,7,8].map(function(n){return [n,"4/"+n];});
 var BWS=[[62500,"62.5 kHz"],[125000,"125 kHz"],[250000,"250 kHz"],[500000,"500 kHz"]];
-var PROF={lora1:["APRS LoRa (frecuencia y perfil de abajo)","APRS LoRa (frequency and profile below)"],lora2:["APRS LoRa · 434.855 SF9 CR4/7","APRS LoRa · 434.855 SF9 CR4/7"],fsk:["APRS FSK 9600 (G3RUH, FX.25, IL2P)","APRS FSK 9600 (G3RUH, FX.25, IL2P)"],ais:["AIS LoRa / MAPRS · SF9","AIS LoRa / MAPRS · SF9"],ssdv:["SSDV (imágenes)","SSDV (images)"],cw:["CW con locator","CW with locator"]};
+var PROF={lora1:["APRS LoRa (frecuencia y perfil de abajo)","APRS LoRa (frequency and profile below)"],lora2:["APRS LoRa · 434.855 SF9 CR4/7","APRS LoRa · 434.855 SF9 CR4/7"],fsk:["APRS FSK 9600 (G3RUH, FX.25, IL2P)","APRS FSK 9600 (G3RUH, FX.25, IL2P)"],ais:["AIS LoRa / MAPRS · SF9","AIS LoRa / MAPRS · SF9"],cw:["CW con locator","CW with locator"]};
 // tipos: t=texto n=numero p=clave s=selector b=interruptor a=area
 var SECTIONS = [
  {id:"panel",g:0,ico:"M3 12h4l3-8 4 16 3-8h4",n:["Panel","Dashboard"]},
@@ -298,9 +296,6 @@ var SECTIONS = [
    {h:["Balizas CW con locator","CW beacons with locator"],cap:"cw",p:["La radio escucha telegrafía en una frecuencia y decodifica las balizas que dan indicativo y locator («VVV DE ED7YAA IM76HR»). Cada baliza sale en el Panel y en el mapa, va a PSK Reporter si está activado y, si se elige en iGate, a APRS-IS como objeto. La misma estación se anuncia como mucho cada 10 minutos. Solo radios SX1262 / SX1268; solo recibe.","The radio listens to Morse on one frequency and decodes the beacons that give a callsign and a locator (\"VVV DE ED7YAA IM76HR\"). Each beacon appears on the Dashboard and the map, goes to PSK Reporter if enabled and, if chosen under iGate, to APRS-IS as an object. The same station is announced at most every 10 minutes. SX1262 / SX1268 radios only; receive only."],f:[
      ["cw.freq","n",["Frecuencia (Hz)","Frequency (Hz)"],["La de la portadora de la baliza","That of the beacon's carrier"]],
      ["cw.wpm","n",["Velocidad de partida (ppm)","Starting speed (wpm)"],["El decodificador se adapta a la que oye","The decoder adapts to what it hears"]]]},
-   {h:["Imágenes SSDV","SSDV images"],cap:"ssdv",p:["Recibe las imágenes que emite el modo SSDV de los trackers APRS LoRa+ por LoRa y muestra la última en el Panel. Una imagen son decenas de paquetes seguidos: con escaneo, la radio se queda en SSDV mientras sigan llegando. Solo recibe.","Receives the images sent by the SSDV mode of the APRS LoRa+ trackers over LoRa and shows the last one on the Dashboard. An image is dozens of packets in a row: when scanning, the radio stays on SSDV while they keep coming. Receive only."],f:[
-     ["ssdv.freq","n",["Frecuencia (Hz)","Frequency (Hz)"]],
-     ["ssdv.sf","s","SF",null,SFS],["ssdv.cr","s","CR",null,CRS],["ssdv.bw","s",["Ancho de banda","Bandwidth"],null,BWS]]},
    {h:["Transmisión","Transmit"],f:[
      ["lora.txActive","b",["Transmisión activa","Transmit enabled"]],
      ["lora.txFreq","sr",["Frecuencia TX: canal del plan de banda","TX frequency: band-plan channel"],["Distinta de RX = digipeater de frecuencia cruzada","Different from RX = cross-frequency digipeater"],iaruFreqOptions],
@@ -329,12 +324,11 @@ var SECTIONS = [
    {h:["PSK Reporter","PSK Reporter"],p:["Las balizas CW recibidas con indicativo válido se envían a pskreporter.info como informes de recepción (indicativo, frecuencia, nivel y locator), agrupados cada 5 minutos y una vez por hora y estación.","CW beacons received with a valid callsign are sent to pskreporter.info as reception reports (callsign, frequency, level and locator), batched every 5 minutes and once per hour per station."],f:[
      ["pskReporter.active","b",["Enviar las balizas CW a PSK Reporter","Send CW beacons to PSK Reporter"]],
      ["pskReporter.antenna","t",["Antena (texto libre, opcional)","Antenna (free text, optional)"]]]},
-   {h:["WSJT-X","WSJT-X"],cap:"wsjtx",p:["El equipo escucha por UDP lo que decodifica un WSJT-X de tu red (FT8, FT4, WSPR, FST4W) y lo muestra en el Panel y en el mapa, con distancia y rumbo desde el locator. En WSJT-X: Settings > Reporting > UDP Server = la IP de este equipo y el puerto de abajo. Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), usa en los dos una dirección multicast, por ejemplo 224.0.0.1. WSJT-X no dice qué equipo emite: para ver solo tus trackers, escribe sus indicativos. Solo escucha.","The device listens over UDP to what a WSJT-X on your network decodes (FT8, FT4, WSPR, FST4W) and shows it on the Dashboard and the map, with distance and bearing from the locator. In WSJT-X: Settings > Reporting > UDP Server = this device's IP and the port below. If WSJT-X already feeds another program (GridTracker, JTAlert), use a multicast address in both, for example 224.0.0.1. WSJT-X does not say which device transmits: to see only your trackers, enter their callsigns. Listen only."],f:[
+   {h:["Balizas de los trackers por WSJT-X","Tracker beacons through WSJT-X"],cap:"wsjtx",p:["El equipo escucha por UDP lo que decodifica un WSJT-X de tu red y muestra en el Panel y en el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con distancia y rumbo desde el locator. WSJT-X no dice qué equipo emite: se muestran las del indicativo de esta estación y las de los indicativos que escribas abajo; el resto se descarta. En WSJT-X: Settings > Reporting > UDP Server = la IP de este equipo y el puerto. Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), usa en los dos una dirección multicast, por ejemplo 224.0.0.1. Solo escucha.","The device listens over UDP to what a WSJT-X on your network decodes and shows on the Dashboard and the map the FT8, FT4, WSPR and FST4W beacons of the trackers, with distance and bearing from the locator. WSJT-X does not say which device transmits: those of this station's callsign and of the callsigns you enter below are shown; the rest is discarded. In WSJT-X: Settings > Reporting > UDP Server = this device's IP and the port. If WSJT-X already feeds another program (GridTracker, JTAlert), use a multicast address in both, for example 224.0.0.1. Listen only."],f:[
      ["wsjtx.active","b",["Escuchar a WSJT-X","Listen to WSJT-X"]],
      ["wsjtx.port","n",["Puerto UDP","UDP port"]],
      ["wsjtx.group","t",["Dirección multicast (opcional)","Multicast address (optional)"]],
-     ["wsjtx.calls","t",["Indicativos de los trackers (separados por comas)","Tracker callsigns (comma separated)"],["Salen destacados con ★","Shown highlighted with ★"]],
-     ["wsjtx.onlyList","b",["Mostrar solo esos indicativos","Show only those callsigns"]]]},
+     ["wsjtx.calls","t",["Otros indicativos de trackers (separados por comas)","Other tracker callsigns (comma separated)"],["El de esta estación va siempre","This station's is always included"]]]},
    {h:["Internet → Radio","Internet → RF"],p:["Solo hacia estaciones oídas por radio hace poco y cerca, con cabecera de terceros y límite de emisión.","Only to stations recently heard nearby on RF, with third-party header and a transmit limit."],f:[
      ["aprs_is.messagesToRF","b",["Mensajes a estaciones oídas","Messages to heard stations"]],
      ["aprs_is.objectsToRF","b",["Objetos del filtro","Objects from the filter"]],
@@ -443,7 +437,7 @@ function dxOf(call){ var st=null; STATIONS.forEach(function(x){ if(x.call===call
 function direct(p){ var hdr=String(p.raw).split(":")[0]; return p.f!=="is"&&hdr.indexOf("*")<0&&String(p.raw).charAt(0)!=="}"; }
 function compass(d){ return ["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8]; }
 function kmText(k){ return (k<100?k.toFixed(1):Math.round(k))+" km"; }
-var DX_MODES=["lora","fsk","ais","ssdv","cw"];
+var DX_MODES=["lora","fsk","ais","cw"];
 function dxRecord(){ var best={};                    // récord por modo: {lora:{call,km,brg,rssi,when,day},...}
   if(!DEMO) try{ best=JSON.parse(localStorage.getItem("dxRecords")||"{}")||{}; }catch(e){ best={}; }
   var now={}, changed=false;
@@ -499,7 +493,7 @@ function regionalServer(lat,lon){
   return "asia.aprs2.net";
 }
 function srvNow(){ return CFG.aprs_is.serverAuto!==false?regionalServer(CFG.beacon.latitude,CFG.beacon.longitude):CFG.aprs_is.server; }
-function modeAvail(id){ return id==="lora1"||id==="lora2"||id==="ais"||cap(id); }      // FSK, SSDV y CW: solo si el equipo los anuncia
+function modeAvail(id){ return id==="lora1"||id==="lora2"||id==="ais"||cap(id); }      // FSK y CW: solo si el equipo los anuncia
 function fmtAvail(f){ return f==="lora"||f==="ais"||cap(f); }
 function scanOn(){ return CFG.scan.p.filter(function(p){return p.on&&modeAvail(p.id);}).length>1; }
 function fixModes(){ var p=CFG.scan.p; p.forEach(function(x){ if(!modeAvail(x.id)) x.on=false; }); if(!p.some(function(x){return x.on;})) p[0].on=true; var m=p.filter(function(x){return x.id===CFG.radio.mode&&x.on;})[0]; if(!m) CFG.radio.mode=p.filter(function(x){return x.on;})[0].id; }
@@ -619,7 +613,7 @@ function customCard(name){
   }
   return "";
 }
-function chip(f){ var n={lora:"LoRa",fsk:"FSK",ais:"AIS",ssdv:"SSDV",cw:"CW",is:"IS"}[f]; return '<span class="chip c-'+f+'">'+n+'</span>'; }
+function chip(f){ var n={lora:"LoRa",fsk:"FSK",ais:"AIS",cw:"CW",is:"IS"}[f]; return '<span class="chip c-'+f+'">'+n+'</span>'; }
 function panel(){
   var s=STATUS, tot=0, k; for(k in s.fmt) tot+=s.fmt[k];
   function tile(l,v,sub){ return '<div class="tile"><span>'+T(l)+'</span><b>'+v+'</b>'+(sub?'<i>'+T(sub)+'</i>':'')+'</div>'; }
@@ -633,10 +627,8 @@ function panel(){
     (cap("busy")?tile(["Canal ocupado","Channel busy"],s.busy+" %",["CAD, última hora","CAD, last hour"]):'')+tile(["En marcha","Uptime"],s.uptime,["WiFi "+s.wifi+" dBm","WiFi "+s.wifi+" dBm"])+'</div>';
   if(cap("modes")){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
-  ["lora","fsk","ais","ssdv","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
+  ["lora","fsk","ais","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
-  if(s.ssdv&&(s.ssdv.len>0||s.ssdv.packets>0)){ var v=s.ssdv;
-    h+='<div class="card"><h3>'+T(["Última imagen SSDV","Last SSDV image"])+'</h3>'+(v.len>0?'<img src="ssdv.jpg?g='+v.gen+'" alt="SSDV" style="max-width:100%;border-radius:10px;display:block;margin:6px 0"><p>'+esc(v.call||"")+' · '+T(["imagen ","image "])+v.id+' · '+v.w+'×'+v.h+' · '+(v.len/1024).toFixed(1)+' kB · '+v.images+T([" recibidas"," received"])+'</p>':'')+(v.packets>0?'<p>'+T(["Recibiendo una imagen: ","Receiving an image: "])+v.packets+T([" paquetes"," packets"])+'</p>':'')+'</div>'; }
   h+=wsjtCard();
   var rec=dxRecord(); h+=dxCard(rec);
   h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
@@ -895,16 +887,16 @@ function wsjtCard(){
   if(!cap("wsjtx")||!CFG.wsjtx.active) return "";
   var w=STATUS.wsjtx||{}, own=[+CFG.beacon.latitude,+CFG.beacon.longitude], pos=isFinite(own[0])&&isFinite(own[1])&&(own[0]||own[1]);
   var st=w.age==null?T(["Sin datos de WSJT-X todavía: revisa en WSJT-X la dirección y el puerto del servidor UDP.","No data from WSJT-X yet: check the UDP server address and port in WSJT-X."]):(w.age>60?T(["WSJT-X no manda nada desde hace ","Nothing from WSJT-X for "])+Math.round(w.age/60)+" min":T(["WSJT-X conectado","WSJT-X connected"])+(w.mode?" · "+esc(w.mode):"")+(w.kHz?" · "+(w.kHz/1000).toFixed(3)+" MHz":""));
-  var h='<div class="card"><h3>WSJT-X</h3><p>'+st+'</p>';
+  var h='<div class="card"><h3>'+T(["Balizas de los trackers (WSJT-X)","Tracker beacons (WSJT-X)"])+'</h3><p>'+st+'</p>';
   if(WSJT.length){ h+='<div style="overflow-x:auto"><table><tr><th>'+T(["Hace","Ago"])+'</th><th>'+T(["Modo","Mode"])+'</th><th>'+T(["Estación","Station"])+'</th><th>Locator</th><th>MHz</th><th>SNR</th>'+(pos?'<th>'+T(["Distancia","Distance"])+'</th><th>'+T(["Rumbo","Bearing"])+'</th>':'')+'</tr>';
     WSJT.forEach(function(x){ var a=x.age<90?x.age+" s":x.age<5400?Math.round(x.age/60)+" min":Math.round(x.age/3600)+" h";
-      h+='<tr><td class="mono">'+a+'</td><td>'+esc(x.mode)+'</td><td>'+(x.mark?"★ ":"")+'<b>'+esc(x.call)+'</b>'+(x.n>1?' <small>×'+x.n+'</small>':'')+'</td><td class="mono">'+esc(x.loc)+'</td><td class="mono">'+(x.kHz?(x.kHz/1000).toFixed(3):"")+'</td><td class="mono">'+x.snr+' dB'+(x.dBm!=null?' · '+x.dBm+' dBm':'')+'</td>'+(pos?'<td class="mono">'+Math.round(gcKm(own[0],own[1],x.lat,x.lon))+' km</td><td class="mono">'+Math.round(gcBearing(own[0],own[1],x.lat,x.lon))+'°</td>':'')+'</tr>'; });
+      h+='<tr><td class="mono">'+a+'</td><td>'+esc(x.mode)+'</td><td><b>'+esc(x.call)+'</b>'+(x.n>1?' <small>×'+x.n+'</small>':'')+'</td><td class="mono">'+esc(x.loc)+'</td><td class="mono">'+(x.kHz?(x.kHz/1000).toFixed(3):"")+'</td><td class="mono">'+x.snr+' dB'+(x.dBm!=null?' · '+x.dBm+' dBm':'')+'</td>'+(pos?'<td class="mono">'+Math.round(gcKm(own[0],own[1],x.lat,x.lon))+' km</td><td class="mono">'+Math.round(gcBearing(own[0],own[1],x.lat,x.lon))+'°</td>':'')+'</tr>'; });
     h+='</table></div>'; }
   return h+'</div>';
 }
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","ssdv","wsjtx"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","wsjtx"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.fmt) merge(STATUS.fmt,s.fmt);
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update){ var u=s.update; if(u.latest){ UPDATE.latest=u.latest; UPDATE.ota=!!u.ota; } UPDATE.state=u.state||0; UPDATE.pct=u.pct||0; UPDATE.error=u.error||""; }
@@ -926,7 +918,7 @@ applyTheme(); themeMenu();
 getJson("configuration.json").then(function(j){ merge(CFG,j); if(!CFG.wifi.AP||!CFG.wifi.AP.length) CFG.wifi.AP=[{ssid:"",password:""}];
   if(CFG.other&&j.startupDelay!=null) CFG.other.startupDelay=j.startupDelay;
   CFG.beacon.symbolAuto=(curSym()===autoSym());     // el equipo guarda el simbolo; es automatico si coincide con el que toca
-  STATUS={uptime:"",is:false,wifi:0,rfRx:0,rfTx:0,isUp:0,isDown:0,digi:0,dupes:0,busy:0,viscous:0,limited:0,fmt:{lora:0,fsk:0,ais:0,ssdv:0,cw:0},emergencies:[]}; PACKETS=[]; CAPS=[];
+  STATUS={uptime:"",is:false,wifi:0,rfRx:0,rfTx:0,isUp:0,isDown:0,digi:0,dupes:0,busy:0,viscous:0,limited:0,fmt:{lora:0,fsk:0,ais:0,cw:0},emergencies:[]}; PACKETS=[]; CAPS=[];
   setInterval(function(){ var h=(location.hash||"#panel").slice(1); if(h==="panel"||h==="mapa") refresh().then(render).catch(function(){}); },10000);
   return refresh().catch(function(){}).then(function(){ checkUpdate(false); }); })
  .catch(function(){ DEMO=true; CFG.validation={callsign:"EA7JRS",dmrId:2147003}; STATIONS=DEMO_STATIONS; STATUS.emergencies=[{station:"EA7KDU-9",age:95,since:400,times:3,rssi:-109,snr:-8.5,packet:"EA7KDU-9>363352,WIDE1-1:`(_fn\"Oj/]Ejemplo / sample"}]; UPDATE={latest:"5.5.4",notes:"Ejemplo / sample",checked:""}; })

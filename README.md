@@ -37,7 +37,7 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 
 ## Pendiente
 
-- Probar en el aire los modos de recepción nuevos. Ya están, sin probar en hardware: APRS FSK 9600 (G3RUH, FX.25, IL2P; radios SX1262 / SX1268), AIS LoRa / MAPRS, segundo perfil APRS LoRa, balizas CW con locator (a PSK Reporter y APRS-IS), imágenes SSDV por LoRa y escaneo entre modos.
+- Probar en el aire los modos de recepción nuevos. Ya están, sin probar en hardware: APRS FSK 9600 (G3RUH, FX.25, IL2P; radios SX1262 / SX1268), AIS LoRa / MAPRS, segundo perfil APRS LoRa, balizas CW con locator (a PSK Reporter y APRS-IS), escaneo entre modos y balizas FT8 / FT4 / WSPR / FST4W de los trackers recibidas de WSJT-X por UDP.
 - Actualización automática con franja horaria (el aviso de versión nueva y la instalación desde la WebUI ya están).
 - Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
 - Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
@@ -101,4 +101,4 @@ What it adds to the base firmware:
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
 - **Up-to-date dependencies**: espressif32 9.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
 
-Receive modes (untested on hardware): APRS FSK 9600 and CW beacons with locator on SX1262 / SX1268 radios, AIS LoRa / MAPRS, a second APRS LoRa profile, SSDV images over LoRa and scanning between them. The device validates the callsign and updates its firmware (manually or automatically inside a time window) with its own Internet connection. Still to do: on-air testing with a time window and directed queries.
+Receive modes (untested on hardware): APRS FSK 9600 and CW beacons with locator on SX1262 / SX1268 radios, AIS LoRa / MAPRS, a second APRS LoRa profile and scanning between them; plus the trackers' FT8 / FT4 / WSPR / FST4W beacons taken from WSJT-X over UDP. The device validates the callsign and updates its firmware (manually or automatically inside a time window) with its own Internet connection. Still to do: on-air testing with a time window and directed queries.

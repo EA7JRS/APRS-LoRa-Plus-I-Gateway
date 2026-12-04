@@ -105,22 +105,21 @@ Measure three times with the device warm and use the average. SX1276 / SX1278 ra
 | AIS LoRa / MAPRS · SF9 | The nautical profile of the trackers and the MAPRS transponder: the main profile frequency, SF9, CR 4/5 | All |
 | APRS FSK 9600 | AX.25 over G3RUH; it also receives FX.25 and IL2P | SX1262 / SX1268 only |
 | CW beacons with locator | Morse on one frequency; decodes "VVV DE ED7YAA IM76HR" | SX1262 / SX1268 only |
-| SSDV images | Those of the trackers' SSDV mode, over LoRa | All |
 
 - With **a single mode** listening is fixed. With **several**, the radio moves from one to the next after each one's dwell time (scan) and, while on one, misses what arrives on the others. *Return to the main mode* puts the main one between the others.
 - **Transmissions always go out in the main mode**: beacons, digipeater and Internet-to-RF messages. What is received in the other modes is gated to APRS-IS (it can be turned off per format in *iGate*) and goes to the TNC and MQTT, but it is not repeated on RF.
 - **APRS FSK 9600**: the radio delivers the bits in 255-byte blocks (212 ms). They are read by a task woken by the radio itself, so that no bits are lost between one block and the next; if the radio does not chain the blocks by itself, the device notices and re-arms it after each one (it says so in the log). It is not a dedicated modem: a frame that falls right on a block change may be lost. Before transmitting in FSK the channel is checked by signal level (*FSK busy-channel threshold*).
 - **CW beacons with locator**: each beacon with a callsign and a locator appears on the Dashboard and the map (as `CW-CALLSIGN`, at the centre of its square), goes to PSK Reporter if enabled and, if ticked under *iGate*, to APRS-IS as an object. The same station is announced at most every 10 minutes. Receive only.
-- **SSDV images**: the Dashboard shows the last complete image. An image is dozens of packets in a row: when scanning, the radio stays on SSDV while they keep coming (20 s without packets and it moves on). It needs free memory (40 kB; 120 kB with PSRAM).
-- If the only active mode is CW or SSDV, the device only listens: it sends no beacons and does not digipeat.
+- If the only active mode is CW, the device only listens: it sends no beacons and does not digipeat.
+- SSDV images are not received: an unattended iGate or digipeater does not need them and they would take up memory.
 - With the digipeater's maximum power saving only APRS LoRa is received.
 
-**WSJT-X on the Dashboard.** The device can listen over UDP to what a WSJT-X on your network decodes (FT8, FT4, WSPR, FST4W) and show it on the Dashboard and the map, with distance and bearing worked out from the locator. Enable it under *iGate > WSJT-X*.
+**Tracker beacons through WSJT-X.** The device can listen over UDP to what a WSJT-X on your network decodes and show on the Dashboard and the map the FT8, FT4, WSPR and FST4W beacons of the trackers, with distance and bearing worked out from the locator. Enable it under *iGate > Tracker beacons through WSJT-X*.
 
 - In WSJT-X: *Settings > Reporting > UDP Server* = the iGate's IP and the port (2237 by default).
 - If WSJT-X already feeds another program (GridTracker, JTAlert), set a multicast address in both (for example `224.0.0.1`) and enter it in the iGate too.
-- Only decodes that carry a locator are shown (FT8 / FT4 "CQ" messages, and WSPR / FST4W). Each station appears once per mode, with the number of times heard.
-- WSJT-X does not say which device transmits. To tell your trackers apart, enter their callsigns: they are marked with ★, and *Show only those callsigns* hides the rest.
+- WSJT-X does not say which device transmits. So **only** the beacons of the station's own callsign (trackers usually carry the same one) and of the callsigns you enter in the list are shown; everything else WSJT-X decodes is discarded.
+- Only decodes that carry a locator are shown (FT8 / FT4 "CQ" messages, and WSPR / FST4W). Each tracker appears once per mode, with the number of times heard.
 - Listen only: it does not answer WSJT-X and uploads nothing to APRS-IS.
 
 ## 7. iGate (APRS-IS)
@@ -204,7 +203,7 @@ The **Config check** page reviews the configuration before saving: callsign, SSI
 
 ## 14. Still to come
 
-- On-air testing of the new receive modes (FSK, CW, SSDV) and of scanning.
+- On-air testing of the new receive modes (FSK, CW) and of scanning.
 - Automatic update with a time window.
 - Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
 

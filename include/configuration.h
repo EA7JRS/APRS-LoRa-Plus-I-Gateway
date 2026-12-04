@@ -111,14 +111,6 @@ public:
     bool    gateCw;             // subir a APRS-IS las balizas CW con locator, como objetos
 };
 
-class SSDVRXCONFIG {            // APRS LoRa+ iGate: recepcion de imagenes SSDV por LoRa
-public:
-    long    freq;               // Hz
-    int     sf;
-    int     cr4;
-    long    bw;                 // Hz
-};
-
 class CWRXCONFIG {              // APRS LoRa+ iGate: escucha de balizas CW con locator (solo radios SX1262 / SX1268)
 public:
     long    freq;               // Hz
@@ -156,8 +148,7 @@ public:
     bool    active;
     int     port;               // 2237 de serie
     String  group;              // direccion multicast (opcional), para compartir WSJT-X con otro programa
-    String  calls;              // indicativos a destacar (los de los trackers), separados por comas
-    bool    onlyList;           // mostrar solo los de la lista
+    String  calls;              // indicativos de los trackers, separados por comas (el de la estacion va siempre)
 };
 
 class PSKREPORTER {             // APRS LoRa+ iGate: pasarela de las balizas CW recibidas a PSK Reporter
@@ -323,7 +314,6 @@ public:
     UPDATECONFIG            update;
     FSKCONFIG               fsk;
     CWRXCONFIG              cwRx;
-    SSDVRXCONFIG            ssdvRx;
     LoraModule              loramodule;
     Display                 display;
     BATTERY                 battery;

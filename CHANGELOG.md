@@ -2,13 +2,13 @@
 
 ## Sin publicar (tras la 5.5.4)
 
-- **WSJT-X en el Panel**: el equipo escucha por UDP (puerto 2237, o una dirección multicast) lo que decodifica un WSJT-X de la red — FT8, FT4, WSPR y FST4W — y lo muestra en el Panel y el mapa con distancia y rumbo. Lista de indicativos para destacar o dejar solo los trackers. Solo escucha.
+- **Balizas de los trackers por WSJT-X**: el equipo escucha por UDP (puerto 2237, o una dirección multicast) lo que decodifica un WSJT-X de la red y muestra en el Panel y el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con distancia y rumbo. Solo las del indicativo de la estación y las de la lista de indicativos; el resto se descarta. Solo escucha.
+- **Sin recepción de SSDV**: un iGate / digipeater desatendido no la necesita y ocupa memoria; se retira.
 - **Validación permanente y desde el equipo**: si el navegador no tiene Internet, el propio iGate consulta radioid.net (HTTPS con certificado comprobado) y guarda el resultado. La validación no caduca ni se vuelve a consultar.
 - **Actualización automática**: el equipo mira cada 6 h si hay versión nueva para su placa y, si se elige, la descarga e instala dentro de la franja horaria (hora local, con el reloj en hora). La imagen pasa las mismas comprobaciones que la subida desde la WebUI. También sirve para instalar a mano cuando el navegador no tiene Internet.
 - **Balizas CW con locator** (radios SX1262 / SX1268): decodificador Morse del tracker, baliza con indicativo y locator al Panel, al mapa, a PSK Reporter y, opcionalmente, a APRS-IS como objeto.
-- **Imágenes SSDV por LoRa**: recepción con el `SSDVClient` de RadioLib y última imagen en el Panel.
 - **APRS FSK 9600**: los bloques los lee una tarea despertada por la interrupción de la radio en lugar de `loop()`, para no perder bits entre bloques; con respaldo automático si la radio no enlaza los bloques sola.
-- Si el único modo activo es CW o SSDV, la estación es de solo escucha.
+- Si el único modo activo es CW, la estación es de solo escucha.
 - Todo lo anterior compila; **nada está probado en el aire**.
 - **Modos de recepción**: además de APRS LoRa, el segundo perfil APRS LoRa (434.855 SF9 CR 4/7), el perfil **AIS LoRa / MAPRS** (SF9) y **APRS FSK 9600** (AX.25 sobre G3RUH, con FX.25 e IL2P; solo radios SX1262 / SX1268), en escucha fija o con **escaneo** entre los activos. Se emite siempre en el modo principal; lo recibido en los demás se sube a APRS-IS pero no se repite. El código de paquetes (AX.25, G3RUH, FX.25, IL2P) es el del tracker, con sus pruebas. Sin probar en hardware.
 - **Librerías revisadas** contra su última versión: suben Adafruit GFX a 2.0.0, Adafruit SSD1306 a 2.5.18 y heltec-eink-modules a 4.6.0; el resto ya estaba al día (RadioLib 8.0.0, ArduinoJson 7.4.3, ESPAsyncWebServer 3.12.1, AsyncTCP 3.6.1...). Adafruit INA219 se queda en 1.2.3: la 2.1.0 aún no está en el registro de PlatformIO.
