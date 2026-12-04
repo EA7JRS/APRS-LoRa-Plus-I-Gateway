@@ -18,6 +18,7 @@
 
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include "wsjtx_utils.h"
 #include "ssdv_rx.h"
 #include "online_tasks.h"
 #include "rx_modes.h"
@@ -87,6 +88,12 @@ namespace WEB_Utils {
         doc["version"]      = versionNumber;
         doc["board"]        = FW_Update::boardId();
         Online::fillStatus(doc);
+        if (Config.wsjtx.active) {
+            doc["wsjtx"]["datagrams"]   = WSJTX_Utils::datagrams();
+            if (WSJTX_Utils::lastSeenSec() != 0xFFFFFFFFu) doc["wsjtx"]["age"] = WSJTX_Utils::lastSeenSec();
+            doc["wsjtx"]["kHz"]         = (uint32_t)(WSJTX_Utils::dialHz() / 1000ULL);
+            doc["wsjtx"]["mode"]        = WSJTX_Utils::mode();
+        }
         doc["mode"]         = RxModes::name(LoRa_Utils::currentMode());     // modo que se escucha ahora mismo
         doc["mainMode"]     = RxModes::name(LoRa_Utils::mainMode());
         doc["scan"]         = LoRa_Utils::scanCount();
@@ -106,7 +113,7 @@ namespace WEB_Utils {
             doc["ssdv"]["w"]        = SSDV_Rx::width();
             doc["ssdv"]["h"]        = SSDV_Rx::height();
         }
-        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk,cw" : "") + ",ssdv" + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
+        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk,cw" : "") + ",ssdv,wsjtx" + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
         doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
@@ -324,6 +331,13 @@ namespace WEB_Utils {
         Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
         Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
         Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+        if (request->hasParam("wsjtx.present", true)) {
+            Config.wsjtx.active                 = request->hasParam("wsjtx.active", true);
+            Config.wsjtx.port                   = constrain(getParamIntSafe("wsjtx.port", Config.wsjtx.port), 1024, 65535);
+            Config.wsjtx.group                  = getParamStringSafe("wsjtx.group", "");
+            Config.wsjtx.calls                  = getParamStringSafe("wsjtx.calls", "");
+            Config.wsjtx.onlyList               = request->hasParam("wsjtx.onlyList", true);
+        }
         if (request->hasParam("update.present", true)) {
             Config.update.notify                = request->hasParam("update.notify", true);
             Config.update.automatic             = getParamStringSafe("update.mode", "manual") == "auto";
@@ -560,6 +574,11 @@ namespace WEB_Utils {
             server.on("/configuration.json", HTTP_GET, handleReadConfiguration);
             server.on("/configuration.json", HTTP_POST, handleWriteConfiguration);
             server.on("/action", HTTP_POST, handleAction);
+            server.on("/wsjtx.json", HTTP_GET, [](AsyncWebServerRequest *request) {     // lo decodificado por WSJT-X
+                AsyncWebServerResponse *response = request->beginResponse(200, "application/json", WSJTX_Utils::listJson());
+                response->addHeader("Cache-Control", "no-store");
+                request->send(response);
+            });
             server.on("/ssdv.jpg", HTTP_GET, [](AsyncWebServerRequest *request) {      // ultima imagen SSDV completa
                 if (SSDV_Rx::imageLen() == 0) { request->send(404, "text/plain", "No image yet"); return; }
                 const uint32_t gen = SSDV_Rx::generation();

@@ -115,6 +115,14 @@ Measure three times with the device warm and use the average. SX1276 / SX1278 ra
 - If the only active mode is CW or SSDV, the device only listens: it sends no beacons and does not digipeat.
 - With the digipeater's maximum power saving only APRS LoRa is received.
 
+**WSJT-X on the Dashboard.** The device can listen over UDP to what a WSJT-X on your network decodes (FT8, FT4, WSPR, FST4W) and show it on the Dashboard and the map, with distance and bearing worked out from the locator. Enable it under *iGate > WSJT-X*.
+
+- In WSJT-X: *Settings > Reporting > UDP Server* = the iGate's IP and the port (2237 by default).
+- If WSJT-X already feeds another program (GridTracker, JTAlert), set a multicast address in both (for example `224.0.0.1`) and enter it in the iGate too.
+- Only decodes that carry a locator are shown (FT8 / FT4 "CQ" messages, and WSPR / FST4W). Each station appears once per mode, with the number of times heard.
+- WSJT-X does not say which device transmits. To tell your trackers apart, enter their callsigns: they are marked with ★, and *Show only those callsigns* hides the rest.
+- Listen only: it does not answer WSJT-X and uploads nothing to APRS-IS.
+
 ## 7. iGate (APRS-IS)
 
 **Server.** *Automatic* by default: the regional address of the APRS Tier 2 network for your position (in Spain, `euro.aprs2.net`). You can also set a region, the worldwide `rotate.aprs2.net` or another server.

@@ -156,6 +156,7 @@ var CFG = {
   lora:{iaruRegion:0,freqCorrPpm:0,rxActive:true,rxFreq:433775000,rxSpreadingFactor:12,rxCodingRate4:5,rxSignalBandwidth:125000,txActive:true,txFreq:433775000,txSpreadingFactor:12,txCodingRate4:5,txSignalBandwidth:125000,power:20,cadActive:true,cadWaitSec:10,cadFskRssi:-95},
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:39000,fx25:true,il2p:false},
   cw:{freq:432050000,wpm:18},
+  wsjtx:{active:false,port:2237,group:"",calls:"",onlyList:false},
   ssdv:{freq:434000000,sf:9,cr:7,bw:125000},
   scan:{returnMain:true,p:[
     {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"ssdv",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
@@ -328,6 +329,12 @@ var SECTIONS = [
    {h:["PSK Reporter","PSK Reporter"],p:["Las balizas CW recibidas con indicativo válido se envían a pskreporter.info como informes de recepción (indicativo, frecuencia, nivel y locator), agrupados cada 5 minutos y una vez por hora y estación.","CW beacons received with a valid callsign are sent to pskreporter.info as reception reports (callsign, frequency, level and locator), batched every 5 minutes and once per hour per station."],f:[
      ["pskReporter.active","b",["Enviar las balizas CW a PSK Reporter","Send CW beacons to PSK Reporter"]],
      ["pskReporter.antenna","t",["Antena (texto libre, opcional)","Antenna (free text, optional)"]]]},
+   {h:["WSJT-X","WSJT-X"],cap:"wsjtx",p:["El equipo escucha por UDP lo que decodifica un WSJT-X de tu red (FT8, FT4, WSPR, FST4W) y lo muestra en el Panel y en el mapa, con distancia y rumbo desde el locator. En WSJT-X: Settings > Reporting > UDP Server = la IP de este equipo y el puerto de abajo. Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), usa en los dos una dirección multicast, por ejemplo 224.0.0.1. WSJT-X no dice qué equipo emite: para ver solo tus trackers, escribe sus indicativos. Solo escucha.","The device listens over UDP to what a WSJT-X on your network decodes (FT8, FT4, WSPR, FST4W) and shows it on the Dashboard and the map, with distance and bearing from the locator. In WSJT-X: Settings > Reporting > UDP Server = this device's IP and the port below. If WSJT-X already feeds another program (GridTracker, JTAlert), use a multicast address in both, for example 224.0.0.1. WSJT-X does not say which device transmits: to see only your trackers, enter their callsigns. Listen only."],f:[
+     ["wsjtx.active","b",["Escuchar a WSJT-X","Listen to WSJT-X"]],
+     ["wsjtx.port","n",["Puerto UDP","UDP port"]],
+     ["wsjtx.group","t",["Dirección multicast (opcional)","Multicast address (optional)"]],
+     ["wsjtx.calls","t",["Indicativos de los trackers (separados por comas)","Tracker callsigns (comma separated)"],["Salen destacados con ★","Shown highlighted with ★"]],
+     ["wsjtx.onlyList","b",["Mostrar solo esos indicativos","Show only those callsigns"]]]},
    {h:["Internet → Radio","Internet → RF"],p:["Solo hacia estaciones oídas por radio hace poco y cerca, con cabecera de terceros y límite de emisión.","Only to stations recently heard nearby on RF, with third-party header and a transmit limit."],f:[
      ["aprs_is.messagesToRF","b",["Mensajes a estaciones oídas","Messages to heard stations"]],
      ["aprs_is.objectsToRF","b",["Objetos del filtro","Objects from the filter"]],
@@ -630,6 +637,7 @@ function panel(){
   h+='</div>'; }
   if(s.ssdv&&(s.ssdv.len>0||s.ssdv.packets>0)){ var v=s.ssdv;
     h+='<div class="card"><h3>'+T(["Última imagen SSDV","Last SSDV image"])+'</h3>'+(v.len>0?'<img src="ssdv.jpg?g='+v.gen+'" alt="SSDV" style="max-width:100%;border-radius:10px;display:block;margin:6px 0"><p>'+esc(v.call||"")+' · '+T(["imagen ","image "])+v.id+' · '+v.w+'×'+v.h+' · '+(v.len/1024).toFixed(1)+' kB · '+v.images+T([" recibidas"," received"])+'</p>':'')+(v.packets>0?'<p>'+T(["Recibiendo una imagen: ","Receiving an image: "])+v.packets+T([" paquetes"," packets"])+'</p>':'')+'</div>'; }
+  h+=wsjtCard();
   var rec=dxRecord(); h+=dxCard(rec);
   h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
   PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td>'+dxCells(p,rec)+'<td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
@@ -649,7 +657,8 @@ function mapFit(pts,w,h,zmax){
 var MAPV={auto:true,z:2,lat:30,lon:0};
 function mapPoints(){
   var own=[+CFG.beacon.latitude,+CFG.beacon.longitude,CFG.callsign,curSym(),1],pts=(isFinite(own[0])&&isFinite(own[1])&&(own[0]||own[1]))?[own]:[];
-  return pts.concat(STATIONS.filter(function(x){ return isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon); }).map(function(x){ return [x.lat,x.lon,x.call,x.sym||"/."]; }));
+  return pts.concat(STATIONS.filter(function(x){ return isFinite(x.lat)&&isFinite(x.lon)&&(x.lat||x.lon); }).map(function(x){ return [x.lat,x.lon,x.call,x.sym||"/."]; }))
+    .concat((cap("wsjtx")&&CFG.wsjtx.active?WSJT:[]).map(function(x){ return [x.lat,x.lon,x.mode+" "+x.call,"/r"]; }));
 }
 function mapInner(){
   var pts=mapPoints(); if(MAPV.auto){ var f=mapFit(pts,260,240,15); MAPV.z=f.z; MAPV.lat=f.lat; MAPV.lon=f.lon; }
@@ -846,6 +855,7 @@ function formBody(){
   var aps=CFG.wifi.AP.filter(function(a){ return a.ssid; });
   put("wifi.APs",aps.length); aps.forEach(function(a,i){ put("wifi.AP."+i+".ssid",a.ssid); put("wifi.AP."+i+".password",a.password); });
   put("startupDelay",CFG.other.startupDelay||0);
+  if(CAPS&&CAPS.indexOf("wsjtx")>=0) put("wsjtx.present","1");
   if(CAPS&&CAPS.indexOf("autoupd")>=0){ put("update.present","1"); if(CFG.update.notify) put("update.notify","1"); put("update.mode",CFG.update.mode); put("update.windowFrom",CFG.update.windowFrom); put("update.windowTo",CFG.update.windowTo); }
   if(CAPS&&CAPS.indexOf("modes")>=0){ put("modes.present","1"); fixModes(); if(CFG.scan.returnMain) put("scan.returnMain","1");
     CFG.scan.p.forEach(function(p){ if(p.on) put("scan."+p.id+".on","1"); put("scan."+p.id+".dwell",p.dwell); }); }
@@ -880,9 +890,21 @@ function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] in
 
 /* ---------- arranque: datos del equipo o, si no hay equipo, vista previa ---------- */
 var DEMO_STATIONS=[{call:"EA7KDU-7",lat:36.552,lon:-6.27,sym:"/["},{call:"EA7JRS-9",lat:36.535,lon:-6.245,sym:"/k"},{call:"EA7JRS-8",lat:36.505,lon:-6.335,sym:"/s"},{call:"CW-EA7ABC",lat:36.585,lon:-6.2,sym:"/n"},{call:"EA7HNP-12",lat:36.48,lon:-6.21,sym:"/b"}];
+var WSJT=[];                                        // lo decodificado por WSJT-X (wsjtx.json)
+function wsjtCard(){
+  if(!cap("wsjtx")||!CFG.wsjtx.active) return "";
+  var w=STATUS.wsjtx||{}, own=[+CFG.beacon.latitude,+CFG.beacon.longitude], pos=isFinite(own[0])&&isFinite(own[1])&&(own[0]||own[1]);
+  var st=w.age==null?T(["Sin datos de WSJT-X todavía: revisa en WSJT-X la dirección y el puerto del servidor UDP.","No data from WSJT-X yet: check the UDP server address and port in WSJT-X."]):(w.age>60?T(["WSJT-X no manda nada desde hace ","Nothing from WSJT-X for "])+Math.round(w.age/60)+" min":T(["WSJT-X conectado","WSJT-X connected"])+(w.mode?" · "+esc(w.mode):"")+(w.kHz?" · "+(w.kHz/1000).toFixed(3)+" MHz":""));
+  var h='<div class="card"><h3>WSJT-X</h3><p>'+st+'</p>';
+  if(WSJT.length){ h+='<div style="overflow-x:auto"><table><tr><th>'+T(["Hace","Ago"])+'</th><th>'+T(["Modo","Mode"])+'</th><th>'+T(["Estación","Station"])+'</th><th>Locator</th><th>MHz</th><th>SNR</th>'+(pos?'<th>'+T(["Distancia","Distance"])+'</th><th>'+T(["Rumbo","Bearing"])+'</th>':'')+'</tr>';
+    WSJT.forEach(function(x){ var a=x.age<90?x.age+" s":x.age<5400?Math.round(x.age/60)+" min":Math.round(x.age/3600)+" h";
+      h+='<tr><td class="mono">'+a+'</td><td>'+esc(x.mode)+'</td><td>'+(x.mark?"★ ":"")+'<b>'+esc(x.call)+'</b>'+(x.n>1?' <small>×'+x.n+'</small>':'')+'</td><td class="mono">'+esc(x.loc)+'</td><td class="mono">'+(x.kHz?(x.kHz/1000).toFixed(3):"")+'</td><td class="mono">'+x.snr+' dB'+(x.dBm!=null?' · '+x.dBm+' dBm':'')+'</td>'+(pos?'<td class="mono">'+Math.round(gcKm(own[0],own[1],x.lat,x.lon))+' km</td><td class="mono">'+Math.round(gcBearing(own[0],own[1],x.lat,x.lon))+'°</td>':'')+'</tr>'; });
+    h+='</table></div>'; }
+  return h+'</div>';
+}
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","ssdv"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","ssdv","wsjtx"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.fmt) merge(STATUS.fmt,s.fmt);
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update){ var u=s.update; if(u.latest){ UPDATE.latest=u.latest; UPDATE.ota=!!u.ota; } UPDATE.state=u.state||0; UPDATE.pct=u.pct||0; UPDATE.error=u.error||""; }
@@ -896,6 +918,8 @@ function refresh(){                                 // estado, paquetes y estaci
     PACKETS=(pk||[]).slice().reverse().map(function(x){ var raw=String(x.packet||""),from=raw.split(">")[0];
       if(x.fmt==="cw"){ var m=/:;(CW-[^ *]+)/.exec(raw); if(m) from=m[1]; }      // baliza CW: la estacion es el objeto
       return {t:x.rxTime||"",f:x.fmt||"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,ferr:x.FreqErr,act:[],raw:raw}; });
+    if(cap("wsjtx")&&CFG.wsjtx&&CFG.wsjtx.active) return getJson("wsjtx.json").then(function(w){ WSJT=w||[]; }).catch(function(){});
+    WSJT=[];
   });
 }
 applyTheme(); themeMenu();

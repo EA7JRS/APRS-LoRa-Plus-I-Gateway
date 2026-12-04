@@ -21,6 +21,7 @@ jobs:
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_station_check.cpp lib/aprs_gate/station_check.cpp -o test_station_check && ./test_station_check
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_cw_spot.cpp lib/aprs_gate/cw_spot.cpp lib/aprs_gate/cw_morse.cpp -o test_cw_spot && ./test_cw_spot
                   g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_cw.cpp lib/aprs_gate/cw_morse.cpp -o test_cw && ./test_cw
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_wsjtx.cpp lib/aprs_gate/wsjtx_udp.cpp -o test_wsjtx && ./test_wsjtx
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_modes.cpp lib/aprs_gate/rx_modes.cpp -o test_modes && ./test_modes
                   g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_fx25.cpp lib/aprs_gate/ax25_g3ruh.cpp lib/aprs_gate/fx25.cpp lib/aprs_gate/il2p.cpp -o test_fx25 && ./test_fx25
                   g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_g3ruh_fx25.cpp lib/aprs_gate/ax25_g3ruh.cpp lib/aprs_gate/fx25.cpp lib/aprs_gate/il2p.cpp -o test_g3ruh_fx25 && ./test_g3ruh_fx25

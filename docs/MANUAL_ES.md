@@ -115,6 +115,14 @@ Mide tres veces con el equipo caliente y usa la media. Las radios SX1276 / SX127
 - Si el único modo activo es CW o SSDV, el equipo solo escucha: no emite balizas ni repite.
 - Con el ahorro máximo de energía del digipeater solo se escucha APRS LoRa.
 
+**WSJT-X en el Panel.** El equipo puede escuchar por UDP lo que decodifica un WSJT-X de tu red (FT8, FT4, WSPR, FST4W) y mostrarlo en el Panel y en el mapa, con la distancia y el rumbo calculados desde el locator. Se activa en *iGate > WSJT-X*.
+
+- En WSJT-X: *Settings > Reporting > UDP Server* = la IP del iGate y el puerto (2237 de serie).
+- Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), pon en los dos una dirección multicast (por ejemplo `224.0.0.1`) y escríbela también en el iGate.
+- Solo salen las decodificaciones que llevan locator (los «CQ» de FT8 / FT4, y WSPR / FST4W). Cada estación aparece una vez por modo, con las veces que se ha oído.
+- WSJT-X no dice qué equipo emite. Para distinguir tus trackers, escribe sus indicativos: salen con ★, y con *Mostrar solo esos indicativos* se oculta el resto.
+- Solo escucha: no contesta a WSJT-X ni sube nada a APRS-IS.
+
 ## 7. iGate (APRS-IS)
 
 **Servidor.** De serie, *Automático*: la dirección regional de la red APRS Tier 2 que corresponde a tu posición (en España, `euro.aprs2.net`). También puedes fijar una región, la mundial `rotate.aprs2.net` u otro servidor.

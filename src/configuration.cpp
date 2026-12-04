@@ -164,6 +164,11 @@ bool Configuration::writeFile() {
         data["gps"]["ppsUserDelayNs"]              = gps.ppsUserDelayNs;
         data["pskReporter"]["active"]               = pskReporter.active;
         data["pskReporter"]["antenna"]              = pskReporter.antenna;
+        data["wsjtx"]["active"]                     = wsjtx.active;
+        data["wsjtx"]["port"]                       = wsjtx.port;
+        data["wsjtx"]["group"]                      = wsjtx.group;
+        data["wsjtx"]["calls"]                      = wsjtx.calls;
+        data["wsjtx"]["onlyList"]                   = wsjtx.onlyList;
 
         data["digi"]["mode"]                        = digi.mode;
         data["digi"]["ecoMode"]                     = digi.ecoMode;
@@ -453,6 +458,11 @@ bool Configuration::readFile() {
         gps.ppsUserDelayNs              = constrain((int)(data["gps"]["ppsUserDelayNs"] | 0), -1000000, 1000000);
         pskReporter.active              = data["pskReporter"]["active"] | false;
         pskReporter.antenna             = data["pskReporter"]["antenna"] | "";
+        wsjtx.active                    = data["wsjtx"]["active"] | false;
+        wsjtx.port                      = constrain((int)(data["wsjtx"]["port"] | 2237), 1024, 65535);
+        wsjtx.group                     = data["wsjtx"]["group"] | "";
+        wsjtx.calls                     = data["wsjtx"]["calls"] | "";
+        wsjtx.onlyList                  = data["wsjtx"]["onlyList"] | false;
 
         if (data["digi"]["mode"].isNull() ||
             data["digi"]["ecoMode"].isNull() ||
@@ -756,6 +766,11 @@ void Configuration::setDefaultValues() {
     gps.ppsUserDelayNs              = 0;
     pskReporter.active              = false;
     pskReporter.antenna             = "";
+    wsjtx.active                    = false;
+    wsjtx.port                      = 2237;
+    wsjtx.group                     = "";
+    wsjtx.calls                     = "";
+    wsjtx.onlyList                  = false;
 
     digi.mode                       = 0;
     digi.ecoMode                    = 0;

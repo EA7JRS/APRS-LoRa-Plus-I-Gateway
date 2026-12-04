@@ -151,6 +151,15 @@ public:
     bool    il2p;               // emitir en IL2P (solo lo leen estaciones IL2P)
 };
 
+class WSJTXCONFIG {             // APRS LoRa+ iGate: escucha por UDP de lo que decodifica un WSJT-X de la red
+public:
+    bool    active;
+    int     port;               // 2237 de serie
+    String  group;              // direccion multicast (opcional), para compartir WSJT-X con otro programa
+    String  calls;              // indicativos a destacar (los de los trackers), separados por comas
+    bool    onlyList;           // mostrar solo los de la lista
+};
+
 class PSKREPORTER {             // APRS LoRa+ iGate: pasarela de las balizas CW recibidas a PSK Reporter
 public:
     bool    active;
@@ -306,6 +315,7 @@ public:
     APRS_IS                 aprs_is;
     DIGI                    digi;
     PSKREPORTER             pskReporter;
+    WSJTXCONFIG             wsjtx;
     VALIDATION              validation;
     GPSCONFIG               gps;
     IGATE                   igate;

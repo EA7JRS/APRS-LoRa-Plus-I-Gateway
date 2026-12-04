@@ -2,6 +2,7 @@
 
 ## Sin publicar (tras la 5.5.4)
 
+- **WSJT-X en el Panel**: el equipo escucha por UDP (puerto 2237, o una dirección multicast) lo que decodifica un WSJT-X de la red — FT8, FT4, WSPR y FST4W — y lo muestra en el Panel y el mapa con distancia y rumbo. Lista de indicativos para destacar o dejar solo los trackers. Solo escucha.
 - **Validación permanente y desde el equipo**: si el navegador no tiene Internet, el propio iGate consulta radioid.net (HTTPS con certificado comprobado) y guarda el resultado. La validación no caduca ni se vuelve a consultar.
 - **Actualización automática**: el equipo mira cada 6 h si hay versión nueva para su placa y, si se elige, la descarga e instala dentro de la franja horaria (hora local, con el reloj en hora). La imagen pasa las mismas comprobaciones que la subida desde la WebUI. También sirve para instalar a mano cuando el navegador no tiene Internet.
 - **Balizas CW con locator** (radios SX1262 / SX1268): decodificador Morse del tracker, baliza con indicativo y locator al Panel, al mapa, a PSK Reporter y, opcionalmente, a APRS-IS como objeto.
