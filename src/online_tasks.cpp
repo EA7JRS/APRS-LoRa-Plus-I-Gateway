@@ -6,9 +6,16 @@
  * Validacion del indicativo y actualizacion del firmware con la conexion del propio equipo. Ver online_tasks.h
  */
 #include <WiFi.h>
-#include <HTTPClient.h>
-#include <NetworkClientSecure.h>
 #include <esp_arduino_version.h>
+// La lista de autoridades de certificacion que trae la plataforma se usa desde el core 4 (useBuiltinCACertBundle). Las
+// placas que siguen en una plataforma anterior (T-Deck) no llevan esta parte: validan y actualizan desde el navegador.
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+    #define ONLINE_HTTPS 1
+    #include <HTTPClient.h>
+    #include <NetworkClientSecure.h>
+#else
+    #define ONLINE_HTTPS 0
+#endif
 #include <time.h>
 #include <vector>
 #include "configuration.h"
@@ -22,13 +29,6 @@ extern Configuration        Config;
 extern NetManager*          networkManager;
 extern String               versionNumber;
 extern bool                 ntpSynced;
-
-// La lista de autoridades de certificacion que trae la plataforma se usa desde el core 4 (useBuiltinCACertBundle)
-#if ESP_ARDUINO_VERSION_MAJOR >= 4
-    #define ONLINE_HTTPS 1
-#else
-    #define ONLINE_HTTPS 0
-#endif
 
 namespace Online {
 
