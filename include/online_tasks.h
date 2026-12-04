@@ -14,6 +14,7 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <functional>
 
 namespace Online {
 
@@ -22,6 +23,9 @@ namespace Online {
     void requestUpdateCheck();
     void requestInstall();                              // instala la ultima version publicada para esta placa
     void loop();
+    // Descarga por HTTPS (certificado comprobado) entregando los datos por trozos; el receptor devuelve false para cortar.
+    // Bloquea hasta acabar: solo desde loop(). Devuelve el codigo HTTP (200 = bien) o negativo si no hubo conexion.
+    int  fetchStream(const String& url, const std::function<bool(const uint8_t*, size_t)>& sink, size_t maxBytes);
     void fillStatus(JsonDocument& doc);                 // doc["validation"] y doc["update"]
 
 }

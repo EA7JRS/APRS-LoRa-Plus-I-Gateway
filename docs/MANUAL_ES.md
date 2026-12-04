@@ -114,6 +114,21 @@ Mide tres veces con el equipo caliente y usa la media. Las radios SX1276 / SX127
 - Las imágenes SSDV no se reciben: un iGate o digipeater desatendido no las necesita y ocuparían memoria.
 - Con el ahorro máximo de energía del digipeater solo se escucha APRS LoRa.
 
+**Satélites (solo placas con 8 MB de flash o más).** En las placas con radio SX1262 / SX1268 y 8 MB o más, el iGate puede escuchar los digipeaters AX.25 de satélite que bajan en 70 cm a 9600 bd. Se activa en *iGate > Satélites*.
+
+- El equipo descarga los datos orbitales (los mismos que publica el tracker), calcula los pasos sobre la estación y, mientras el satélite está por encima de la *elevación mínima*, pone la radio en su bajada y corrige el Doppler. Al acabar el paso vuelve a su modo normal. Las balizas y el digipeater de la estación siguen saliendo.
+- De serie escucha los satélites que anuncian digipeater (hoy CROCUBE, GRBBETA, KOSTKA y LASARSAT). Puedes añadir otros por nombre o excluir alguno.
+- Necesita Internet para los datos orbitales (se renuevan solos), la hora en hora (NTP o GPS) y la posición de la estación.
+- El Panel muestra los satélites seguidos, su elevación, el próximo paso y, durante un paso, la frecuencia con el Doppler. Lo recibido sale en la lista de paquetes como `SAT` y, si se marca, sube a APRS-IS; no se repite por radio.
+- **Límites**: solo recibe. La ISS y los demás satélites de 145,825 MHz quedan fuera (2 m, AFSK 1200). Mientras dura un paso (unos minutos) la radio no escucha APRS LoRa. Con una antena vertical solo entrarán los pasos altos.
+- Placas: Heltec V3 / V3.2 / V4, Wireless Stick, Stick Lite V3, Wireless Paper, Wireless Tracker y Vision Master E290; T-Beam Supreme; T-Beam 1W; XIAO ESP32-S3 con Wio SX1262; QRPLabs LightGateway y LightGateway Plus; RAK3112 y RAK3312.
+
+**Partición de 8 MB.** Esas 17 placas pasan a una tabla de particiones propia, con dos copias de firmware de 3,19 MB en lugar de 1,92 MB.
+
+- Una placa ya instalada **sigue funcionando y actualizándose por la WebUI** con su tabla antigua mientras el firmware quepa en 1,92 MB.
+- La tabla nueva se graba al instalar por USB con el instalador web. Ese paso borra la configuración: antes, en *Equipo*, pulsa *Descargar la configuración*; después de instalar, *Restaurar*, elige el archivo y pulsa *Guardar*.
+- Las actualizaciones posteriores, por la WebUI o automáticas, no tocan la configuración.
+
 **Balizas de los trackers por WSJT-X.** El equipo puede escuchar por UDP lo que decodifica un WSJT-X de tu red y mostrar en el Panel y en el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con la distancia y el rumbo calculados desde el locator. Se activa en *iGate > Balizas de los trackers por WSJT-X*.
 
 - En WSJT-X: *Settings > Reporting > UDP Server* = la IP del iGate y el puerto (2237 de serie).

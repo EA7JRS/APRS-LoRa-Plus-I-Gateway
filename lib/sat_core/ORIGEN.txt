@@ -1,0 +1,3 @@
+sat_core.{h,cpp}, sat_math.h y SGP4.{h,cpp} son copia del tracker APRS LoRa+ (EA7JRS/APRS-LoRa-Plus: src/sat_core.cpp,
+include/sat_core.h, include/sat_math.h, src/sgp4/SGP4.cpp, include/SGP4.h). Si cambian alli, se copian de nuevo.
+El propagador SGP4 es de D. Vallado, licencia MIT (SGP4_LICENSE.txt).

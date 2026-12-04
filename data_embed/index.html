@@ -76,7 +76,7 @@ th,td{padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
 td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.76rem;color:var(--dim);min-width:230px}
 .modes td:first-child{white-space:normal}.modes th,.modes td{padding:7px 5px}
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;border:1px solid currentColor}
-.c-lora{color:var(--ok)}.c-fsk{color:var(--cyan)}.c-ais{color:#6aa8ff}.c-cw{color:var(--warn)}.c-is{color:var(--dim)}
+.c-lora{color:var(--ok)}.c-fsk{color:var(--cyan)}.c-ais{color:#6aa8ff}.c-cw{color:var(--warn)}.c-sat{color:#c58cff}.c-is{color:var(--dim)}
 .bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
 .btn{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -157,6 +157,7 @@ var CFG = {
   fsk:{freq:432500000,bitRate:9600,deviation:3000,rxBw:39000,fx25:true,il2p:false},
   cw:{freq:432050000,wpm:18},
   wsjtx:{active:false,port:2237,group:"",calls:""},
+  sat:{active:false,minElevation:10,follow:"",ignore:"FORESAIL",gate:true},
   scan:{returnMain:true,p:[
     {id:"lora1",on:true,dwell:20},{id:"lora2",on:false,dwell:8},{id:"fsk",on:false,dwell:6},{id:"ais",on:false,dwell:6},{id:"cw",on:false,dwell:6}]},
   wifi:{autoAP:{enabled:true,password:"1234567890",timeout:10},AP:[{ssid:"",password:""}]},
@@ -324,6 +325,12 @@ var SECTIONS = [
    {h:["PSK Reporter","PSK Reporter"],p:["Las balizas CW recibidas con indicativo válido se envían a pskreporter.info como informes de recepción (indicativo, frecuencia, nivel y locator), agrupados cada 5 minutos y una vez por hora y estación.","CW beacons received with a valid callsign are sent to pskreporter.info as reception reports (callsign, frequency, level and locator), batched every 5 minutes and once per hour per station."],f:[
      ["pskReporter.active","b",["Enviar las balizas CW a PSK Reporter","Send CW beacons to PSK Reporter"]],
      ["pskReporter.antenna","t",["Antena (texto libre, opcional)","Antenna (free text, optional)"]]]},
+   {h:["Satélites (70 cm, 9600 bd)","Satellites (70 cm, 9600 bd)"],cap:"sat",p:["El equipo descarga los datos orbitales, calcula los pasos sobre la estación y, mientras un satélite con digipeater AX.25 a 9600 bd en 70 cm está por encima de la elevación elegida, pone la radio en su bajada corrigiendo el Doppler; después vuelve a su modo normal. Lo recibido sale en el Panel y, si se marca, sube a APRS-IS. Necesita Internet (datos orbitales), la hora en hora (NTP o GPS) y la posición de la estación. Solo recibe: la ISS y los demás satélites de 145,825 MHz quedan fuera. Con una antena vertical solo entrarán los pasos altos.","The device downloads the orbital data, works out the passes over the station and, while a satellite with a 9600 bd AX.25 digipeater on 70 cm is above the chosen elevation, puts the radio on its downlink correcting the Doppler shift; afterwards it returns to its normal mode. What is received appears on the Dashboard and, if ticked, is gated to APRS-IS. It needs Internet (orbital data), correct time (NTP or GPS) and the station position. Receive only: the ISS and the other 145.825 MHz satellites are out of reach. With a vertical antenna only the high passes will get in."],f:[
+     ["sat.active","b",["Escuchar los pasos de satélite","Listen to satellite passes"]],
+     ["sat.minElevation","n",["Elevación mínima (grados)","Minimum elevation (degrees)"],["Durante el paso la radio no escucha APRS LoRa","During the pass the radio does not listen to APRS LoRa"]],
+     ["sat.gate","b",["Subir a APRS-IS lo recibido","Gate what is received to APRS-IS"]],
+     ["sat.follow","t",["Otros satélites a escuchar (nombres, por comas)","Other satellites to listen to (names, comma separated)"],["De serie, los que anuncian digipeater","By default, those that announce a digipeater"]],
+     ["sat.ignore","t",["Satélites que no se escuchan","Satellites not to listen to"]]]},
    {h:["Balizas de los trackers por WSJT-X","Tracker beacons through WSJT-X"],cap:"wsjtx",p:["El equipo escucha por UDP lo que decodifica un WSJT-X de tu red y muestra en el Panel y en el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con distancia y rumbo desde el locator. WSJT-X no dice qué equipo emite: se muestran las del indicativo de esta estación y las de los indicativos que escribas abajo; el resto se descarta. En WSJT-X: Settings > Reporting > UDP Server = la IP de este equipo y el puerto. Si WSJT-X ya manda a otro programa (GridTracker, JTAlert), usa en los dos una dirección multicast, por ejemplo 224.0.0.1. Solo escucha.","The device listens over UDP to what a WSJT-X on your network decodes and shows on the Dashboard and the map the FT8, FT4, WSPR and FST4W beacons of the trackers, with distance and bearing from the locator. WSJT-X does not say which device transmits: those of this station's callsign and of the callsigns you enter below are shown; the rest is discarded. In WSJT-X: Settings > Reporting > UDP Server = this device's IP and the port. If WSJT-X already feeds another program (GridTracker, JTAlert), use a multicast address in both, for example 224.0.0.1. Listen only."],f:[
      ["wsjtx.active","b",["Escuchar a WSJT-X","Listen to WSJT-X"]],
      ["wsjtx.port","n",["Puerto UDP","UDP port"]],
@@ -437,7 +444,7 @@ function dxOf(call){ var st=null; STATIONS.forEach(function(x){ if(x.call===call
 function direct(p){ var hdr=String(p.raw).split(":")[0]; return p.f!=="is"&&hdr.indexOf("*")<0&&String(p.raw).charAt(0)!=="}"; }
 function compass(d){ return ["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8]; }
 function kmText(k){ return (k<100?k.toFixed(1):Math.round(k))+" km"; }
-var DX_MODES=["lora","fsk","ais","cw"];
+var DX_MODES=["lora","fsk","ais","sat","cw"];
 function dxRecord(){ var best={};                    // récord por modo: {lora:{call,km,brg,rssi,when,day},...}
   if(!DEMO) try{ best=JSON.parse(localStorage.getItem("dxRecords")||"{}")||{}; }catch(e){ best={}; }
   var now={}, changed=false;
@@ -613,7 +620,7 @@ function customCard(name){
   }
   return "";
 }
-function chip(f){ var n={lora:"LoRa",fsk:"FSK",ais:"AIS",cw:"CW",is:"IS"}[f]; return '<span class="chip c-'+f+'">'+n+'</span>'; }
+function chip(f){ var n={lora:"LoRa",fsk:"FSK",ais:"AIS",cw:"CW",sat:"SAT",is:"IS"}[f]||String(f).toUpperCase(); return '<span class="chip c-'+f+'">'+n+'</span>'; }
 function panel(){
   var s=STATUS, tot=0, k; for(k in s.fmt) tot+=s.fmt[k];
   function tile(l,v,sub){ return '<div class="tile"><span>'+T(l)+'</span><b>'+v+'</b>'+(sub?'<i>'+T(sub)+'</i>':'')+'</div>'; }
@@ -627,8 +634,9 @@ function panel(){
     (cap("busy")?tile(["Canal ocupado","Channel busy"],s.busy+" %",["CAD, última hora","CAD, last hour"]):'')+tile(["En marcha","Uptime"],s.uptime,["WiFi "+s.wifi+" dBm","WiFi "+s.wifi+" dBm"])+'</div>';
   if(cap("modes")){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
-  ["lora","fsk","ais","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
+  ["lora","fsk","ais","sat","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
+  h+=satCard();
   h+=wsjtCard();
   var rec=dxRecord(); h+=dxCard(rec);
   h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
@@ -827,11 +835,23 @@ function installUpdate(){
      if(cap("online")){ fetch("action?type=update-install",{method:"POST"}); toast(T(["Este navegador no tiene Internet: lo descarga e instala el equipo.","This browser has no Internet: the device downloads and installs it."])); return; }
      toast(T(["No se pudo descargar el firmware.","Could not download the firmware."])); });
 }
+// Restaurar: carga en la pagina un archivo descargado con "Descargar la configuracion". No se guarda en el equipo hasta pulsar Guardar.
+function restoreConfig(){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){ var j; try{ j=JSON.parse(rd.result); }catch(e){ toast(T(["Ese archivo no es una configuración válida.","That file is not a valid configuration."])); return; }
+      if(!j||typeof j!=="object"||typeof j.callsign!=="string"||!j.beacon||!j.lora){ toast(T(["Ese archivo no es una configuración de APRS LoRa+ iGate.","That file is not an APRS LoRa+ iGate configuration."])); return; }
+      merge(CFG,j); if(!CFG.wifi.AP||!CFG.wifi.AP.length) CFG.wifi.AP=[{ssid:"",password:""}];
+      render(); toast(T(["Configuración cargada del archivo. Revísala y pulsa Guardar para dejarla en el equipo.","Configuration loaded from the file. Review it and press Save to store it in the device."])); };
+    rd.readAsText(f); };
+  inp.click();
+}
 function deviceAction(act){
   if(act==="check"){ checkUpdate(true); return T(["Buscando…","Checking…"]); }
   if(act==="install"){ installUpdate(); return T(["Descargando el firmware…","Downloading firmware…"]); }
   if(act==="reboot"){ fetch("action?type=reboot",{method:"POST"}); return T(["Reiniciando…","Rebooting…"]); }
   if(act==="backup"){ location.href="configuration.json"; return T(["Descargando…","Downloading…"]); }
+  if(act==="restore"){ restoreConfig(); return T(["Elige el archivo de configuración…","Choose the configuration file…"]); }
   if(act==="send"){ var q="to="+encodeURIComponent(document.getElementById("mTo").value)+"&msg="+encodeURIComponent(document.getElementById("mTxt").value)+"&via="+document.getElementById("mVia").selectedIndex; fetch("message",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:q}); return T(["Mensaje en cola.","Message queued."]); }
   return "";
 }
@@ -848,6 +868,7 @@ function formBody(){
   put("wifi.APs",aps.length); aps.forEach(function(a,i){ put("wifi.AP."+i+".ssid",a.ssid); put("wifi.AP."+i+".password",a.password); });
   put("startupDelay",CFG.other.startupDelay||0);
   if(CAPS&&CAPS.indexOf("wsjtx")>=0) put("wsjtx.present","1");
+  if(CAPS&&CAPS.indexOf("sat")>=0) put("sat.present","1");
   if(CAPS&&CAPS.indexOf("autoupd")>=0){ put("update.present","1"); if(CFG.update.notify) put("update.notify","1"); put("update.mode",CFG.update.mode); put("update.windowFrom",CFG.update.windowFrom); put("update.windowTo",CFG.update.windowTo); }
   if(CAPS&&CAPS.indexOf("modes")>=0){ put("modes.present","1"); fixModes(); if(CFG.scan.returnMain) put("scan.returnMain","1");
     CFG.scan.p.forEach(function(p){ if(p.on) put("scan."+p.id+".on","1"); put("scan."+p.id+".dwell",p.dwell); }); }
@@ -882,6 +903,21 @@ function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] in
 
 /* ---------- arranque: datos del equipo o, si no hay equipo, vista previa ---------- */
 var DEMO_STATIONS=[{call:"EA7KDU-7",lat:36.552,lon:-6.27,sym:"/["},{call:"EA7JRS-9",lat:36.535,lon:-6.245,sym:"/k"},{call:"EA7JRS-8",lat:36.505,lon:-6.335,sym:"/s"},{call:"CW-EA7ABC",lat:36.585,lon:-6.2,sym:"/n"},{call:"EA7HNP-12",lat:36.48,lon:-6.21,sym:"/b"}];
+var SATS=null;                                      // sat.json: satelites seguidos y pasos
+function hms(s){ s=Math.max(0,Math.round(s)); var h=Math.floor(s/3600),m=Math.floor(s%3600/60); return h?h+" h "+("0"+m).slice(-2)+" min":m?m+" min":s+" s"; }
+function satCard(){
+  if(!cap("sat")||!CFG.sat.active||!SATS) return "";
+  var v=SATS, h='<div class="card"><h3>'+T(["Satélites","Satellites"])+'</h3>';
+  if(!v.time||!v.pos) h+='<p>'+T(["Falta ","Missing: "])+(!v.time?T(["la hora (NTP o GPS)","the time (NTP or GPS)"]):"")+(!v.time&&!v.pos?T([" y "," and "]):"")+(!v.pos?T(["la posición de la estación","the station position"]):"")+'.</p>';
+  else if(v.active) h+='<p><b>'+T(["Escuchando a ","Listening to "])+esc(v.active.name)+'</b> · '+T(["elevación ","elevation "])+v.active.el+'° · '+T(["azimut ","azimuth "])+v.active.az+'° · '+(v.active.hz/1e6).toFixed(4)+' MHz ('+(v.active.dop>=0?"+":"")+(v.active.dop/1000).toFixed(1)+' kHz Doppler)</p>';
+  else if(!(v.sats||[]).length) h+='<p>'+(v.error?esc(v.error):T(["Sin datos orbitales todavía: el equipo los descarga solo cuando tiene Internet.","No orbital data yet: the device downloads them by itself when it has Internet."]))+'</p>';
+  else h+='<p>'+T(["Pasos escuchados: ","Passes listened to: "])+v.passes+' · '+T(["tramas recibidas: ","frames received: "])+v.frames+(v.error?' · '+esc(v.error):'')+'</p>';
+  if((v.sats||[]).length){ h+='<div style="overflow-x:auto"><table><tr><th>'+T(["Satélite","Satellite"])+'</th><th>MHz</th><th>'+T(["Ahora","Now"])+'</th><th>'+T(["Próximo paso","Next pass"])+'</th><th>'+T(["Elev. máx.","Max. elev."])+'</th><th>'+T(["Datos","Data"])+'</th></tr>';
+    v.sats.slice().sort(function(a,b){ return (a.aos==null?1e9:a.aos)-(b.aos==null?1e9:b.aos); }).forEach(function(x){
+      h+='<tr><td><b>'+esc(x.name)+'</b></td><td class="mono">'+(x.kHz/1000).toFixed(3)+'</td><td class="mono">'+(x.el==null?"":x.el+"°")+'</td><td class="mono">'+(x.aos==null?"":x.aos<=0?T(["en curso","in progress"]):T(["en ","in "])+hms(x.aos)+' · '+hms(x.dur))+'</td><td class="mono">'+(x.max==null?"":x.max+"°")+'</td><td class="mono">'+(x.tle==null?"":x.tle+T([" d"," d"]))+'</td></tr>'; });
+    h+='</table></div>'; }
+  return h+'</div>';
+}
 var WSJT=[];                                        // lo decodificado por WSJT-X (wsjtx.json)
 function wsjtCard(){
   if(!cap("wsjtx")||!CFG.wsjtx.active) return "";
@@ -910,8 +946,10 @@ function refresh(){                                 // estado, paquetes y estaci
     PACKETS=(pk||[]).slice().reverse().map(function(x){ var raw=String(x.packet||""),from=raw.split(">")[0];
       if(x.fmt==="cw"){ var m=/:;(CW-[^ *]+)/.exec(raw); if(m) from=m[1]; }      // baliza CW: la estacion es el objeto
       return {t:x.rxTime||"",f:x.fmt||"lora",from:from,sym:bySym[from]||"",rssi:x.RSSI,snr:x.SNR,ferr:x.FreqErr,act:[],raw:raw}; });
-    if(cap("wsjtx")&&CFG.wsjtx&&CFG.wsjtx.active) return getJson("wsjtx.json").then(function(w){ WSJT=w||[]; }).catch(function(){});
-    WSJT=[];
+    var more=[];
+    if(cap("sat")&&CFG.sat&&CFG.sat.active) more.push(getJson("sat.json").then(function(v){ SATS=v; }).catch(function(){})); else SATS=null;
+    if(cap("wsjtx")&&CFG.wsjtx&&CFG.wsjtx.active) more.push(getJson("wsjtx.json").then(function(w){ WSJT=w||[]; }).catch(function(){})); else WSJT=[];
+    return Promise.all(more);
   });
 }
 applyTheme(); themeMenu();

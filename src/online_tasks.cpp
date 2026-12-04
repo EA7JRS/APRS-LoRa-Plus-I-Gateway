@@ -85,6 +85,42 @@ namespace Online {
     }
     #endif
 
+    int fetchStream(const String& url, const std::function<bool(const uint8_t*, size_t)>& sink, size_t maxBytes) {
+        #if ONLINE_HTTPS
+        if (!online()) return -1;
+        NetworkClientSecure client;
+        HTTPClient http;
+        prepare(http, client);
+        if (!http.begin(client, url)) return -1;
+        const int code = http.GET();
+        if (code != HTTP_CODE_OK) { http.end(); return code; }
+        const int total = http.getSize();                   // -1 si el servidor no lo dice
+        NetworkClient* stream = http.getStreamPtr();
+        static uint8_t buf[1024];
+        size_t got = 0;
+        uint32_t lastData = millis();
+        bool good = true;
+        while (total < 0 || got < (size_t)total) {
+            const int n = stream->available() ? stream->read(buf, sizeof(buf)) : 0;
+            if (n > 0) {
+                got += (size_t)n;
+                if (got > maxBytes || !sink(buf, (size_t)n)) { good = false; break; }
+                lastData = millis();
+            } else {
+                if (!stream->connected() && !stream->available()) { good = total < 0; break; }     // sin longitud, el cierre es el final
+                if (millis() - lastData > 15000) { good = false; break; }
+                delay(5);
+            }
+            yield();
+        }
+        http.end();
+        return good ? HTTP_CODE_OK : -3;
+        #else
+        (void)url; (void)sink; (void)maxBytes;
+        return -1;
+        #endif
+    }
+
     // ---- validacion del indicativo ------------------------------------------------------------------------------------
     void requestValidation(const String& callsign, uint32_t dmrId) {
         if (valState == PENDING) return;

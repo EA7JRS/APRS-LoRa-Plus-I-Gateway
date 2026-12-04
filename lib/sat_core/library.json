@@ -1,0 +1,6 @@
+{
+    "name": "sat_core",
+    "version": "1.0.0",
+    "description": "APRS LoRa+: nucleo de satelites (TLE, SGP4, pasos, Doppler y archivo de datos), copia del tracker",
+    "build": { "flags": ["-Wno-error", "-w"] }
+}

@@ -114,6 +114,21 @@ Measure three times with the device warm and use the average. SX1276 / SX1278 ra
 - SSDV images are not received: an unattended iGate or digipeater does not need them and they would take up memory.
 - With the digipeater's maximum power saving only APRS LoRa is received.
 
+**Satellites (boards with 8 MB of flash or more only).** On boards with an SX1262 / SX1268 radio and 8 MB or more, the iGate can listen to the satellite AX.25 digipeaters that downlink on 70 cm at 9600 bd. Enable it under *iGate > Satellites*.
+
+- The device downloads the orbital data (the same file the tracker publishes), works out the passes over the station and, while the satellite is above the *minimum elevation*, puts the radio on its downlink and corrects the Doppler shift. When the pass ends it returns to its normal mode. The station's beacons and digipeater keep going out.
+- By default it listens to the satellites that announce a digipeater (today CROCUBE, GRBBETA, KOSTKA and LASARSAT). You can add others by name or exclude some.
+- It needs Internet for the orbital data (renewed automatically), correct time (NTP or GPS) and the station position.
+- The Dashboard shows the satellites followed, their elevation, the next pass and, during a pass, the frequency with its Doppler shift. What is received appears in the packet list as `SAT` and, if ticked, is gated to APRS-IS; it is not repeated on RF.
+- **Limits**: receive only. The ISS and the other 145.825 MHz satellites are out of reach (2 m, AFSK 1200). While a pass lasts (a few minutes) the radio does not listen to APRS LoRa. With a vertical antenna only the high passes will get in.
+- Boards: Heltec V3 / V3.2 / V4, Wireless Stick, Stick Lite V3, Wireless Paper, Wireless Tracker and Vision Master E290; T-Beam Supreme; T-Beam 1W; XIAO ESP32-S3 with Wio SX1262; QRPLabs LightGateway and LightGateway Plus; RAK3112 and RAK3312.
+
+**8 MB partition table.** Those 17 boards move to their own partition table, with two firmware slots of 3.19 MB instead of 1.92 MB.
+
+- A board already installed **keeps working and updating through the Web UI** with its old table for as long as the firmware fits in 1.92 MB.
+- The new table is written when installing over USB with the web installer. That step erases the configuration: beforehand, under *Device*, press *Download configuration*; after installing, *Restore*, choose the file and press *Save*.
+- Later updates, through the Web UI or automatic, do not touch the configuration.
+
 **Tracker beacons through WSJT-X.** The device can listen over UDP to what a WSJT-X on your network decodes and show on the Dashboard and the map the FT8, FT4, WSPR and FST4W beacons of the trackers, with distance and bearing worked out from the locator. Enable it under *iGate > Tracker beacons through WSJT-X*.
 
 - In WSJT-X: *Settings > Reporting > UDP Server* = the iGate's IP and the port (2237 by default).

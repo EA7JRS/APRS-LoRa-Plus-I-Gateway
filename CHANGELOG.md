@@ -2,6 +2,9 @@
 
 ## Sin publicar (tras la 5.5.4)
 
+- **Satélites en 70 cm** (17 placas con 8 MB de flash o más y radio SX1262 / SX1268): el equipo descarga los datos orbitales, calcula los pasos y, mientras un satélite con digipeater AX.25 a 9600 bd está sobre la elevación elegida, escucha su bajada corrigiendo el Doppler. Núcleo de órbitas (SGP4, pasos, Doppler) copiado del tracker. Solo recibe; la ISS en 145,825 MHz queda fuera.
+- **Partición de 8 MB** para esas 17 placas: dos copias de firmware de 3,19 MB. Las placas ya instaladas siguen con su tabla y se actualizan por la WebUI mientras el firmware quepa; la tabla nueva se graba al instalar por USB.
+- **Restaurar la configuración** desde un archivo: el botón de *Equipo* ya funciona.
 - **Balizas de los trackers por WSJT-X**: el equipo escucha por UDP (puerto 2237, o una dirección multicast) lo que decodifica un WSJT-X de la red y muestra en el Panel y el mapa las balizas FT8, FT4, WSPR y FST4W de los trackers, con distancia y rumbo. Solo las del indicativo de la estación y las de la lista de indicativos; el resto se descarta. Solo escucha.
 - **Sin recepción de SSDV**: un iGate / digipeater desatendido no la necesita y ocupa memoria; se retira.
 - **Validación permanente y desde el equipo**: si el navegador no tiene Internet, el propio iGate consulta radioid.net (HTTPS con certificado comprobado) y guarda el resultado. La validación no caduca ni se vuelve a consultar.

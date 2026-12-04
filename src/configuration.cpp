@@ -160,6 +160,11 @@ bool Configuration::writeFile() {
         data["gps"]["ppsUserDelayNs"]              = gps.ppsUserDelayNs;
         data["pskReporter"]["active"]               = pskReporter.active;
         data["pskReporter"]["antenna"]              = pskReporter.antenna;
+        data["sat"]["active"]                       = sat.active;
+        data["sat"]["minElevation"]                 = sat.minElevation;
+        data["sat"]["follow"]                       = sat.follow;
+        data["sat"]["ignore"]                       = sat.ignore;
+        data["sat"]["gate"]                         = sat.gate;
         data["wsjtx"]["active"]                     = wsjtx.active;
         data["wsjtx"]["port"]                       = wsjtx.port;
         data["wsjtx"]["group"]                      = wsjtx.group;
@@ -449,6 +454,11 @@ bool Configuration::readFile() {
         gps.ppsUserDelayNs              = constrain((int)(data["gps"]["ppsUserDelayNs"] | 0), -1000000, 1000000);
         pskReporter.active              = data["pskReporter"]["active"] | false;
         pskReporter.antenna             = data["pskReporter"]["antenna"] | "";
+        sat.active                      = data["sat"]["active"] | false;
+        sat.minElevation                = constrain((int)(data["sat"]["minElevation"] | 10), 0, 60);
+        sat.follow                      = data["sat"]["follow"] | "";
+        sat.ignore                      = data["sat"]["ignore"] | "FORESAIL";
+        sat.gate                        = data["sat"]["gate"] | true;
         wsjtx.active                    = data["wsjtx"]["active"] | false;
         wsjtx.port                      = constrain((int)(data["wsjtx"]["port"] | 2237), 1024, 65535);
         wsjtx.group                     = data["wsjtx"]["group"] | "";
@@ -752,6 +762,11 @@ void Configuration::setDefaultValues() {
     gps.ppsUserDelayNs              = 0;
     pskReporter.active              = false;
     pskReporter.antenna             = "";
+    sat.active                      = false;
+    sat.minElevation                = 10;
+    sat.follow                      = "";
+    sat.ignore                      = "FORESAIL";       // usa el protocolo Skylink, no AX.25
+    sat.gate                        = true;
     wsjtx.active                    = false;
     wsjtx.port                      = 2237;
     wsjtx.group                     = "";

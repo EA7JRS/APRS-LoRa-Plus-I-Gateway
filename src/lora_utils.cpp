@@ -147,7 +147,9 @@ namespace LoRa_Utils {
     }
 
     // ---- Modos de recepcion (lib/aprs_gate/rx_modes.h): una radio, un formato y una frecuencia a la vez -------------------
-    struct Rf { bool fsk; long freqHz; int sf; int cr4; long bwHz; bool cw = false; };     // cw: FSK estrecho para escuchar telegrafia
+    // cw: FSK estrecho para escuchar telegrafia. baud / devHz / rxBwHz: FSK con parametros propios (satelites); 0 = los de la WebUI
+    struct Rf { bool fsk; long freqHz; int sf; int cr4; long bwHz; bool cw = false; int baud = 0; long devHz = 0; long rxBwHz = 0; };
+    static constexpr int SAT_MODE = RxModes::COUNT;                 // "modo" de lo recibido de un satelite: no es del plan de escaneo
 
     static RxModes::Plan        plan;
     static RxModes::Scheduler   scheduler;
@@ -155,8 +157,11 @@ namespace LoRa_Utils {
     static bool                 fskMode       = false;              // modem cargado en el chip (false = LoRa)
     static bool                 modemStarted  = false;
     static uint32_t             dwellStartMs  = 0;
-    static uint32_t             fmtCount[4]   = { 0, 0, 0, 0 };     // aceptados: LoRa, FSK, AIS y balizas CW
+    static uint32_t             fmtCount[5]   = { 0, 0, 0, 0, 0 };  // aceptados: LoRa, FSK, AIS, balizas CW y satelite
     static bool                 cwModem       = false;              // el modem cargado es el FSK estrecho de la escucha CW
+    static int                  fskBaudNow    = 9600;               // velocidad del modem FSK cargado
+    static bool                 satOn         = false;              // la radio esta con un satelite (sat_gate.cpp): el escaneo espera
+    static Rf                   satRf         = { true, 0, 0, 0, 0 };
     static int                  lastRxMode    = RxModes::LORA1;     // modo en el que llego el ultimo paquete
 
     uint32_t supportedModes() {
@@ -199,8 +204,10 @@ namespace LoRa_Utils {
     }
 
     static bool sameRf(const Rf& a, const Rf& b) {
-        return a.fsk == b.fsk && a.cw == b.cw && a.freqHz == b.freqHz && (a.fsk || (a.sf == b.sf && a.cr4 == b.cr4 && a.bwHz == b.bwHz));
+        return a.fsk == b.fsk && a.cw == b.cw && a.freqHz == b.freqHz && a.baud == b.baud && (a.fsk || (a.sf == b.sf && a.cr4 == b.cr4 && a.bwHz == b.bwHz));
     }
+
+    static Rf listenRf() { return satOn ? satRf : rxRf(curMode); }  // lo que la radio escucha ahora
 
     // begin() y beginFSK() reinician el chip: hay que volver a poner lo que depende de la placa
     static void applyBoardRadioSettings() {
@@ -416,8 +423,12 @@ namespace LoRa_Utils {
         #endif
         if (rf.fsk) {
             #if RADIO_HAS_FSK
-            if (force || !modemStarted || !fskMode || cwModem) {
-                state = RLCompat::beginFsk(radio, mhz, Config.fsk.bitRate / 1000.0f, Config.fsk.deviation / 1000.0f, Config.fsk.rxBw / 1000.0f, 10, 16, BOARD_TCXO_V);
+            const int  baud  = rf.baud   ? rf.baud   : Config.fsk.bitRate;
+            const long devHz = rf.devHz  ? rf.devHz  : Config.fsk.deviation;
+            const long bwHz  = rf.rxBwHz ? rf.rxBwHz : Config.fsk.rxBw;
+            static long loadedDev = 0, loadedBw = 0;
+            if (force || !modemStarted || !fskMode || cwModem || baud != fskBaudNow || devHz != loadedDev || bwHz != loadedBw) {
+                state = RLCompat::beginFsk(radio, mhz, baud / 1000.0f, devHz / 1000.0f, bwHz / 1000.0f, 10, 16, BOARD_TCXO_V);
                 if (state != RADIOLIB_ERR_NONE) return state;
                 uint8_t noSync[1] = { 0 };
                 radio.setSyncWord(noSync, 0);                       // sin sincronismo ni preambulo: todos los bits van al decodificador
@@ -429,6 +440,7 @@ namespace LoRa_Utils {
                 fskMode      = true;
                 cwModem      = false;
                 modemStarted = true;
+                fskBaudNow   = baud; loadedDev = devHz; loadedBw = bwHz;
             }
             radio.setFrequency(correctedHz(rf.freqHz));             // begin() recibe MHz en coma flotante: se fija en Hz ya corregida
             fskDecoder.reset();
@@ -458,16 +470,18 @@ namespace LoRa_Utils {
     int         currentMode()    { return curMode; }
     int         mainMode()       { return plan.mainId; }
     int         scanCount()      { return RxModes::activeCount(plan); }
-    uint32_t    formatCount(int f) { return (f >= 0 && f < 4) ? fmtCount[f] : 0; }
+    uint32_t    formatCount(int f) { return (f >= 0 && f < 5) ? fmtCount[f] : 0; }
     bool        lastRxOnMain()   { return lastRxMode == plan.mainId; }
     bool        lastRxGated() {                                     // lo recibido en ese modo se sube a APRS-IS
         if (lastRxMode == RxModes::FSK) return Config.igate.gateFsk;
         if (lastRxMode == RxModes::AIS) return Config.igate.gateAis;
+        if (lastRxMode == SAT_MODE)     return Config.sat.gate;
         return true;
     }
 
     // Escaneo: cumplido el tiempo del modo actual, la radio pasa al siguiente. Lo que llegue por los demas mientras tanto se pierde
     static void scanTick() {
+        if (satOn) return;                                          // durante un paso de satelite la radio no se mueve
         const uint32_t dwell = scheduler.dwellMs();
         if (dwell == 0 || millis() - dwellStartMs < dwell) return;
         if (operationDone && !transmitFlag) return;                 // hay un paquete recibido sin leer: primero se lee
@@ -619,7 +633,7 @@ namespace LoRa_Utils {
     }
 
     void changeFreqTx() { applyRf(txRf(false)); }
-    void changeFreqRx() { applyRf(rxRf(curMode)); }
+    void changeFreqRx() { applyRf(listenRf()); }
 
     static bool channelBusy() {
         #if RADIO_HAS_FSK
@@ -686,7 +700,7 @@ namespace LoRa_Utils {
         #endif
         // Se emite en el modo principal: si la radio escucha otra cosa (escaneo o frecuencia cruzada), se cambia y se vuelve
         const Rf txProfile  = txRf(packetIsBeacon && Config.beacon.beaconFreq != 1);
-        const bool retune   = !sameRf(txProfile, rxRf(curMode));
+        const bool retune   = !sameRf(txProfile, listenRf());
         if (retune) {
             #if RADIO_HAS_FSK
             cwStop();
@@ -694,7 +708,7 @@ namespace LoRa_Utils {
             radio.standby();
             if (applyRf(txProfile) != RADIOLIB_ERR_NONE) {
                 Utils::println("Tx profile failed, packet dropped: " + newPacket);
-                applyRf(rxRf(curMode), true);
+                applyRf(listenRf(), true);
                 operationDone = false; transmitFlag = false;
                 startRx();
                 return;
@@ -761,7 +775,7 @@ namespace LoRa_Utils {
         #ifdef INTERNAL_LED_PIN
             if (Config.digi.ecoMode != 1) digitalWrite(INTERNAL_LED_PIN, LOW);      // disabled in Ultra Eco Mode
         #endif
-        if (retune) applyRf(rxRf(curMode));
+        if (retune) applyRf(listenRf());
         if (cadDropped) { operationDone = false; transmitFlag = false; startRx(); }   // no Tx end IRQ will restart Rx
     }
 
@@ -787,13 +801,13 @@ namespace LoRa_Utils {
     static bool acceptPacket(String& packet, int mode, bool withQuality) {
         String sender = packet.substring(3, packet.indexOf(">"));
         if (packet.substring(0,3) != "\x3c\xff\x01" || STATION_Utils::isBlacklisted(sender)) return false;     // avoid processing BlackListed stations
-        const char* label = mode == RxModes::FSK ? "<--- FSK Packet Rx  (RSSI:" : (mode == RxModes::AIS ? "<--- AIS LoRa Rx    (RSSI:" : "<--- LoRa Packet Rx (RSSI:");
+        const char* label = mode == SAT_MODE ? "<--- SAT Packet Rx  (RSSI:" : mode == RxModes::FSK ? "<--- FSK Packet Rx  (RSSI:" : (mode == RxModes::AIS ? "<--- AIS LoRa Rx    (RSSI:" : "<--- LoRa Packet Rx (RSSI:");
         if (withQuality) Utils::println(String(label) + String(rssi) + " | SNR:" + String(snr) + " | FreqErr:" + String(freqError) + ") : " + packet.substring(3));
         else             Utils::println(String(label) + String(rssi) + ") : " + packet.substring(3));
 
         lastAprsPacket = APRSPacketLib::processReceivedPacket(packet.substring(3), rssi, snr, freqError);
         lastRxMode     = mode;
-        fmtCount[mode == RxModes::FSK ? 1 : (mode == RxModes::AIS ? 2 : 0)]++;
+        fmtCount[mode == SAT_MODE ? 4 : mode == RxModes::FSK ? 1 : (mode == RxModes::AIS ? 2 : 0)]++;
         if (Config.digi.ecoMode == 0) {
             if (receivedPackets.size() >= 10) {
                 receivedPackets.erase(receivedPackets.begin());
@@ -805,7 +819,7 @@ namespace LoRa_Utils {
             receivedPacket.RSSI     = rssi;
             receivedPacket.freqError = freqError;
             receivedPacket.SNR      = snr;
-            receivedPacket.format   = RxModes::format(mode);
+            receivedPacket.format   = mode == SAT_MODE ? "sat" : RxModes::format(mode);
             receivedPackets.push_back(receivedPacket);
 
             if (lastAprsPacket.type == 0 || lastAprsPacket.type == 4) {   // 0 = GPS, 4 = Mic-E (only ones with position)
@@ -839,7 +853,7 @@ namespace LoRa_Utils {
                 if (transmitFlag) { transmitFlag = false; startRx(); }
             }
             // tres bloques sin llegar (un bloque son 255 bytes a la velocidad elegida): el chip no sigue solo
-            const uint32_t blockMs = (uint32_t)G3RUH_RX_LEN * 8000UL / (uint32_t)max(Config.fsk.bitRate, 1200);
+            const uint32_t blockMs = (uint32_t)G3RUH_RX_LEN * 8000UL / (uint32_t)max(fskBaudNow, 1200);
             if (fskRun && millis() - fskLastBlockMs > 3 * blockMs + 200) {
                 if (!fskRearm) { fskRearm = true; Utils::println("FSK: the radio does not restart by itself, re-arming after each block"); }
                 startRx();
@@ -850,7 +864,7 @@ namespace LoRa_Utils {
                 rssi = f.rssi; snr = 0; freqError = 0;              // en FSK el chip no da SNR ni error de frecuencia
                 packet = String("\x3c\xff\x01") + tnc2;             // la cabecera LoRa APRS que espera el resto del firmware
                 lastRawFrame.assign(tnc2.c_str(), tnc2.length());
-                if (acceptPacket(packet, RxModes::FSK, false)) return packet;
+                if (acceptPacket(packet, satOn ? SAT_MODE : (int)RxModes::FSK, false)) return packet;
                 packet = "";
             }
             return packet;
@@ -898,6 +912,66 @@ namespace LoRa_Utils {
             }
         }
         return packet;
+    }
+
+    // ---- Satelites (sat_gate.cpp): durante un paso la radio escucha la bajada FSK del satelite, con la frecuencia que
+    // toca por Doppler, y despues vuelve a lo suyo. Las emisiones del modo principal siguen saliendo.
+    bool satAvailable() { return RADIO_HAS_FSK && Config.digi.ecoMode != 1; }
+    bool satActive()    { return satOn; }
+
+    bool satBegin(long hz, int baud) {
+        #if RADIO_HAS_FSK
+        if (satOn || carrierActive()) return false;
+        Rf r = { true, hz, 0, 0, 0 };
+        r.baud   = baud;
+        r.devHz  = max(1000L, (long)baud * 3L / 10L);               // GFSK / GMSK de satelite: desviacion ~0,3 x velocidad
+        r.rxBwHz = 19500L;
+        cwStop();
+        radio.standby();
+        if (applyRf(r) != RADIOLIB_ERR_NONE) {
+            applyRf(rxRf(curMode), true);
+            operationDone = false; transmitFlag = false;
+            startRx();
+            return false;
+        }
+        satRf = r;
+        satOn = true;
+        operationDone = false; transmitFlag = false;
+        startRx();
+        return true;
+        #else
+        (void)hz; (void)baud;
+        return false;
+        #endif
+    }
+
+    bool satTune(long hz) {
+        #if RADIO_HAS_FSK
+        if (!satOn || carrierActive()) return false;
+        cwStop();
+        radio.standby();
+        satRf.freqHz = hz;
+        applyRf(satRf);
+        operationDone = false; transmitFlag = false;
+        startRx();
+        return true;
+        #else
+        (void)hz;
+        return false;
+        #endif
+    }
+
+    void satEnd() {
+        #if RADIO_HAS_FSK
+        if (!satOn) return;
+        satOn = false;
+        cwStop();
+        radio.standby();
+        applyRf(rxRf(curMode), true);
+        dwellStartMs  = millis();
+        operationDone = false; transmitFlag = false;
+        startRx();
+        #endif
     }
 
     void wakeRadio() {

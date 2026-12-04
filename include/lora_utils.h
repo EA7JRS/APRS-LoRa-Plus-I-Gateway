@@ -41,9 +41,14 @@ namespace LoRa_Utils {
     int     currentMode();                  // modo que se esta escuchando (RxModes::Id)
     int     mainMode();                     // modo principal: en el se emite
     int     scanCount();                    // modos activos (1 = escucha fija)
-    uint32_t formatCount(int format);       // aceptados: 0 LoRa, 1 FSK, 2 AIS LoRa, 3 balizas CW
+    uint32_t formatCount(int format);       // aceptados: 0 LoRa, 1 FSK, 2 AIS LoRa, 3 balizas CW, 4 satelite
     bool    lastRxOnMain();                 // el ultimo paquete llego por el modo principal
     bool    lastRxGated();                  // lo recibido en ese modo se sube a APRS-IS
+    bool    satAvailable();                 // esta radio puede escuchar la bajada FSK de un satelite
+    bool    satActive();
+    bool    satBegin(long hz, int baud);    // la radio pasa a la bajada del satelite
+    bool    satTune(long hz);               // nueva frecuencia (Doppler)
+    void    satEnd();                       // vuelve al modo que tocaba
     void    wakeRadio();
     void    sleepRadio();
 

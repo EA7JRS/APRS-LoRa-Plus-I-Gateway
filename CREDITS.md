@@ -36,3 +36,6 @@ Los archivos que vienen de la base conservan su aviso de copyright original; los
 ## Licencia
 
 GNU GPL v3 (ver `LICENSE`). Quien redistribuya o modifique este proyecto debe conservar los avisos de copyright de los autores anteriores y publicar los cambios bajo la misma licencia.
+
+- **SGP4** (propagador de órbitas de David Vallado, licencia MIT; `lib/sat_core/SGP4_LICENSE.txt`) y el núcleo de satélites del tracker APRS LoRa+, para la recepción por satélite.
+- **Datos de satélites**: elementos orbitales de CelesTrak y transmisores de la base de datos de SatNOGS (CC BY-SA 4.0), en el archivo que publica el tracker APRS LoRa+.

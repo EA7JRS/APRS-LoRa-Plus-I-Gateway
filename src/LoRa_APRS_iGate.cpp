@@ -42,6 +42,7 @@ ___________________________________________________________________*/
 #include <Arduino.h>
 #include <WiFiClient.h>
 #include <vector>
+#include "sat_gate.h"
 #include "wsjtx_utils.h"
 #include "online_tasks.h"
 #include "configuration.h"
@@ -227,6 +228,7 @@ void loop() {
 
         DIGI_Utils::loop();
         PSK_Reporter::loop();
+        SAT_Gate::loop();                   // pasos de satelite: la radio se va a la bajada mientras dura el paso
         WSJTX_Utils::loop();                // decodificaciones de un WSJT-X de la red (UDP)
         FW_Update::serialPoll();
         STATION_Utils::processOutputPacketBuffer();

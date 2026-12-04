@@ -18,6 +18,7 @@
 
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include "sat_gate.h"
 #include "wsjtx_utils.h"
 #include "online_tasks.h"
 #include "rx_modes.h"
@@ -100,7 +101,8 @@ namespace WEB_Utils {
         doc["fmt"]["fsk"]   = LoRa_Utils::formatCount(1);
         doc["fmt"]["ais"]   = LoRa_Utils::formatCount(2);
         doc["fmt"]["cw"]    = LoRa_Utils::formatCount(3);
-        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk,cw" : "") + ",wsjtx" + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
+        doc["fmt"]["sat"]   = LoRa_Utils::formatCount(4);
+        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk,cw" : "") + ",wsjtx" + ((SAT_Gate::available() && LoRa_Utils::satAvailable()) ? ",sat" : "") + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
         doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
@@ -318,6 +320,13 @@ namespace WEB_Utils {
         Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
         Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
         Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+        if (request->hasParam("sat.present", true)) {
+            Config.sat.active                   = request->hasParam("sat.active", true);
+            Config.sat.minElevation             = constrain(getParamIntSafe("sat.minElevation", Config.sat.minElevation), 0, 60);
+            Config.sat.follow                   = getParamStringSafe("sat.follow", "");
+            Config.sat.ignore                   = getParamStringSafe("sat.ignore", "");
+            Config.sat.gate                     = request->hasParam("sat.gate", true);
+        }
         if (request->hasParam("wsjtx.present", true)) {
             Config.wsjtx.active                 = request->hasParam("wsjtx.active", true);
             Config.wsjtx.port                   = constrain(getParamIntSafe("wsjtx.port", Config.wsjtx.port), 1024, 65535);
@@ -556,6 +565,11 @@ namespace WEB_Utils {
             server.on("/configuration.json", HTTP_GET, handleReadConfiguration);
             server.on("/configuration.json", HTTP_POST, handleWriteConfiguration);
             server.on("/action", HTTP_POST, handleAction);
+            server.on("/sat.json", HTTP_GET, [](AsyncWebServerRequest *request) {        // satelites: seguidos, pasos y el que se escucha
+                AsyncWebServerResponse *response = request->beginResponse(200, "application/json", SAT_Gate::statusJson());
+                response->addHeader("Cache-Control", "no-store");
+                request->send(response);
+            });
             server.on("/wsjtx.json", HTTP_GET, [](AsyncWebServerRequest *request) {     // lo decodificado por WSJT-X
                 AsyncWebServerResponse *response = request->beginResponse(200, "application/json", WSJTX_Utils::listJson());
                 response->addHeader("Cache-Control", "no-store");

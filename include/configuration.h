@@ -143,6 +143,15 @@ public:
     bool    il2p;               // emitir en IL2P (solo lo leen estaciones IL2P)
 };
 
+class SATCONFIG {               // APRS LoRa+ iGate: recepcion de digipeaters de satelite en 70 cm (placas con HAS_SAT_RX)
+public:
+    bool    active;
+    int     minElevation;       // grados sobre el horizonte para ponerse a escuchar
+    String  follow;             // otros satelites a escuchar ademas de los que anuncian digipeater (nombres, por comas)
+    String  ignore;             // satelites que no se escuchan
+    bool    gate;               // subir a APRS-IS lo recibido
+};
+
 class WSJTXCONFIG {             // APRS LoRa+ iGate: escucha por UDP de lo que decodifica un WSJT-X de la red
 public:
     bool    active;
@@ -307,6 +316,7 @@ public:
     DIGI                    digi;
     PSKREPORTER             pskReporter;
     WSJTXCONFIG             wsjtx;
+    SATCONFIG               sat;
     VALIDATION              validation;
     GPSCONFIG               gps;
     IGATE                   igate;
