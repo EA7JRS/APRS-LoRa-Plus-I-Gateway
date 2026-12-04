@@ -1,6 +1,8 @@
 # Changelog
 
-## Sin publicar (tras la 5.5.4)
+## 5.5.5 — 2026-12-04 (versión preliminar)
+
+Mismo número que el tracker, la caja del rotor, la Display y la app Android 5.5.5. Notas en [docs/releases/RELEASE_5.5.5.md](docs/releases/RELEASE_5.5.5.md).
 
 - **Satélites en 70 cm** (17 placas con 8 MB de flash o más y radio SX1262 / SX1268): el equipo descarga los datos orbitales, calcula los pasos y, mientras un satélite con digipeater AX.25 a 9600 bd está sobre la elevación elegida, escucha su bajada corrigiendo el Doppler. Núcleo de órbitas (SGP4, pasos, Doppler) copiado del tracker. Solo recibe; la ISS en 145,825 MHz queda fuera.
 - **Partición de 8 MB** para esas 17 placas: dos copias de firmware de 3,19 MB. Las placas ya instaladas siguen con su tabla y se actualizan por la WebUI mientras el firmware quepa; la tabla nueva se graba al instalar por USB.
