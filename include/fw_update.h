@@ -30,6 +30,13 @@ namespace FW_Update {
     void   serialPoll();                            // contesta a la linea "APRS-INFO?" (instalador web por USB); llamar desde loop()
     void   registerRoutes(AsyncWebServer& server);  // /api/info y /api/update
 
+    // Imagen que descarga el propio equipo (actualizacion automatica): las mismas comprobaciones que la subida desde la WebUI
+    bool   imageBegin(String& error);
+    bool   imageWrite(const uint8_t* data, size_t len, String& error);
+    bool   imageFinish(String& error);              // valida, comprueba que es para esta placa y la deja activada
+    void   imageAbort();
+    void   rebootSoon(uint32_t afterMs);
+
 }
 
 #endif

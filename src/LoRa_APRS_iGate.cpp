@@ -42,6 +42,7 @@ ___________________________________________________________________*/
 #include <Arduino.h>
 #include <WiFiClient.h>
 #include <vector>
+#include "online_tasks.h"
 #include "configuration.h"
 #include "fw_update.h"
 #include "psk_reporter.h"
@@ -194,6 +195,7 @@ void loop() {
         APRS_IS_Utils::updateWiFiAPRSISDisplayInfo();   // WiFi / APRS-IS status line (wakes display only on status change)
 
         LoRa_Utils::carrierLoop();          // portadora de calibracion de frecuencia (WebUI)
+        Online::loop();                     // validacion del indicativo y actualizacion con la conexion del equipo
 
         String packet = "";
         if (Config.loramodule.rxActive) {

@@ -122,6 +122,10 @@ bool Configuration::writeFile() {
             data["scan"]["p"][i]["on"]              = rxModes.on[i];
             data["scan"]["p"][i]["dwell"]           = rxModes.dwellSec[i];
         }
+        data["update"]["notify"]                    = update.notify;
+        data["update"]["mode"]                      = update.automatic ? "auto" : "manual";
+        data["update"]["windowFrom"]                = update.windowFrom;
+        data["update"]["windowTo"]                  = update.windowTo;
         data["fsk"]["freq"]                         = fsk.freq;
         data["fsk"]["bitRate"]                      = fsk.bitRate;
         data["fsk"]["deviation"]                    = fsk.deviation;
@@ -400,6 +404,10 @@ bool Configuration::readFile() {
                 rxModes.dwellSec[id]    = constrain((int)(slot["dwell"] | def.dwellSec[id]), RxModes::MIN_DWELL, RxModes::MAX_DWELL);
             }
         }
+        update.notify                   = data["update"]["notify"] | true;
+        update.automatic                = String((const char*)(data["update"]["mode"] | "manual")) == "auto";
+        update.windowFrom               = constrain((int)(data["update"]["windowFrom"] | 3), 0, 23);
+        update.windowTo                 = constrain((int)(data["update"]["windowTo"] | 5), 0, 23);
         fsk.freq                        = data["fsk"]["freq"] | 432500000L;
         fsk.bitRate                     = constrain((int)(data["fsk"]["bitRate"] | 9600), 1200, 19200);
         fsk.deviation                   = constrain((int)(data["fsk"]["deviation"] | 3000), 600, 20000);
@@ -689,6 +697,10 @@ void Configuration::setDefaultValues() {
         rxModes.returnMain          = true;
         for (int i = 0; i < RxModes::COUNT; i++) { rxModes.on[i] = def.on[i]; rxModes.dwellSec[i] = def.dwellSec[i]; }
     }
+    update.notify                   = true;
+    update.automatic                = false;
+    update.windowFrom               = 3;
+    update.windowTo                 = 5;
     fsk.freq                        = 432500000L;
     fsk.bitRate                     = 9600;
     fsk.deviation                   = 3000;

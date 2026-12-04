@@ -522,7 +522,22 @@ function validateCall(){
     if(c.r===0){ CFG.validation={callsign:call,dmrId:id}; VAL_ID=""; valDone(T(["Indicativo validado: ","Callsign validated: "])+call+" · DMR ID "+id+T([". Pulsa Guardar.",". Press Save."])); return; }
     CFG.validation={callsign:"",dmrId:0};
     valDone(c.r===2?call+T([" no tiene DMR ID / CCS7 en radioid.net (regístralo allí primero)."," has no DMR ID / CCS7 in radioid.net (register it there first)."]):c.r===3?id+T([" no es un DMR ID / CCS7 de "," is not a DMR ID / CCS7 of "])+call+T([" en radioid.net."," in radioid.net."]):T(["Respuesta inesperada de radioid.net.","Unexpected answer from radioid.net."]));
-  }).catch(function(e){ valDone(typeof e==="number"?T(["radioid.net respondió HTTP ","radioid.net answered HTTP "])+e:T(["Sin conexión con radioid.net: este navegador necesita acceso a Internet (no vale conectado solo al WiFi del equipo).","No connection with radioid.net: this browser needs Internet access (not while joined only to the device's own WiFi)."])); });
+  }).catch(function(e){
+    if(typeof e==="number"){ valDone(T(["radioid.net respondió HTTP ","radioid.net answered HTTP "])+e); return; }
+    // El navegador no llega a radioid.net (movil unido solo al WiFi del equipo): que lo consulte el equipo con su conexion
+    if(cap("online")&&!DEMO){ VAL_WAIT=true; VAL_MSG=T(["Este navegador no tiene Internet: lo consulta el equipo…","This browser has no Internet: the device is asking…"]); render();
+      fetch("action?type=validate&call="+encodeURIComponent(call)+"&id="+id,{method:"POST"}).then(function(r){ if(!r.ok) throw 0; setTimeout(valPoll,1500); }).catch(function(){ VAL_WAIT=false; valDone(T(["No se pudo pedir la validación al equipo.","Could not ask the device to validate."])); });
+      return; }
+    valDone(T(["Sin conexión con radioid.net: este navegador necesita acceso a Internet (no vale conectado solo al WiFi del equipo).","No connection with radioid.net: this browser needs Internet access (not while joined only to the device's own WiFi)."])); });
+}
+var VAL_WAIT=false;
+function valPoll(){ if(VAL_WAIT) getJson("status.json").then(applyStatus).then(function(){ if(VAL_WAIT) setTimeout(valPoll,1500); }).catch(function(){ if(VAL_WAIT) setTimeout(valPoll,2500); }); }
+function valFromDevice(v){
+  if(!VAL_WAIT||v.state===1) return;                  // 1 = el equipo sigue consultando
+  VAL_WAIT=false;
+  if(v.state===2&&v.callsign){ CFG.validation={callsign:v.callsign,dmrId:v.dmrId}; VAL_ID=""; valDone(T(["Indicativo validado por el equipo: ","Callsign validated by the device: "])+v.callsign+" · DMR ID "+v.dmrId+T([". Ya está guardado.",". It is already stored."])); return; }
+  var call=amateurCall(CFG.callsign),id=dmrIdOf(valIdShown());
+  valDone(v.r===2?call+T([" no tiene DMR ID / CCS7 en radioid.net (regístralo allí primero)."," has no DMR ID / CCS7 in radioid.net (register it there first)."]):v.r===3?id+T([" no es un DMR ID / CCS7 de "," is not a DMR ID / CCS7 of "])+call+T([" en radioid.net."," in radioid.net."]):v.r===4?T(["Ni este navegador ni el equipo tienen conexión con radioid.net","Neither this browser nor the device can reach radioid.net"])+(v.http>0?" (HTTP "+v.http+").":"."):T(["Respuesta inesperada de radioid.net.","Unexpected answer from radioid.net."]));
 }
 function curSym(){ return String(CFG.beacon.overlay||"/").charAt(0)+String(CFG.beacon.symbol||"&").charAt(0); }
 function applySym(){ if(CFG.beacon.symbolAuto!==false){ var a=autoSym(); CFG.beacon.overlay=a.charAt(0); CFG.beacon.symbol=a.charAt(1); } }
@@ -535,7 +550,7 @@ function set(k,v){ var p=k.split("."),o=CFG; for(var i=0;i<p.length-1;i++){ if(t
 /* ---------- dibujo ---------- */
 function field(d){
   var k=d[0],ty=d[1],lab=esc(T(d[2])),help=d[3]?"<em>"+esc(T(d[3]))+"</em>":"",v=get(k),w=d[5]?" wide":"";
-  if(ty==="ssid"){ var n=ssidOf(v); return '<label class="f"><span>'+lab+'</span><input type="text" data-k="'+k+'" data-re="1" value="'+esc(v)+'" autocomplete="off"><em>SSID -'+n+': '+esc(T(SSIDUSE[n]||["no válido","not valid"]))+'</em></label>'+(cap("validation")?'<div class="f"><span>'+T(["Validación del indicativo (DMR ID / CCS7)","Callsign validation (DMR ID / CCS7)"])+'</span><div class="chk" style="border:0;padding:4px 0"><span class="lv '+(validated()?"o":"e")+'">'+(validated()?"OK":T(["FALTA","MISSING"]))+'</span><span>'+(validated()?esc(baseCall(CFG.callsign))+' · DMR ID '+esc(CFG.validation.dmrId):T(["Sin validar: el equipo solo recibe","Not validated: the device only receives"]))+'</span></div><div class="row"><input type="text" id="valId" inputmode="numeric" maxlength="7" placeholder="DMR ID / CCS7" value="'+esc(valIdShown())+'" oninput="VAL_ID=this.value.replace(/[^0-9]/g,\'\');this.value=VAL_ID" autocomplete="off" style="max-width:11em"><button type="button" class="btn" data-act="validate">'+T(["Validar","Validate"])+'</button></div>'+(VAL_MSG?'<em>'+esc(VAL_MSG)+'</em>':'')+'<em>'+esc(T(["Escribe el DMR ID / CCS7 (7 cifras) de tu indicativo: se comprueba en radioid.net. Sin validar no transmite por radio ni se conecta a APRS-IS","Enter the DMR ID / CCS7 (7 digits) of your callsign: it is checked at radioid.net. Without validation it does not transmit on RF or connect to APRS-IS"]))+'</em></div>':''); }
+  if(ty==="ssid"){ var n=ssidOf(v); return '<label class="f"><span>'+lab+'</span><input type="text" data-k="'+k+'" data-re="1" value="'+esc(v)+'" autocomplete="off"><em>SSID -'+n+': '+esc(T(SSIDUSE[n]||["no válido","not valid"]))+'</em></label>'+(cap("validation")?'<div class="f"><span>'+T(["Validación del indicativo (DMR ID / CCS7)","Callsign validation (DMR ID / CCS7)"])+'</span><div class="chk" style="border:0;padding:4px 0"><span class="lv '+(validated()?"o":"e")+'">'+(validated()?"OK":T(["FALTA","MISSING"]))+'</span><span>'+(validated()?esc(baseCall(CFG.callsign))+' · DMR ID '+esc(CFG.validation.dmrId):T(["Sin validar: el equipo solo recibe","Not validated: the device only receives"]))+'</span></div><div class="row"><input type="text" id="valId" inputmode="numeric" maxlength="7" placeholder="DMR ID / CCS7" value="'+esc(valIdShown())+'" oninput="VAL_ID=this.value.replace(/[^0-9]/g,\'\');this.value=VAL_ID" autocomplete="off" style="max-width:11em"><button type="button" class="btn" data-act="validate">'+T(["Validar","Validate"])+'</button></div>'+(VAL_MSG?'<em>'+esc(VAL_MSG)+'</em>':'')+'<em>'+esc(T(["Escribe el DMR ID / CCS7 (7 cifras) de tu indicativo: se comprueba en radioid.net, desde este navegador o, si no tiene Internet, desde el equipo. La validación queda guardada y no caduca. Sin validar no transmite por radio ni se conecta a APRS-IS","Enter the DMR ID / CCS7 (7 digits) of your callsign: it is checked at radioid.net, from this browser or, if it has no Internet, from the device. The validation is stored and does not expire. Without validation it does not transmit on RF or connect to APRS-IS"]))+'</em></div>':''); }
   if(ty==="sym"){ applySym(); var cs=curSym(),au=CFG.beacon.symbolAuto!==false,ls=symList(ssidOf(CFG.callsign)).slice(); if(!au&&ls.indexOf(cs)<0) ls.unshift(cs);
     return '<div class="f wide"><span>'+lab+'</span><div class="symrow">'+symIcon(cs,48)+'<select data-sym="1"><option value="auto"'+(au?" selected":"")+'>'+esc(T(["Automático","Automatic"])+": "+symName(autoSym()))+'</option>'+ls.map(function(o){ return '<option value="'+esc(o)+'"'+(!au&&o===cs?" selected":"")+'>'+esc(symName(o))+'</option>'; }).join("")+'</select></div><em>'+esc(T(["Según el SSID y las funciones activas (tablas de símbolos de APRS)","From the SSID and the enabled functions (APRS symbol tables)"]))+'</em><div class="symchips">'+ls.map(function(o){ return '<button type="button" class="symchip'+(o===cs?" on":"")+'" data-symk="'+esc(o)+'">'+symIcon(o,24)+esc(symName(o))+'</button>'; }).join("")+'</div></div>'; }
   if(ty==="srv"){ var au2=CFG.aprs_is.serverAuto!==false,rs=regionalServer(CFG.beacon.latitude,CFG.beacon.longitude),known=SERVERS.some(function(o){return o[0]===v;}),cu=!au2&&!known;
@@ -583,7 +598,8 @@ function customCard(name){
   }
   if(name==="upd"){
     var nw=newer(UPDATE.latest,VERSION);
-    return '<div class="chk"><span class="lv '+(nw?"w":"o")+'">'+(nw?T(["NUEVA","NEW"]):"OK")+'</span><span>'+(nw?T(["Versión ","Version "])+"<b>"+esc(UPDATE.latest)+"</b> "+T(["disponible","available"])+" · "+T(["instalada","installed"])+" "+esc(VERSION)+(UPDATE.notes?"<br><small>"+esc(UPDATE.notes)+"</small>":""):T(["Instalada la ","Installed: "])+esc(VERSION)+" · "+T(["es la última publicada","it is the latest release"]))+'</span></div>'+
+    var st=UPDATE.state===1?'<div class="chk"><span class="lv w">'+(UPDATE.pct||0)+' %</span><span>'+T(["El equipo está descargando e instalando el firmware. No lo apagues.","The device is downloading and installing the firmware. Do not power it off."])+'</span></div>':UPDATE.state===2?'<div class="chk"><span class="lv o">OK</span><span>'+T(["Firmware instalado. El equipo se reinicia.","Firmware installed. The device is rebooting."])+'</span></div>':(UPDATE.state===3&&UPDATE.error)?'<div class="chk"><span class="lv e">!</span><span>'+T(["La última instalación del equipo falló: ","The device's last installation failed: "])+esc(UPDATE.error)+'</span></div>':'';
+    return st+'<div class="chk"><span class="lv '+(nw?"w":"o")+'">'+(nw?T(["NUEVA","NEW"]):"OK")+'</span><span>'+(nw?T(["Versión ","Version "])+"<b>"+esc(UPDATE.latest)+"</b> "+T(["disponible","available"])+" · "+T(["instalada","installed"])+" "+esc(VERSION)+(UPDATE.notes?"<br><small>"+esc(UPDATE.notes)+"</small>":""):T(["Instalada la ","Installed: "])+esc(VERSION)+" · "+T(["es la última publicada","it is the latest release"]))+'</span></div>'+
       '<div class="row" style="margin:12px 0 16px">'+(nw?'<button class="btn pri" data-act="install">'+T(["Instalar la ","Install "])+esc(UPDATE.latest)+'</button>':'')+'<button class="btn" data-act="check">'+T(["Buscar ahora","Check now"])+'</button>'+'<label class="btn" style="cursor:pointer">'+T(["Instalar desde un archivo .bin","Install from a .bin file"])+'<input type="file" id="fwFile" accept=".bin" hidden></label></div>';
   }
   return "";
@@ -790,11 +806,15 @@ function checkUpdate(manual){
   fetch(SITE+"latest.json",{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
     var b=j.boards&&j.boards[BOARD]; UPDATE.latest=b?b.version:""; UPDATE.notes=""; UPDATE.ota=!!(b&&b.ota); render();
     if(manual) toast(!b?T(["Aún no hay firmware publicado para esta placa.","No firmware published for this board yet."]):newer(b.version,VERSION)?T(["Hay una versión nueva: ","New version available: "])+b.version:T(["Tienes la última versión.","You have the latest version."]));
-  }).catch(function(){ if(manual) toast(T(["No se pudo consultar: este navegador necesita acceso a Internet.","Could not check: this browser needs Internet access."])); });
+  }).catch(function(){
+    if(cap("online")){ fetch("action?type=update-check",{method:"POST"}); if(manual) toast(T(["Este navegador no tiene Internet: lo mira el equipo. Vuelve a esta página en unos segundos.","This browser has no Internet: the device is checking. Come back to this page in a few seconds."])); return; }
+    if(manual) toast(T(["No se pudo consultar: este navegador necesita acceso a Internet.","Could not check: this browser needs Internet access."])); });
 }
 function installUpdate(){
   fetch(SITE+"firmware/"+BOARD+"/firmware.bin",{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ uploadFw(b); })
-   .catch(function(){ toast(T(["No se pudo descargar el firmware.","Could not download the firmware."])); });
+   .catch(function(){
+     if(cap("online")){ fetch("action?type=update-install",{method:"POST"}); toast(T(["Este navegador no tiene Internet: lo descarga e instala el equipo.","This browser has no Internet: the device downloads and installs it."])); return; }
+     toast(T(["No se pudo descargar el firmware.","Could not download the firmware."])); });
 }
 function deviceAction(act){
   if(act==="check"){ checkUpdate(true); return T(["Buscando…","Checking…"]); }
@@ -816,6 +836,7 @@ function formBody(){
   var aps=CFG.wifi.AP.filter(function(a){ return a.ssid; });
   put("wifi.APs",aps.length); aps.forEach(function(a,i){ put("wifi.AP."+i+".ssid",a.ssid); put("wifi.AP."+i+".password",a.password); });
   put("startupDelay",CFG.other.startupDelay||0);
+  if(CAPS&&CAPS.indexOf("autoupd")>=0){ put("update.present","1"); if(CFG.update.notify) put("update.notify","1"); put("update.mode",CFG.update.mode); put("update.windowFrom",CFG.update.windowFrom); put("update.windowTo",CFG.update.windowTo); }
   if(CAPS&&CAPS.indexOf("modes")>=0){ put("modes.present","1"); fixModes(); if(CFG.scan.returnMain) put("scan.returnMain","1");
     CFG.scan.p.forEach(function(p){ if(p.on) put("scan."+p.id+".on","1"); put("scan."+p.id+".dwell",p.dwell); }); }
   if(CAPS&&CAPS.indexOf("gnss")>=0) put("gps.present","1");     // solo las placas con receptor configurable guardan el grupo GNSS
@@ -854,7 +875,8 @@ function applyStatus(s){
   ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.fmt) merge(STATUS.fmt,s.fmt);
-  if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update) merge(UPDATE,s.update);
+  if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update){ var u=s.update; if(u.latest){ UPDATE.latest=u.latest; UPDATE.ota=!!u.ota; } UPDATE.state=u.state||0; UPDATE.pct=u.pct||0; UPDATE.error=u.error||""; }
+  if(s.validation) valFromDevice(s.validation);
 }
 function refresh(){                                 // estado, paquetes y estaciones del equipo
   return getJson("status.json").then(applyStatus).then(function(){ return getJson("stations.json"); }).then(function(st){

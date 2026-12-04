@@ -110,6 +110,14 @@ public:
     bool    gateAis;            // subir a APRS-IS lo recibido en el perfil AIS LoRa / MAPRS
 };
 
+class UPDATECONFIG {            // APRS LoRa+ iGate: avisos y actualizacion automatica del firmware
+public:
+    bool    notify;             // el equipo mira si hay version nueva (cada 6 h)
+    bool    automatic;          // la instala el solo dentro de la franja horaria
+    int     windowFrom;         // hora local del equipo (NTP), 0..23
+    int     windowTo;
+};
+
 class RXMODES {                 // APRS LoRa+ iGate: modos de recepcion (lib/aprs_gate/rx_modes.h). Indices = RxModes::Id
 public:
     String  mainMode;           // "lora1", "lora2", "fsk", "ais"
@@ -287,6 +295,7 @@ public:
     GPSCONFIG               gps;
     IGATE                   igate;
     RXMODES                 rxModes;
+    UPDATECONFIG            update;
     FSKCONFIG               fsk;
     LoraModule              loramodule;
     Display                 display;

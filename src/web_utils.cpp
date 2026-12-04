@@ -18,6 +18,7 @@
 
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include "online_tasks.h"
 #include "rx_modes.h"
 #include "network_manager.h"
 #include "configuration.h"
@@ -84,13 +85,14 @@ namespace WEB_Utils {
         JsonDocument doc;
         doc["version"]      = versionNumber;
         doc["board"]        = FW_Update::boardId();
+        Online::fillStatus(doc);
         doc["mode"]         = RxModes::name(LoRa_Utils::currentMode());     // modo que se escucha ahora mismo
         doc["mainMode"]     = RxModes::name(LoRa_Utils::mainMode());
         doc["scan"]         = LoRa_Utils::scanCount();
         doc["fmt"]["lora"]  = LoRa_Utils::formatCount(0);
         doc["fmt"]["fsk"]   = LoRa_Utils::formatCount(1);
         doc["fmt"]["ais"]   = LoRa_Utils::formatCount(2);
-        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
+        doc["caps"]         = String("digi,igate,psk,emergency,validation,iaru,freqcal,modes") + ((LoRa_Utils::supportedModes() & (1u << RxModes::FSK)) ? ",fsk" : "") + (Online::available() ? ",online,autoupd" : "") + (GNSS_Config::available() ? ",gnss" : "") + (LoRa_Utils::carrierSupported() ? ",carrier" : "");
         doc["carrier"]      = LoRa_Utils::carrierActive();
         doc["iaruRegion"]   = LoRa_Utils::iaruRegion();         // la que usa el equipo: la elegida o la de su posicion
         if (GNSS_Config::available()) {                         // 0 sin respuesta, 1 u-blox M10, 2 L76K; antena: 1 OK, 2 abierta, 3 corto
@@ -308,6 +310,12 @@ namespace WEB_Utils {
         Config.igate.maxHops                = constrain(getParamIntSafe("igate.maxHops", Config.igate.maxHops), 0, 7);
         Config.igate.txLimitPerMin          = constrain(getParamIntSafe("igate.txLimitPerMin", Config.igate.txLimitPerMin), 0, 30);
         Config.igate.courtesyPosit          = request->hasParam("igate.courtesyPosit", true);
+        if (request->hasParam("update.present", true)) {
+            Config.update.notify                = request->hasParam("update.notify", true);
+            Config.update.automatic             = getParamStringSafe("update.mode", "manual") == "auto";
+            Config.update.windowFrom            = constrain(getParamIntSafe("update.windowFrom", Config.update.windowFrom), 0, 23);
+            Config.update.windowTo              = constrain(getParamIntSafe("update.windowTo", Config.update.windowTo), 0, 23);
+        }
         if (request->hasParam("modes.present", true)) {     // la WebUI que conoce los modos manda el grupo entero
             Config.igate.gateFsk                = request->hasParam("igate.gateFsk", true);
             Config.igate.gateAis                = request->hasParam("igate.gateAis", true);
@@ -502,6 +510,17 @@ namespace WEB_Utils {
             else if (result == 1)   request->send(409, "text/plain", "This radio chip cannot emit a carrier");
             else if (result == 2)   request->send(403, "text/plain", "Callsign not validated or transmission disabled");
             else                    request->send(409, "text/plain", "Carrier already on");
+        } else if (type == "validate") {                // el equipo consulta radioid.net con su conexion; el resultado va en status.json
+            const String call = request->hasParam("call", false) ? request->getParam("call", false)->value() : Config.callsign;
+            const uint32_t id = request->hasParam("id", false) ? (uint32_t)request->getParam("id", false)->value().toInt() : 0;
+            if (!Online::available()) request->send(503, "text/plain", "Not available in this build");
+            else { Online::requestValidation(call, id); request->send(200, "text/plain", "Validation started"); }
+        } else if (type == "update-check") {
+            Online::requestUpdateCheck();
+            request->send(200, "text/plain", "Checking");
+        } else if (type == "update-install") {
+            Online::requestInstall();
+            request->send(200, "text/plain", "Installing");
         } else if (type == "reboot") {
             displayToggle(false);
             ESP.restart();

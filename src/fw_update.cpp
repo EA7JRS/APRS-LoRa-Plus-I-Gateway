@@ -156,6 +156,54 @@ namespace FW_Update {
         }
     }
 
+    bool imageBegin(String& error) {
+        if (busy) { error = "Another update is in progress"; return false; }
+        memset(&up, 0, sizeof(up));
+        snprintf(up.prefix, sizeof(up.prefix), "%s", BOARD_MARKER_PREFIX);
+        up.prefixLen = strlen(up.prefix);
+        if (!(up.part = targetPartition()))    uploadFail("This board has no second firmware slot: use the USB installer");
+        else if (esp_ota_begin(up.part, OTA_WITH_SEQUENTIAL_WRITES, &up.handle) != ESP_OK) uploadFail("Could not prepare the flash");
+        else {
+            up.started = true;
+            busy = true;
+            displayToggle(true);
+            lastScreenOn = millis();
+            displayShow("", "", "  Firmware update", "", "  downloading...", "", "", 0);
+        }
+        if (up.failed) error = up.error;
+        return !up.failed;
+    }
+
+    bool imageWrite(const uint8_t* data, size_t len, String& error) {
+        if (!up.started || up.failed) { error = up.failed ? up.error : "Update not started"; return false; }
+        scanForBoardId(data, len);
+        if (esp_ota_write(up.handle, data, len) != ESP_OK) uploadFail("The file is not a valid firmware for this chip");
+        else up.written += len;
+        if (up.failed) error = up.error;
+        return !up.failed;
+    }
+
+    bool imageFinish(String& error) {
+        if (!up.started || up.failed) { error = up.failed ? up.error : "Update not started"; return false; }
+        if (up.written < 100000)                        uploadFail("The file is too small to be a firmware");
+        else if (esp_ota_end(up.handle) != ESP_OK)      { up.done = true; uploadFail("The firmware image is not valid"); }
+        else {
+            up.done = true;
+            if (!up.idDone)                             uploadFail("This file does not say which board it is for");
+            else if (strcmp(up.id, APRS_BOARD_ID) != 0) uploadFail("This firmware is for another board");
+            else if (esp_ota_set_boot_partition(up.part) != ESP_OK) uploadFail("Could not activate the new firmware");
+        }
+        if (up.failed) error = up.error;
+        return !up.failed;
+    }
+
+    void imageAbort() { uploadFail("Cancelled"); }
+
+    void rebootSoon(uint32_t afterMs) {
+        displayShow("", "", "  Firmware update", "", "  done, rebooting", "", "", 0);
+        reboot(afterMs);
+    }
+
     String infoJson() {
         JsonDocument doc;
         doc["name"]         = "APRS LoRa+ iGate";
