@@ -46,6 +46,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 h2{font-size:1.25rem;margin:2px 0 4px}
 .lead{color:var(--dim);margin:0 0 16px;font-size:.9rem}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:16px;align-items:stretch}
+.duo>.card{margin-bottom:0;min-width:0}
 .card h3{font-size:1rem;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .card h3::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--accent)}
 .card>p{color:var(--dim);font-size:.84rem;margin:0 0 12px}
@@ -632,13 +634,14 @@ function panel(){
     (CAPS?tile(["Estaciones oídas","Stations heard"],STATIONS.length,["por radio","on RF"]):tile(["Oídos por radio","Heard on RF"],s.rfRx,["paquetes","packets"]))+tile(["Radio → IS","RF → IS"],s.isUp)+tile(["IS → Radio","IS → RF"],s.isDown)+
     tile(["Digipeteados","Digipeated"],s.digi)+tile(["Duplicados","Duplicates"],s.dupes,["descartados","dropped"])+
     (cap("busy")?tile(["Canal ocupado","Channel busy"],s.busy+" %",["CAD, última hora","CAD, last hour"]):'')+tile(["En marcha","Uptime"],s.uptime,["WiFi "+s.wifi+" dBm","WiFi "+s.wifi+" dBm"])+'</div>';
+  h+='<div class="duo">';
   if(cap("modes")){
     h+='<div class="card"><h3>'+T(["Formatos recibidos","Formats received"])+'</h3><p>'+T(["Escucha actual: ","Listening now: "])+'<b>'+esc(T(PROF[CFG.radio.mode]))+'</b>'+(scanOn()?' · '+T(["escaneo activo","scan on"]):'')+'</p>';
   ["lora","fsk","ais","sat","cw"].filter(fmtAvail).forEach(function(f){ var n=s.fmt[f]||0; h+='<div class="row" style="margin:7px 0"><span style="width:58px">'+chip(f)+'</span><div class="bar" style="flex:1"><i style="width:'+Math.max(2,Math.round(100*n/tot))+'%"></i></div><span class="mono" style="width:48px;text-align:right">'+n+'</span></div>'; });
   h+='</div>'; }
+  var rec=dxRecord(); h+=dxCard(rec)+'</div>';
   h+=satCard();
   h+=wsjtCard();
-  var rec=dxRecord(); h+=dxCard(rec);
   h+='<div class="card"><h3>'+T(["Últimos paquetes","Last packets"])+'</h3><div class="tw"><table><tr><th>'+T(["Hora","Time"])+'</th><th>'+T(["Formato","Format"])+'</th><th>'+T(["Estación","Station"])+'</th><th>S</th><th>RSSI</th><th>SNR</th><th>'+T(["Dist.","Dist."])+'</th><th>'+T(["Rumbo","Bearing"])+'</th><th>'+T(["Acción","Action"])+'</th><th>'+T(["Paquete","Packet"])+'</th></tr>';
   PACKETS.forEach(function(p){ h+='<tr><td class="mono">'+p.t+'</td><td>'+chip(p.f)+'</td><td>'+(p.sym?symIcon(p.sym,24)+' ':'')+'<b>'+esc(p.from)+'</b></td><td>'+sMeter(p.rssi)+'</td><td>'+(p.rssi==null?"–":p.rssi)+'</td><td>'+(p.snr==null?"–":p.snr)+'</td>'+dxCells(p,rec)+'<td>'+p.act.map(function(a){ return a==="dup"?T(["duplicado","duplicate"]):a; }).join(" + ")+'</td><td class="raw">'+esc(p.raw)+'</td></tr>'; });
   return h+'</table></div></div>';
@@ -762,7 +765,7 @@ function acerca(){
    '<p><a href="https://github.com/EA7JRS/APRS-LoRa-Plus-I-Gateway">GitHub</a> · <a href="https://ea7jrs.github.io/APRS-LoRa-Plus/">'+T(["Página del proyecto","Project page"])+'</a> · <a href="https://www.qrz.com/db/EA7JRS">QRZ.com</a> · <a href="https://www.youtube.com/@EA7JRS">YouTube</a></p>'+
    '<p><a class="donate" href="https://paypal.me/ea7jrs">PayPal.me · '+T(["Donar","Donate"])+'</a></p></div>';
 }
-function render(){
+function render(){ applyTheme();
   document.documentElement.lang=LANG;
   document.getElementById("langBtn").textContent=LANG==="es"?"EN":"ES";
   document.getElementById("saveBtn").textContent=T(["Guardar","Save"]);
@@ -894,9 +897,24 @@ function fsIcon(){ var i=document.getElementById("fsIco"); if(i) i.setAttribute(
 if(FS_EL.requestFullscreen||FS_EL.webkitRequestFullscreen){ document.getElementById("fsBtn").hidden=false; document.addEventListener("fullscreenchange",fsIcon); document.addEventListener("webkitfullscreenchange",fsIcon); }
 
 /* ---------- tema ---------- */
-var THEMES=[["system",["Sistema","System"]],["light",["Claro","Light"]],["dark",["Oscuro","Dark"]],["night",["Nocturno (rojo)","Night (red)"]]];
-function themeMode(){ var m=null; try{ m=localStorage.getItem("igTheme"); }catch(e){} return m||"system"; }
-function applyTheme(){ var m=themeMode(); if(m==="system") m=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark"; document.documentElement.setAttribute("data-theme",m); }
+// ---- SUN BEGIN ----
+// Altura del sol en grados (formulas de baja precision del Astronomical Almanac, error < 0,05 grados)
+function sunAltitude(lat,lon,ms){ var R=Math.PI/180, n=ms/86400000+2440587.5-2451545.0,
+  g=(357.528+0.9856003*n)*R, l=(280.460+0.9856474*n+1.915*Math.sin(g)+0.020*Math.sin(2*g))*R, e=(23.439-0.0000004*n)*R,
+  ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)), dec=Math.asin(Math.sin(e)*Math.sin(l)),
+  ha=(18.697374558+24.06570982441908*n)*15*R+lon*R-ra;
+  return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(ha))/R; }
+// De dia: sol por encima del horizonte (-0,833 por la refraccion y el radio del disco). Sin posicion, de 7 a 19 h del navegador
+function isDaytime(lat,lon,ms,localHour){ if(isFinite(lat)&&isFinite(lon)&&(Math.abs(lat)>0.001||Math.abs(lon)>0.001)) return sunAltitude(lat,lon,ms)>-0.833;
+  return localHour>=7&&localHour<19; }
+// ---- SUN END ----
+var THEMES=[["auto",["Automático (día / noche)","Automatic (day / night)"]],["system",["Sistema","System"]],["light",["Claro","Light"]],["dark",["Oscuro","Dark"]],["night",["Nocturno (rojo)","Night (red)"]]];
+function themeMode(){ var m=null; try{ m=localStorage.getItem("igTheme"); }catch(e){} return m||"auto"; }
+function applyTheme(){ var m=themeMode();
+  if(m==="auto"){ var d=new Date(), b=(typeof CFG==="object"&&CFG&&CFG.beacon)||{}; m=isDaytime(+b.latitude,+b.longitude,d.getTime(),d.getHours()+d.getMinutes()/60)?"light":"dark"; }
+  else if(m==="system") m=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";
+  if(document.documentElement.getAttribute("data-theme")!==m) document.documentElement.setAttribute("data-theme",m); }
+setInterval(applyTheme,60000);
 function setTheme(m){ try{ localStorage.setItem("igTheme",m); }catch(e){} applyTheme(); themeMenu(); document.getElementById("themeMenu").classList.remove("open"); }
 function themeMenu(){ var c=themeMode(); document.getElementById("themeMenu").innerHTML=THEMES.map(function(t){ return '<button data-th="'+t[0]+'"'+(t[0]===c?' class="on"':'')+'>'+T(t[1])+'</button>'; }).join(""); }
 function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] instanceof Array)&&a[k]&&typeof a[k]==="object") merge(a[k],b[k]); else a[k]=b[k]; } }

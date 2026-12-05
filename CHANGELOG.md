@@ -2,6 +2,8 @@
 
 ## Sin publicar (tras la 5.5.5)
 
+- **WebUI, tema automático**: opción nueva *Automático (día / noche)*, de serie para quien no haya elegido tema: claro mientras el sol está sobre el horizonte en la posición de la estación y oscuro de noche (sin posición, claro de 7 a 19 h). Se revisa cada minuto. *Sistema* sigue disponible.
+- **WebUI, Panel**: *Formatos recibidos* y *Récord de distancia por modo* en la misma fila (una debajo de otra en pantallas estrechas).
 - **FakeTec, desatendida**: vigilancia por hardware (`wdt`, 60 s), reinicio de la radio si lleva mucho sin oír nada o deja de contestar (`rxwd`, 60 min) y ahorro de energía (`sleep`: el procesador duerme entre paquetes y lo despierta la radio, que sigue siempre a la escucha). Los tres activados de serie. `status` enseña el tiempo en marcha y el motivo del último reinicio. Sin probar en hardware.
 
 ## 5.5.5 — 2026-12-04 (versión preliminar)
