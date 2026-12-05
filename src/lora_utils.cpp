@@ -49,6 +49,7 @@
 #include "display.h"
 #include "utils.h"
 #include "thermal_utils.h"
+#include "aprs_tocall.h"
 
 
 extern Configuration    Config;
@@ -372,7 +373,7 @@ namespace LoRa_Utils {
         int hh = 0, mm = 0, ss = 0;
         const bool timed = Utils::utcNow(hh, mm, ss);
         const String object = String(CwSpot::object(spot, hh, mm, ss, Config.cwRx.freq, level, wpm).c_str());
-        const String line   = Config.callsign + ">APLJRT:" + object;
+        const String line   = Config.callsign + ">" APRS_TOCALL ":" + object;
         Utils::println("<--- CW beacon       : " + String(spot.call.c_str()) + " " + String(spot.locator.c_str()) + " (" + String(level) + " dBm, SNR " + String(snrDb) + " dB, " + String(wpm) + " wpm)");
         fmtCount[3]++;
         if (Config.digi.ecoMode == 0) {
@@ -390,7 +391,7 @@ namespace LoRa_Utils {
         }
         PSK_Reporter::addSpot(String(spot.call.c_str()), String(spot.locator.c_str()), (uint32_t)Config.cwRx.freq, snrDb, "CW");
         if (timed && Config.igate.gateCw && Config.aprs_is.active && passcodeValid && !backupDigiMode) {
-            APRS_IS_Utils::upload(Config.callsign + ">APLJRT,TCPIP*:" + object);     // objeto propio de la estacion: no viene de un paquete de radio
+            APRS_IS_Utils::upload(Config.callsign + ">" APRS_TOCALL ",TCPIP*:" + object);     // objeto propio de la estacion: no viene de un paquete de radio
         }
     }
     #endif

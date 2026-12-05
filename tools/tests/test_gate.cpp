@@ -153,17 +153,17 @@ int main() {
     ok("rf2is RFONLY", rfToIs(parse("EA7KDU-7>APLJRT,RFONLY:!pos"), "EA7JRS-10", true, g) == GATE_NO_PATH);
     ok("rf2is TCPIP", rfToIs(parse("EA7KDU-7>APLJRT,TCPIP*:!pos"), "EA7JRS-10", true, g) == GATE_NO_PATH);
     ok("rf2is query", rfToIs(parse("EA7KDU-7>APLJRT:?IGATE?"), "EA7JRS-10", true, g) == GATE_NO_QUERY);
-    ok("rf2is own", rfToIs(parse("EA7JRS-10>APLJRT:!pos"), "EA7JRS-10", true, g) == GATE_NO_OWN);
+    ok("rf2is own", rfToIs(parse("EA7JRS-10>APLJRG:!pos"), "EA7JRS-10", true, g) == GATE_NO_OWN);
     ok("rf2is 3rd from IS", rfToIs(parse("EA7AAA-10>APLJRT:}EA5XYZ>APRS,TCPIP,EA7AAA-10*::EA7KDU-7 :hi"), "EA7JRS-10", true, g) == GATE_NO_PATH);
     ok("rf2is 3rd from RF", rfToIs(parse("EA7AAA-1>APLJRT:}EA5XYZ>APRS,WIDE1-1:!pos"), "EA7JRS-10", true, g) == GATE_OK);
     eq("rf2is 3rd inner", g, "EA5XYZ>APRS,WIDE1-1,qAR,EA7JRS-10:!pos");
 
     // --- IS -> RF
-    IsToRfConfig ic; ic.mycall = "EA7JRS-10"; ic.tocall = "APLJRT"; ic.path = "WIDE1-1";
+    IsToRfConfig ic; ic.mycall = "EA7JRS-10"; ic.tocall = "APLJRG"; ic.path = "WIDE1-1";
     HeardTable h2(8);
     h2.heard("EA7KDU-7", 0, 1000);
     ok("is2rf msg", isToRf(parse("EA5XYZ>APRS,TCPIP*,qAC,T2SPAIN::EA7KDU-7 :QSL 73{12"), ic, h2, 2000, g) == GATE_OK);
-    eq("is2rf third party", g, "EA7JRS-10>APLJRT,WIDE1-1:}EA5XYZ>APRS,TCPIP,EA7JRS-10*::EA7KDU-7 :QSL 73{12");
+    eq("is2rf third party", g, "EA7JRS-10>APLJRG,WIDE1-1:}EA5XYZ>APRS,TCPIP,EA7JRS-10*::EA7KDU-7 :QSL 73{12");
     ok("is2rf not heard", isToRf(parse("EA5XYZ>APRS,TCPIP*::EA7NONE  :hi"), ic, h2, 2000, g) == GATE_NO_NOTHEARD);
     h2.heard("EA7LOC", 0, 1500);
     ok("is2rf sender local", isToRf(parse("EA7LOC>APRS,TCPIP*::EA7KDU-7 :hi"), ic, h2, 2000, g) == GATE_NO_LOCAL);
@@ -198,16 +198,16 @@ int main() {
 
     // --- baliza horaria
     {
-        std::string p = "EA7JRS-10>APLJRT,WIDE2-1:=L5L!!<*e7&  Q";
+        std::string p = "EA7JRS-10>APLJRG,WIDE2-1:=L5L!!<*e7&  Q";
         ok("stamp ok", stampPosition(p, 9, 3, 7));
-        eq("stamp =", p.c_str(), "EA7JRS-10>APLJRT,WIDE2-1:@090307hL5L!!<*e7&  Q");
+        eq("stamp =", p.c_str(), "EA7JRS-10>APLJRG,WIDE2-1:@090307hL5L!!<*e7&  Q");
         ok("stamp twice", !stampPosition(p, 9, 3, 8));
-        std::string q = "EA7JRS-10>APLJRT:!4903.50N/07201.75W-x";
+        std::string q = "EA7JRS-10>APLJRG:!4903.50N/07201.75W-x";
         ok("stamp ! ok", stampPosition(q, 23, 59, 59));
-        eq("stamp !", q.c_str(), "EA7JRS-10>APLJRT:/235959h4903.50N/07201.75W-x");
-        std::string r = "EA7JRS-10>APLJRT:>status", r0 = r;
+        eq("stamp !", q.c_str(), "EA7JRS-10>APLJRG:/235959h4903.50N/07201.75W-x");
+        std::string r = "EA7JRS-10>APLJRG:>status", r0 = r;
         ok("stamp status", !stampPosition(r, 1, 2, 3) && r == r0);
-        std::string t = "EA7JRS-10>APLJRT:=L5L!!<*e7&  Q", t0 = t;
+        std::string t = "EA7JRS-10>APLJRG:=L5L!!<*e7&  Q", t0 = t;
         ok("stamp bad hour", !stampPosition(t, 24, 0, 0) && t == t0);
         ok("stamp bad second", !stampPosition(t, 0, 0, 60) && t == t0);
         std::string u = "no colon";

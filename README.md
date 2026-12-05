@@ -41,7 +41,6 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 - Actualización automática con franja horaria (el aviso de versión nueva y la instalación desde la WebUI ya están).
 - Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
 - Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
-- Identificador APRS propio (de momento usa `APLJRT`, el del tracker).
 - Manuales en PDF.
 
 ## Placas

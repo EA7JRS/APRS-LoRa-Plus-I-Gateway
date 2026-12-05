@@ -76,11 +76,11 @@ int main() {
     eq("position", positionField(49.0583333, -72.0291667, '/', '-'), "4903.50N/07201.75W-");
     eq("position south east", positionField(-33.9, 151.2, 'L', '#'), "3354.00SL15112.00E#");
     eq("position rounding at the pole", positionField(89.99999, 179.99999, '/', '#'), "9000.00N/18000.00E#");
-    eq("beacon", beacon(b, "APLJRT"), "EA7JRS-1>APLJRT:!3631.79NL00617.56W#APRS LoRa+ Digi");
+    eq("beacon", beacon(b, "APLJRG"), "EA7JRS-1>APLJRG:!3631.79NL00617.56W#APRS LoRa+ Digi");
     b.beaconPath = "WIDE2-1"; b.symAuto = false; b.symbol = "/#";
-    eq("beacon with path and symbol", beacon(b, "APLJRT"), "EA7JRS-1>APLJRT,WIDE2-1:!3631.79N/00617.56W#APRS LoRa+ Digi");
+    eq("beacon with path and symbol", beacon(b, "APLJRG"), "EA7JRS-1>APLJRG,WIDE2-1:!3631.79N/00617.56W#APRS LoRa+ Digi");
     Config nopos = ready(); nopos.lat = 0; nopos.lon = 0;
-    eq("no beacon without position", beacon(nopos, "APLJRT"), "");
+    eq("no beacon without position", beacon(nopos, "APLJRG"), "");
 
     // --- region y avisos
     Config r = ready();
