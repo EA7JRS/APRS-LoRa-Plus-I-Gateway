@@ -66,7 +66,7 @@ El **símbolo** se elige solo a partir del SSID y de lo que tengas activado, y l
 
 Puedes elegir a mano otro de los símbolos válidos para tu SSID. El **comentario** va con la posición; el **estado** es un paquete aparte. No pongas el mismo texto en los dos: se emitiría dos veces.
 
-**Receptor GNSS de la placa.** Solo en las placas que lo admiten (hoy, la LilyGO T-Beam S3 Supreme, con u-blox M10 o Quectel L76K); en las demás estas tarjetas no aparecen. Son los mismos ajustes que en los trackers APRS LoRa+ y se envían al receptor al arrancar, con *Usar el GPS de la placa* activado. La tarjeta muestra qué receptor se ha detectado y, en el L76K, el estado de la antena.
+**Receptor GNSS de la placa** (en **Sistema**). Solo en las placas que lo admiten (hoy, la LilyGO T-Beam S3 Supreme, con u-blox M10 o Quectel L76K); en las demás estas tarjetas no aparecen. Son los mismos ajustes que en los trackers APRS LoRa+ y se envían al receptor al arrancar, con *Usar el GPS de la placa* activado. La tarjeta muestra qué receptor se ha detectado y, en el L76K, el estado de la antena.
 
 - **u-blox M10:** constelaciones (GPS, Galileo, BeiDou, GLONASS, QZSS, SBAS), opciones de SBAS, AssistNow Autonomous, modelo dinámico, cadencia (de 1 a 10 s), elevación mínima, retención en estático y salida de pulso (PPS). Reglas del receptor: SBAS y QZSS necesitan GPS; BeiDou y GLONASS no pueden ir a la vez; *Comprobar* lo avisa antes de guardar.
 - **Quectel L76K:** GPS, BeiDou y GLONASS en cualquier combinación (QZSS siempre activo; sin Galileo ni SBAS) y salida NMEA reducida. Funciona a 1 Hz.
