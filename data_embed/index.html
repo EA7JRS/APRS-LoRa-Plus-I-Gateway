@@ -368,7 +368,7 @@ var SECTIONS = [
    {h:["Syslog","Syslog"],f:[
      ["syslog.active","b",["Enviar registro","Send log"]],["syslog.server","t",["Servidor","Server"]],["syslog.port","n",["Puerto","Port"]],["syslog.logBeaconOverTCPIP","b",["Registrar la baliza por TCP/IP","Log beacon over TCP/IP"]]]}]},
  {id:"sistema",g:2,ico:"M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .500-1.500-1.500.500-2-3-1-1 2h-2l-1-2-3 1 .500 2L7 8 5 7.500 4 10.500 6 12l-2 1.500 1 3 2-.500L8.500 17.500l-.500 2 3 1 1-2h2l1 2 3-1-.500-2L19 16l2 .500",n:["Sistema","System"],
-  lead:["Pantalla, batería, sensores, receptor GNSS, gestión remota y acceso.","Display, battery, sensors, GNSS receiver, remote management and access."],
+  lead:["Pantalla, batería, sensores, gestión remota y acceso.","Display, battery, sensors, remote management and access."],
   cards:[
    {h:["Actualización del firmware","Firmware update"],p:["Al abrir esta página se consulta la versión publicada en el instalador web de APRS LoRa+. El equipo solo instala un firmware hecho para esta misma placa.","Opening this page checks the version published on the APRS LoRa+ web installer. The device only installs firmware built for this same board."],custom:"upd",f:[
      ["update.notify","b",["Avisar cuando haya una versión nueva","Notify when a new version is available"],null,null,0,"autoupd"],
@@ -382,6 +382,13 @@ var SECTIONS = [
      ["battery.useExternalI2CSensor","b",["Sensor I2C (INA219)","I2C sensor (INA219)"]],["battery.externalVoltagePin","n",["Pin de medida","Measure pin"]],["battery.voltageDividerR1","n","R1 (kΩ)"],["battery.voltageDividerR2","n","R2 (kΩ)"],
      ["battery.sendVoltageAsTelemetry","b",["Como telemetría APRS","As APRS telemetry"]]]},
    {h:["Sensor meteorológico","Weather sensor"],f:[["wxsensor.active","b",["Enviar datos meteo (BME280 / BMP280 / BME680 / AHT / Si7021)","Send weather data (BME280 / BMP280 / BME680 / AHT / Si7021)"]],["wxsensor.heightCorrection","n",["Altura sobre el mar (m)","Height above sea level (m)"]],["wxsensor.temperatureCorrection","n",["Corrección de temperatura (°C)","Temperature correction (°C)"]]]},
+   {h:["Gestión remota","Remote management"],p:["Órdenes por mensaje APRS de los indicativos autorizados.","Commands by APRS message from authorised callsigns."],f:[["remoteManagement.managers","t",["Indicativos autorizados","Authorised callsigns"],null,null,1],["remoteManagement.rfOnly","b",["Solo por radio","RF only"]]]},
+   {h:["Acceso y reinicio","Access & reboot"],f:[["webadmin.active","b",["Pedir usuario y clave en la WebUI","Ask for user and password in the WebUI"]],["webadmin.username","t",["Usuario","User"]],["webadmin.password","p",["Clave","Password"]],
+     ["other.rebootMode","b",["Reinicio periódico","Periodic reboot"]],["other.rebootModeTime","n",["Cada (h)","Every (h)"]],["other.startupDelay","n",["Retardo de arranque (min)","Startup delay (min)"]]]},
+   {h:["Copia de la configuración y reinicio","Configuration backup & reboot"],custom:"fw"}]},
+ {id:"gps",g:2,cap:"gnss",ico:"M12 3v3M12 18v3M3 12h3M18 12h3M12 17a5 5 0 100-10 5 5 0 000 10zM12 13a1 1 0 100-2 1 1 0 000 2z",n:["GPS","GPS"],
+  lead:["Receptor GNSS de la placa: constelaciones, navegación y pulso.","Board GNSS receiver: constellations, navigation and pulse."],
+  cards:[
    {h:["Receptor GNSS de la placa","Board GNSS receiver"],cap:"gnss",custom:"gnss",p:["u-blox M10 o Quectel L76K: los mismos ajustes que en los trackers APRS LoRa+. Se envían al receptor al arrancar, con «Usar el GPS de la placa» activado.","u-blox M10 or Quectel L76K: the same settings as on the APRS LoRa+ trackers. They are sent to the receiver at start-up, with \"Use the board GPS\" on."],f:[
      ["gps.useGps","b","GPS"],["gps.useGalileo","b",["Galileo (M10)","Galileo (M10)"]],["gps.useBeidou","b","BeiDou"],["gps.useGlonass","b","GLONASS"],
      ["gps.useQzss","b",["QZSS (M10; en el L76K siempre activo)","QZSS (M10; always on in the L76K)"]],["gps.useSbas","b",["SBAS: EGNOS / WAAS (M10)","SBAS: EGNOS / WAAS (M10)"]],
@@ -400,11 +407,7 @@ var SECTIONS = [
      ["gps.ppsLenMs","n",["Anchura del pulso (ms)","Pulse length (ms)"]],
      ["gps.ppsRising","b",["Flanco de subida al inicio del segundo","Rising edge at the start of the second"]],
      ["gps.ppsCableDelayNs","n",["Retardo del cable de antena (ns)","Antenna cable delay (ns)"]],
-     ["gps.ppsUserDelayNs","n",["Retardo de usuario (ns)","User delay (ns)"]]]},
-   {h:["Gestión remota","Remote management"],p:["Órdenes por mensaje APRS de los indicativos autorizados.","Commands by APRS message from authorised callsigns."],f:[["remoteManagement.managers","t",["Indicativos autorizados","Authorised callsigns"],null,null,1],["remoteManagement.rfOnly","b",["Solo por radio","RF only"]]]},
-   {h:["Acceso y reinicio","Access & reboot"],f:[["webadmin.active","b",["Pedir usuario y clave en la WebUI","Ask for user and password in the WebUI"]],["webadmin.username","t",["Usuario","User"]],["webadmin.password","p",["Clave","Password"]],
-     ["other.rebootMode","b",["Reinicio periódico","Periodic reboot"]],["other.rebootModeTime","n",["Cada (h)","Every (h)"]],["other.startupDelay","n",["Retardo de arranque (min)","Startup delay (min)"]]]},
-   {h:["Copia de la configuración y reinicio","Configuration backup & reboot"],custom:"fw"}]},
+     ["gps.ppsUserDelayNs","n",["Retardo de usuario (ns)","User delay (ns)"]]]}]},
  {id:"comprobar",g:2,ico:"M4 12l5 5L20 6",n:["Comprobar","Config check"]},
  {id:"acerca",g:2,ico:"M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.500h.01",n:["Acerca de","About"]}
 ];
@@ -774,11 +777,11 @@ function render(){ applyTheme();
   document.getElementById("saveBtn").textContent=T(["Guardar","Save"]);
   document.getElementById("fsBtn").title=T(["Pantalla completa","Fullscreen"]);
   document.getElementById("sub").textContent="iGate / Digipeater · "+VERSION+" · "+CFG.callsign;
-  var cur=(location.hash||"").slice(1); if(!SECTIONS.some(function(s){return s.id===cur;})) cur="panel";
+  var cur=(location.hash||"").slice(1); if(!SECTIONS.some(function(s){return s.id===cur&&cap(s.cap);})) cur="panel";
   var nav="",g=-1,open=navOpen(),gb=document.getElementById("gearBtn");
   gb.title=T(open?["Recoger Estación y Sistema","Hide Station and System"]:["Desplegar Estación y Sistema","Show Station and System"]);
   gb.className="tbtn"+(open?" on":"")+(!open&&CFG.update.notify&&newer(UPDATE.latest,VERSION)?" warn":"");
-  SECTIONS.forEach(function(s){ if(s.g>0&&!open&&s.id!==cur) return;
+  SECTIONS.forEach(function(s){ if(!cap(s.cap)||(s.g>0&&!open&&s.id!==cur)) return;
     if(s.g!==g){ g=s.g; nav+='<div class="glabel">'+T(GROUPS[g])+'</div>'; }
     nav+='<button class="nav'+(s.id===cur?" on":"")+'" data-go="'+s.id+'"><svg viewBox="0 0 24 24"><path d="'+s.ico+'"/></svg>'+esc(T(s.n))+(s.id==="panel"&&(STATUS.emergencies||[]).length?' <span class="dot bad" style="margin:0 0 0 4px"></span>':'')+(s.id==="sistema"&&CFG.update.notify&&newer(UPDATE.latest,VERSION)?' <span class="dot" style="background:var(--warn);margin:0 0 0 4px"></span>':'')+'</button>'; });
   document.getElementById("side").innerHTML=nav;

@@ -66,7 +66,7 @@ The **symbol** is chosen automatically from the SSID and the enabled functions, 
 
 You can pick another of the symbols valid for your SSID by hand. The **comment** travels with the position; the **status** is a separate packet. Do not put the same text in both: it would be sent twice.
 
-**Board GNSS receiver** (in **System**). Only on the boards that support it (today, the LilyGO T-Beam S3 Supreme, with a u-blox M10 or a Quectel L76K); on the others these cards are not shown. They are the same settings as on the APRS LoRa+ trackers and are sent to the receiver at start-up, with *Use the board GPS* on. The card shows which receiver was detected and, on the L76K, the antenna status.
+**Board GNSS receiver** (**GPS** section, in the *System* block). Only on the boards that support it (today, the LilyGO T-Beam S3 Supreme, with a u-blox M10 or a Quectel L76K); on the others these cards are not shown. They are the same settings as on the APRS LoRa+ trackers and are sent to the receiver at start-up, with *Use the board GPS* on. The card shows which receiver was detected and, on the L76K, the antenna status.
 
 - **u-blox M10:** constellations (GPS, Galileo, BeiDou, GLONASS, QZSS, SBAS), SBAS options, AssistNow Autonomous, dynamic model, update rate (1 to 10 s), minimum elevation, static hold and pulse output (PPS). Receiver rules: SBAS and QZSS need GPS; BeiDou and GLONASS cannot be on together; *Check* warns before saving.
 - **Quectel L76K:** GPS, BeiDou and GLONASS in any combination (QZSS always on; no Galileo or SBAS) and lean NMEA output. It runs at 1 Hz.
