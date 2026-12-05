@@ -27,6 +27,15 @@ Las 17 placas con 8 MB de flash o más estrenan tabla de particiones: las ya ins
 
 - La recepción de SSDV: un iGate / digipeater desatendido no la necesita.
 
+## Relanzada el 2026-12-05
+
+Los ficheros de esta release se han vuelto a generar con estas correcciones; el número de versión no cambia.
+
+- **Identificador APRS propio**: `APLJRG` (antes el del tracker, `APLJRT`).
+- **Comentario predefinido** de la baliza: «APRS LoRa+ iGate v5.5.5»; sigue a la versión instalada mientras no se cambie.
+- **WebUI**: tema *Automático (día / noche)*; engranaje en la cabecera que despliega *Estación* y *Sistema*; sección **GPS** dentro de *Sistema*; *Formatos recibidos* y *Récord de distancia por modo* en la misma fila.
+- **FakeTec**: vigilancia (watchdog), reinicio de la radio y ahorro de energía.
+
 El detalle de cada punto está en el [CHANGELOG](../../CHANGELOG.md).
 
 ---
@@ -59,5 +68,14 @@ The 17 boards with 8 MB of flash or more get a new partition table: boards alrea
 ## Removed
 
 - SSDV reception: an unattended iGate / digipeater does not need it.
+
+## Re-released on 2026-12-05
+
+The files of this release were generated again with these fixes; the version number does not change.
+
+- **Own APRS identifier**: `APLJRG` (the tracker's `APLJRT` before).
+- **Default beacon comment**: "APRS LoRa+ iGate v5.5.5"; it follows the installed version while it is left unchanged.
+- **Web UI**: *Automatic (day / night)* theme; a gear in the header that shows *Station* and *System*; a **GPS** section inside *System*; *Formats received* and *Distance record by mode* on the same row.
+- **FakeTec**: watchdog, radio restart and power saving.
 
 Details of each item are in the [CHANGELOG](../../CHANGELOG.md).

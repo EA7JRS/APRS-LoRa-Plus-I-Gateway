@@ -1,6 +1,8 @@
 # Changelog
 
-## Sin publicar (tras la 5.5.5)
+## 5.5.5, relanzada el 2026-12-05
+
+La release v5.5.5 se ha vuelto a generar con estos cambios; el número de versión no cambia.
 
 - **WebUI, tema automático**: opción nueva *Automático (día / noche)*, de serie para quien no haya elegido tema: claro mientras el sol está sobre el horizonte en la posición de la estación y oscuro de noche (sin posición, claro de 7 a 19 h). Se revisa cada minuto. *Sistema* sigue disponible.
 - **WebUI, ajustes**: botón de engranaje en la cabecera que despliega y recoge los bloques *Estación* y *Sistema* de la columna izquierda. Recogidos, la columna enseña solo *Monitor*; el navegador recuerda cómo se dejó.
