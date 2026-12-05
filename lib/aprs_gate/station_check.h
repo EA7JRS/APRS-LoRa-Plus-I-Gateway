@@ -27,6 +27,10 @@ namespace StationCheck {
     Result checkId(const std::vector<RadioIdEntry>& results, const std::string& base, uint32_t id);
 
     bool newerVersion(const std::string& candidate, const std::string& current);    // "5.5.10" > "5.5.4"
+    // Comentario predefinido de la baliza, "APRS LoRa+ iGate v5.5.5". Si el guardado es uno de los predefinidos
+    // (el de otra version, el que no llevaba numero o el "LoRa APRS" de origen) se pone al dia; el del usuario no se toca.
+    std::string defaultComment(const std::string& version);
+    std::string refreshComment(const std::string& stored, const std::string& version);
     bool inWindow(int hour, int from, int to);          // franja [from, to) en horas; cruza la medianoche; from == to = nunca
 
 }

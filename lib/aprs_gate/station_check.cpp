@@ -79,4 +79,18 @@ namespace StationCheck {
         return hour >= from || hour < to;                                   // cruza la medianoche
     }
 
+    std::string defaultComment(const std::string& version) { return "APRS LoRa+ iGate v" + version; }
+
+    std::string refreshComment(const std::string& stored, const std::string& version) {
+        static const std::string base = "APRS LoRa+ iGate";
+        if (stored == "LoRa APRS" || stored == base) return defaultComment(version);
+        if (stored.size() > base.size() + 2 && stored.compare(0, base.size() + 2, base + " v") == 0) {
+            const std::string v = stored.substr(base.size() + 2);
+            bool digit = false;
+            for (char c : v) { if (c >= '0' && c <= '9') digit = true; else if (c != '.') return stored; }
+            if (digit) return defaultComment(version);
+        }
+        return stored;
+    }
+
 }

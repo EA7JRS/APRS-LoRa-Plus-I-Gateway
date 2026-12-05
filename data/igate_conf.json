@@ -10,7 +10,7 @@
     "beacon": {
         "latitude": 0.0,
         "longitude": 0.0,
-        "comment": "APRS LoRa+ iGate",
+        "comment": "APRS LoRa+ iGate v5.5.5",
         "interval": 15,
         "overlay": "L",
         "symbol": "&",

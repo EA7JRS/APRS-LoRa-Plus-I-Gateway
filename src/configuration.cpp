@@ -32,6 +32,9 @@
 #include "configuration.h"
 #include "board_pinout.h"
 #include "display.h"
+#include "station_check.h"
+
+extern String versionNumber;
 
 
 bool shouldSleepStop = true;
@@ -373,6 +376,10 @@ bool Configuration::readFile() {
         beacon.latitude                 = data["beacon"]["latitude"] | 0.0;
         beacon.longitude                = data["beacon"]["longitude"] | 0.0;
         beacon.comment                  = data["beacon"]["comment"] | "LoRa APRS";
+        {   // El comentario predefinido lleva la version instalada y la sigue mientras no se cambie (Manuel - EA7JRS)
+            const String fresh = StationCheck::refreshComment(beacon.comment.c_str(), versionNumber.c_str()).c_str();
+            if (fresh != beacon.comment) { beacon.comment = fresh; needsRewrite = true; }
+        }
         beacon.rfCommentEveryXBeacons   = data["beacon"]["rfCommentEveryXBeacons"] | 1;
         beacon.interval                 = data["beacon"]["interval"] | 15;
         beacon.overlay                  = data["beacon"]["overlay"] | "L";
@@ -681,7 +688,7 @@ void Configuration::setDefaultValues() {
     aprs_is.objectsToRF             = false;
     aprs_is.is2Metadata             = false;
 
-    beacon.comment                  = "LoRa APRS";
+    beacon.comment                  = StationCheck::defaultComment(versionNumber.c_str()).c_str();
     beacon.rfCommentEveryXBeacons   = 1;
     beacon.latitude                 = 0.0;
     beacon.longitude                = 0.0;

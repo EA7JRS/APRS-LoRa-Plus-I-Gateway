@@ -58,6 +58,14 @@ int main() {
     CHECK("sin franja", !inWindow(3, 3, 3));
     CHECK("hora mala", !inWindow(24, 0, 23) && !inWindow(-1, 0, 23));
 
+    CHECK("comentario predefinido", defaultComment("5.5.5") == "APRS LoRa+ iGate v5.5.5");
+    CHECK("de origen", refreshComment("LoRa APRS", "5.5.5") == "APRS LoRa+ iGate v5.5.5");
+    CHECK("sin numero", refreshComment("APRS LoRa+ iGate", "5.5.5") == "APRS LoRa+ iGate v5.5.5");
+    CHECK("de otra version", refreshComment("APRS LoRa+ iGate v5.5.4", "5.5.10") == "APRS LoRa+ iGate v5.5.10");
+    CHECK("ya al dia", refreshComment("APRS LoRa+ iGate v5.5.5", "5.5.5") == "APRS LoRa+ iGate v5.5.5");
+    CHECK("el del usuario no se toca", refreshComment("iGate de Cadiz", "5.5.5") == "iGate de Cadiz" && refreshComment("", "5.5.5") == "");
+    CHECK("con texto detras no se toca", refreshComment("APRS LoRa+ iGate v5.5.4 Cadiz", "5.5.5") == "APRS LoRa+ iGate v5.5.4 Cadiz" && refreshComment("APRS LoRa+ iGate v", "5.5.5") == "APRS LoRa+ iGate v" && refreshComment("APRS LoRa+ iGate vX", "5.5.5") == "APRS LoRa+ iGate vX");
+
     printf(bad ? "%d FALLOS\n" : "%d comprobaciones correctas\n", bad ? bad : ok);
     return bad ? 1 : 0;
 }
