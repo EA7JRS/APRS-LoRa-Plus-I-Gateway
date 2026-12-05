@@ -97,6 +97,9 @@ td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Co
 .menu.open{display:block}
 .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:7px;padding:8px 10px;cursor:pointer}
 .menu button:hover,.menu button.on{background:var(--panel2)}
+.menu hr{border:0;border-top:1px solid var(--border);margin:5px 4px}
+.menu button.danger{color:var(--accent)}
+#gearMenu{min-width:230px}
 .about img{background:#fff;border-radius:8px;padding:6px}
 .donate{display:inline-flex;align-items:center;gap:8px;background:#0070e0;color:#fff!important;border-radius:999px;padding:8px 18px;font-weight:700;text-decoration:none}
 .sym{position:relative;display:inline-block;flex:none;background-repeat:no-repeat;vertical-align:middle}.sym i{position:absolute;inset:0;background-repeat:no-repeat}
@@ -125,8 +128,10 @@ td.raw{white-space:normal;word-break:break-all;font-family:ui-monospace,Menlo,Co
   <button class="tbtn" id="langBtn" title="Idioma / Language">EN</button>
   <button class="tbtn" id="themeBtn" aria-label="Theme"><svg viewBox="0 0 20 20" width="16" height="16" style="vertical-align:-3px;pointer-events:none"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 010 16z" fill="currentColor"/></svg></button>
   <button class="tbtn" id="fsBtn" aria-label="Fullscreen" hidden><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;pointer-events:none"><path id="fsIco" d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button>
+  <button class="tbtn" id="gearBtn" aria-label="Functions"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;pointer-events:none"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 00.330 1.820l.060.060a2 2 0 11-2.830 2.830l-.060-.060a1.650 1.650 0 00-1.820-.330 1.650 1.650 0 00-1 1.510V21a2 2 0 11-4 0v-.090a1.650 1.650 0 00-1-1.510 1.650 1.650 0 00-1.820.330l-.060.060a2 2 0 11-2.830-2.830l.060-.060a1.650 1.650 0 00.330-1.820 1.650 1.650 0 00-1.510-1H3a2 2 0 110-4h.090a1.650 1.650 0 001.510-1 1.650 1.650 0 00-.330-1.820l-.060-.060a2 2 0 112.830-2.830l.060.060a1.650 1.650 0 001.820.330h0a1.650 1.650 0 001-1.510V3a2 2 0 114 0v.090a1.650 1.650 0 001 1.510h0a1.650 1.650 0 001.820-.330l.060-.060a2 2 0 112.830 2.830l-.060.060a1.650 1.650 0 00-.330 1.820v0a1.650 1.650 0 001.510 1H21a2 2 0 110 4h-.090a1.650 1.650 0 00-1.510 1z"/></svg></button>
   <button class="save" id="saveBtn"></button>
   <div class="menu" id="themeMenu"></div>
+  <div class="menu" id="gearMenu"></div>
 </header>
 <div class="shell">
   <nav class="side" id="side"></nav>
@@ -797,13 +802,20 @@ document.addEventListener("change",function(e){ var el=e.target,k=el.getAttribut
   if(k==="callsign") v=String(v).toUpperCase().trim();
   set(k,v); fixModes(); applySym(); if(el.getAttribute("data-re")) render(); if(k==="callsign") document.getElementById("sub").textContent="iGate / Digipeater · "+VERSION+" · "+CFG.callsign; });
 document.addEventListener("click",function(e){
-  var b=e.target.closest?e.target.closest("button"):null; if(!b){ document.getElementById("themeMenu").classList.remove("open"); return; }
+  var b=e.target.closest?e.target.closest("button"):null; if(!b){ closeMenus(); return; }
   var go=b.getAttribute("data-go"),act=b.getAttribute("data-act"),th=b.getAttribute("data-th");
   var sk=b.getAttribute("data-symk"); if(sk){ CFG.beacon.symbolAuto=(sk===autoSym()); CFG.beacon.overlay=sk.charAt(0); CFG.beacon.symbol=sk.charAt(1); render(); return; }
-  if(go){ location.hash=go; window.scrollTo(0,0); return; }
+  var gm=b.getAttribute("data-gm");
+  if(gm){ closeMenus();
+    if(gm==="reboot"&&!confirm(T(["¿Reiniciar el equipo? Lo que no hayas guardado se pierde.","Reboot the device? Anything not saved is lost."]))) return;
+    if(gm==="check"&&cap("online")) location.hash="sistema";
+    if(DEMO){ toast(T(["Vista previa: sin equipo conectado.","Preview: no device connected."])); return; }
+    var gt=deviceAction(gm); if(gt) toast(gt); return; }
+  if(go){ closeMenus(); location.hash=go; window.scrollTo(0,0); return; }
   if(th){ setTheme(th); return; }
   if(b.id==="langBtn"){ LANG=LANG==="es"?"en":"es"; try{ localStorage.setItem("igLang",LANG); }catch(x){} render(); themeMenu(); return; }
-  if(b.id==="themeBtn"){ document.getElementById("themeMenu").classList.toggle("open"); return; }
+  if(b.id==="themeBtn"){ document.getElementById("gearMenu").classList.remove("open"); document.getElementById("themeMenu").classList.toggle("open"); return; }
+  if(b.id==="gearBtn"){ document.getElementById("themeMenu").classList.remove("open"); gearMenu(); document.getElementById("gearMenu").classList.toggle("open"); return; }
   if(b.id==="fsBtn"){ toggleFs(); return; }
   if(b.id==="saveBtn"){ save(); return; }
   if(act==="addap"){ CFG.wifi.AP.push({ssid:"",password:""}); render(); }
@@ -917,6 +929,22 @@ function applyTheme(){ var m=themeMode();
 setInterval(applyTheme,60000);
 function setTheme(m){ try{ localStorage.setItem("igTheme",m); }catch(e){} applyTheme(); themeMenu(); document.getElementById("themeMenu").classList.remove("open"); }
 function themeMenu(){ var c=themeMode(); document.getElementById("themeMenu").innerHTML=THEMES.map(function(t){ return '<button data-th="'+t[0]+'"'+(t[0]===c?' class="on"':'')+'>'+T(t[1])+'</button>'; }).join(""); }
+/* ---------- funciones (engranaje de la cabecera) ---------- */
+function closeMenus(){ document.getElementById("themeMenu").classList.remove("open"); document.getElementById("gearMenu").classList.remove("open"); }
+function gearMenu(){ var h='';
+  function go(id,t){ h+='<button data-go="'+id+'">'+T(t)+'</button>'; }
+  function act(id,t,cls){ h+='<button data-gm="'+id+'"'+(cls?' class="'+cls+'"':'')+'>'+T(t)+'</button>'; }
+  go("comprobar",["Comprobar la configuración","Check the configuration"]);
+  act("check",["Buscar actualización","Check for updates"]);
+  h+='<hr>';
+  act("backup",["Descargar la configuración","Download the configuration"]);
+  act("restore",["Restaurar la configuración","Restore the configuration"]);
+  h+='<hr>';
+  go("sistema",["Sistema","System"]);
+  go("acerca",["Acerca de","About"]);
+  h+='<hr>';
+  act("reboot",["Reiniciar el equipo","Reboot the device"],"danger");
+  document.getElementById("gearMenu").innerHTML=h; }
 function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==="object"&&!(b[k] instanceof Array)&&a[k]&&typeof a[k]==="object") merge(a[k],b[k]); else a[k]=b[k]; } }
 
 /* ---------- arranque: datos del equipo o, si no hay equipo, vista previa ---------- */
