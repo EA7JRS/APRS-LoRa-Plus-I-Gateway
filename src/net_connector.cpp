@@ -4,8 +4,8 @@
  * Licensed under the GNU General Public License, version 3 or later.
  */
 #include <atomic>
+#include "net_connector.h"                 // primero Arduino: IPAddress.h declara INADDR_NONE, que lwIP define como macro
 #include <lwip/netdb.h>
-#include "net_connector.h"
 
 
 namespace NetConnector {
