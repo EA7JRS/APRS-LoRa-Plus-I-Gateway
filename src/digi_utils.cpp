@@ -278,7 +278,7 @@ namespace DIGI_Utils {
         }
         if (Config.digi.viscousSec > 0 && digiViscous.hold(key, loraPacket.c_str(), now, (uint32_t)Config.digi.viscousSec * 1000UL)) return;   // espera
         digiStats.repeated++;
-        STATION_Utils::addToOutputPacketBuffer(loraPacket);
+        STATION_Utils::addToOutputPacketBuffer(loraPacket, false, true);
         if (Config.digi.ecoMode != 1) displayToggle(true);
         lastScreenOn = millis();
     }
@@ -287,7 +287,7 @@ namespace DIGI_Utils {
         std::string due;
         while (digiViscous.pop(millis(), due)) {    // nadie mas lo repitio: sale ahora
             digiStats.repeated++;
-            STATION_Utils::addToOutputPacketBuffer(String(due.c_str()));
+            STATION_Utils::addToOutputPacketBuffer(String(due.c_str()), false, true);
         }
     }
 

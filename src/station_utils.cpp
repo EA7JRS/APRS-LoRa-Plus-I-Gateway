@@ -23,6 +23,8 @@
 #include "lora_utils.h"
 #include "display.h"
 #include "utils.h"
+#include "tx_queue.h"
+#include "health_utils.h"
 #include <vector>
 
 
@@ -35,12 +37,9 @@ std::vector<String>             blacklist;
 std::vector<String>             managers;
 std::vector<LastHeardStation>   lastHeardObjects;
 
-struct OutputPacketBuffer {
-    String      packet;
-    bool        isBeacon;
-    OutputPacketBuffer(const String& p, bool b) : packet(p), isBeacon(b) {}
-};
-std::vector<OutputPacketBuffer> outputPacketBuffer;
+// APRS LoRa+ iGate (Manuel - EA7JRS): cola de emision con tope, caducidad y prioridad (lib/aprs_gate/tx_queue.h)
+static AprsGate::TxQueue        outputPacketBuffer;
+static STATION_Utils::TxQueueStats txStats = {0, 0, 0, 0, 0};     // copia para la WebUI: la cola solo la toca el bucle principal
 
 struct Packet25SegBuffer {
     uint32_t    receivedTime;
@@ -190,14 +189,19 @@ namespace STATION_Utils {
         return false;
     }
 
+    static void snapshotStats();
+
+    static void transmit(const AprsGate::TxItem& item) {
+        packetIsBeacon = (item.kind == AprsGate::TX_BEACON);
+        LoRa_Utils::sendNewPacket(String(item.packet.c_str()));
+        packetIsBeacon = false;
+    }
+
     void processOutputPacketBufferUltraEcoMode() {
-        size_t currentIndex = 0;
-        while (currentIndex < outputPacketBuffer.size()) {                  // this sends all packets from output buffer
+        AprsGate::TxItem item;
+        while (outputPacketBuffer.pop(millis(), item)) {                    // this sends all packets from output buffer
             delay(3000);                                                    // and cleans buffer to avoid sending packets with time offset
-            if (outputPacketBuffer[currentIndex].isBeacon) packetIsBeacon = true;
-            LoRa_Utils::sendNewPacket(outputPacketBuffer[currentIndex].packet);    // next time it wakes up
-            if (outputPacketBuffer[currentIndex].isBeacon) packetIsBeacon = false;
-            currentIndex++;
+            transmit(item);                                                 // next time it wakes up
         }
         outputPacketBuffer.clear();
         if (pendingTxOff) {
@@ -215,21 +219,16 @@ namespace STATION_Utils {
     }
 
     void processOutputPacketBuffer() {
-        if (outputPacketBuffer.size() > 0) {
-            if (outputPacketBuffer[0].isBeacon) packetIsBeacon = true;
-            LoRa_Utils::sendNewPacket(outputPacketBuffer[0].packet);
-            if (outputPacketBuffer[0].isBeacon) packetIsBeacon = false;
-            outputPacketBuffer.erase(outputPacketBuffer.begin());
-        }
+        AprsGate::TxItem item;
+        if (outputPacketBuffer.pop(millis(), item)) transmit(item);
         if (shouldSleepLowVoltage) {
-            while (outputPacketBuffer.size() > 0) {
-                if (outputPacketBuffer[0].isBeacon) packetIsBeacon = true;
-                LoRa_Utils::sendNewPacket(outputPacketBuffer[0].packet);
-                if (outputPacketBuffer[0].isBeacon) packetIsBeacon = false;
-                outputPacketBuffer.erase(outputPacketBuffer.begin());
+            while (outputPacketBuffer.pop(millis(), item)) {
+                transmit(item);
+                Health::feedWatchdog();
                 delay(4000);
             }
         }
+        snapshotStats();
         if (pendingTxOff && outputPacketBuffer.empty()) {     // answer to ?TX=OFF (and any ack) already sent
             Config.loramodule.txActive  = false;
             pendingTxOff                = false;
@@ -242,9 +241,23 @@ namespace STATION_Utils {
         }
     }
 
-    void addToOutputPacketBuffer(const String& packet, bool flag) {
+    void addToOutputPacketBuffer(const String& packet, bool flag, bool digipeat) {
         if (packet == "") return;                   // never queue an empty packet
-        outputPacketBuffer.emplace_back(OutputPacketBuffer{packet, flag});
+        const uint8_t kind = flag ? AprsGate::TX_BEACON : (digipeat ? AprsGate::TX_DIGI : AprsGate::TX_OTHER);
+        if (!outputPacketBuffer.push(std::string(packet.c_str()), kind, millis())) {
+            Utils::println("Tx queue full, packet dropped: " + packet);
+        }
+        snapshotStats();
     }
+
+    static void snapshotStats() {
+        txStats.size        = outputPacketBuffer.size();
+        txStats.capacity    = outputPacketBuffer.limits().maxItems;
+        txStats.highWater   = outputPacketBuffer.highWater();
+        txStats.expired     = outputPacketBuffer.droppedExpired();
+        txStats.full        = outputPacketBuffer.droppedFull();
+    }
+
+    TxQueueStats txQueueStats() { return txStats; }
 
 }

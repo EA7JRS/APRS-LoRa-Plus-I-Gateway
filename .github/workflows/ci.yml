@@ -16,6 +16,7 @@ jobs:
             - name: Pruebas del motor de reglas
               run: |
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_txqueue.cpp lib/aprs_gate/tx_queue.cpp -o test_txqueue && ./test_txqueue
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_station_check.cpp lib/aprs_gate/station_check.cpp -o test_station_check && ./test_station_check
