@@ -24,6 +24,7 @@
 #include "aprs_is.h"
 #include <string>
 #include "network_manager.h"
+#include "net_connector.h"
 #include "aprs_is_utils.h"
 #include "station_utils.h"
 #include "board_pinout.h"
@@ -131,6 +132,8 @@ namespace APRS_IS_Utils {
     }
 
     // Un intento cada vez, con esperas crecientes (5 s ... 5 min). El nombre se resuelve por DNS en cada intento.
+    // La resolucion y la conexion TCP las hace una tarea aparte (net_connector): el bucle principal sigue leyendo la
+    // radio mientras tanto y aqui solo se recoge el resultado.
     void connect() {
         const uint32_t now = millis();
         if (passcodeRejected) return;
@@ -143,8 +146,23 @@ namespace APRS_IS_Utils {
             Serial.println("APRS-IS: connection lost, next try in " + String(isBackoff.currentDelaySec()) + " s");
             return;
         }
-        if (!isBackoff.ready(now)) return;
+        const NetConnector::Result r = NetConnector::take(NetConnector::APRS_IS, aprsIsClient);
+        if (r == NetConnector::PENDING) return;
+        if (r == NetConnector::FAILED) {
+            isBackoff.failed(now);
+            Serial.println("APRS-IS: connection to " + serverName() + " failed, next try in " + String(isBackoff.currentDelaySec()) + " s");
+            return;
+        }
         const std::string login = AprsIs::loginLine(Config.callsign.c_str(), Config.aprs_is.passcode.c_str(), "APRS-LoRa-Plus-iGate", versionNumber.c_str(), Config.aprs_is.filter.c_str());
+        if (r == NetConnector::DONE) {
+            Serial.println("APRS-IS: connected");
+            isWasConnected  = true;
+            lastServerRx    = now;
+            isBackoff.connected(now);
+            if (login.empty() || !uploadRaw(login)) aprsIsClient.stop();    // se anota como caida en la siguiente vuelta
+            return;
+        }
+        if (!isBackoff.ready(now)) return;
         if (login.empty()) {
             Serial.println("APRS-IS: callsign not valid for login");
             isBackoff.failed(now);
@@ -152,18 +170,10 @@ namespace APRS_IS_Utils {
         }
         passcodeValid = false;
         isRxLine.clear();
+        isRxOverflow = false;
         aprsIsClient.stop();
-        Serial.print("Connecting to APRS-IS (" + serverName() + ":" + String(Config.aprs_is.port) + ") ... ");
-        if (!aprsIsClient.connect(serverName().c_str(), Config.aprs_is.port, 4000)) {
-            isBackoff.failed(millis());
-            Serial.println("failed, next try in " + String(isBackoff.currentDelaySec()) + " s");
-            return;
-        }
-        Serial.println("connected");
-        isWasConnected  = true;
-        lastServerRx    = millis();
-        isBackoff.connected(lastServerRx);
-        uploadRaw(login);
+        Serial.println("Connecting to APRS-IS (" + serverName() + ":" + String(Config.aprs_is.port) + ") ...");
+        if (!NetConnector::start(NetConnector::APRS_IS, serverName(), (uint16_t)Config.aprs_is.port, 4000)) isBackoff.failed(now);
     }
 
     void updateWiFiAPRSISDisplayInfo() {
@@ -502,36 +512,49 @@ namespace APRS_IS_Utils {
                 aprsIsClient.stop();                        // connect() anota el corte y espera antes de reintentar
                 return;
             }
-            // Lectura en bytes, sin esperas: las lineas acaban en CR LF y pueden llevar bytes que no son texto
-            int lines = 0, budget = 1024;
-            while (aprsIsClient.available() && budget-- > 0 && lines < 4) {
-                const int c = aprsIsClient.read();
-                if (c < 0) break;
-                if (c == '\n') {
-                    if (!isRxOverflow) {
-                        if (!isRxLine.empty() && isRxLine[isRxLine.size() - 1] == '\r') isRxLine.erase(isRxLine.size() - 1);
-                        processServerLine(isRxLine);
-                        lines++;
+            // Lectura en bytes, sin esperas: las lineas acaban en CR LF y pueden llevar bytes que no son texto.
+            // Se vacia lo que haya llegado (por bloques, hasta 4 KB o 50 ms por vuelta): con un filtro amplio y el bucle
+            // parado mientras se emite por radio, leer pocas lineas por vuelta dejaba atras al servidor y este acaba
+            // cortando a los clientes lentos.
+            static uint8_t chunk[256];
+            int budget = 4096;
+            const uint32_t t0 = millis();
+            while (budget > 0 && (uint32_t)(millis() - t0) < 50) {
+                const int avail = aprsIsClient.available();
+                if (avail <= 0) break;
+                const int n = aprsIsClient.read(chunk, (size_t)(avail < (int)sizeof(chunk) ? avail : (int)sizeof(chunk)));
+                if (n <= 0) break;
+                budget -= n;
+                for (int k = 0; k < n; k++) {
+                    const char c = (char)chunk[k];
+                    if (c == '\n') {
+                        if (!isRxOverflow) {
+                            if (!isRxLine.empty() && isRxLine[isRxLine.size() - 1] == '\r') isRxLine.erase(isRxLine.size() - 1);
+                            processServerLine(isRxLine);
+                        }
+                        isRxLine.clear();
+                        isRxOverflow = false;
+                    } else if (isRxLine.size() < AprsIs::MAX_LINE + 2) {
+                        isRxLine += c;
+                    } else {
+                        isRxOverflow = true;                // linea demasiado larga: se descarta entera
                     }
-                    isRxLine.clear();
-                    isRxOverflow = false;
-                } else if (isRxLine.size() < AprsIs::MAX_LINE + 2) {
-                    isRxLine += (char)c;
-                } else {
-                    isRxOverflow = true;                    // linea demasiado larga: se descarta entera
                 }
             }
         #endif
     }
 
-    void firstConnection() {
-        if (Config.aprs_is.active && networkManager->isConnected() && !aprsIsClient.connected()) {
-            connect();
-            const uint32_t start = millis();                // la respuesta de acceso llega enseguida; no se espera sin fin
-            while (aprsIsClient.connected() && !passcodeValid && !passcodeRejected && millis() - start < 8000) {
+    void firstConnection() {                        // al arrancar se espera un poco a quedar dentro (no sin fin)
+        if (!(Config.aprs_is.active && networkManager->isConnected() && !aprsIsClient.connected())) return;
+        const uint32_t start = millis();
+        while (!passcodeValid && !passcodeRejected && millis() - start < 15000) {
+            if (aprsIsClient.connected()) {
                 listenAPRSIS();
-                delay(10);
+            } else {
+                connect();
+                if (!NetConnector::busy(NetConnector::APRS_IS) && !aprsIsClient.connected() && !isBackoff.ready(millis())) break;   // fallo: sigue el arranque
             }
+            delay(10);
         }
     }
 
