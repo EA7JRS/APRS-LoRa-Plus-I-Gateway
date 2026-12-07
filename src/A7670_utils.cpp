@@ -17,6 +17,7 @@
  */
 
 #include "configuration.h"
+#include "health_utils.h"
 #include "aprs_is_utils.h"
 #include "board_pinout.h"
 #include "A7670_utils.h"
@@ -108,6 +109,7 @@
             //Serial.println(ATMessage);
             int i = 10;
             while (i) {
+                Health::feedWatchdog();
                 if (!validAT) {
                     SerialAT.println(ATMessage);
                 }
@@ -175,21 +177,25 @@
             loginInfo += Config.aprs_is.filter;
             Serial.println("-----> Connecting to APRS IS");
             while (!modemStartUp) {
+                Health::feedWatchdog();     // el modem puede tardar: la espera es intencionada
                 Serial.print("Opening Port...                 ");
                 displayShow(firstLine, "Opening Port...", " ", " ", 0);
                 modemStartUp = checkATResponse("AT+NETOPEN");
                 delay(2000);
             } while (!serverStartUp) {
+                Health::feedWatchdog();     // el modem puede tardar: la espera es intencionada
                 Serial.print("Connecting APRS-IS Server...    ");
                 displayShow(firstLine, "Connecting APRS-IS...", " ", " ", 0);
                 serverStartUp = checkATResponse("AT+CIPOPEN=0,\"TCP\",\"" + String(Config.aprs_is.server) + "\"," + String(Config.aprs_is.port));
                 delay(2000);
             } while (!userBytesSent) {
+                Health::feedWatchdog();     // el modem puede tardar: la espera es intencionada
                 Serial.print("Writing User Login Data       ");
                 displayShow(firstLine, "Connecting APRS-IS...", "---> User Login Data", " ", 0);
                 userBytesSent = checkATResponse("AT+CIPSEND=0," + String(loginInfo.length()+1));
                 delay(2000);
             } while (!modemLoggedToAPRSIS) {
+                Health::feedWatchdog();     // el modem puede tardar: la espera es intencionada
                 Serial.print(".");
                 modemLoggedToAPRSIS = checkATResponse(loginInfo);
                 delay(2000);

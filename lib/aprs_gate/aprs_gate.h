@@ -58,6 +58,7 @@ namespace AprsGate {
         int                         mode        = DIGI_OFF;
         int                         maxN        = 2;        // WIDEn-N: n y N maximos aceptados
         std::vector<std::string>    aliases;                // alias propios (sustitucion, como el indicativo) y alias n-N ("ESP" -> ESPn-N)
+        std::vector<std::string>    owncalls;               // otros indicativos propios (el real si se firma con uno tactico): nunca se repite lo suyo
         bool                        directOnly  = true;     // relleno (WIDE1-1) solo de lo oido en directo
         bool                        trapExcess  = true;     // cortar rutas abusivas en vez de ignorarlas
     };

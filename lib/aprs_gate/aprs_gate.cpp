@@ -125,14 +125,20 @@ namespace AprsGate {
         if (cfg.mode == DIGI_OFF) return DIGI_NO_OFF;
         if (!in.valid || cfg.mycall.empty()) return DIGI_NO_INVALID;
         const std::string me = upper(cfg.mycall);
-        if (upper(in.src) == me) return DIGI_NO_OWN;
+        auto isMe = [&](const std::string& call) {          // el indicativo con el que se firma o cualquier otro propio
+            const std::string u = upper(call);
+            if (u == me) return true;
+            for (size_t k = 0; k < cfg.owncalls.size(); k++) if (!cfg.owncalls[k].empty() && u == upper(cfg.owncalls[k])) return true;
+            return false;
+        };
+        if (isMe(in.src)) return DIGI_NO_OWN;
         const int idx = in.firstUnused();
-        for (int i = 0; i < idx; i++) if (upper(bare(in.path[i])) == me) return DIGI_NO_OWN;        // ya paso por aqui
+        for (int i = 0; i < idx; i++) if (isMe(bare(in.path[i]))) return DIGI_NO_OWN;               // ya paso por aqui
         if (idx >= (int)in.path.size()) return DIGI_NO_PATH;
 
         Packet p = in;
         const std::string el = upper(p.path[idx]);
-        bool substitute = (el == me);                       // me nombran: se sustituye siempre
+        bool substitute = isMe(el);                         // me nombran: se sustituye siempre
         for (size_t a = 0; a < cfg.aliases.size() && !substitute; a++) if (el == upper(cfg.aliases[a])) substitute = true;
         if (substitute) {
             p.path[idx] = me + "*";

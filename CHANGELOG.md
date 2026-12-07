@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.5.6 — 2026-12-07
+
+Mismo número que el tracker 5.5.6. Mejoras de estabilidad para la estación desatendida. Notas en [docs/releases/RELEASE_5.5.6.md](docs/releases/RELEASE_5.5.6.md).
+
+- **Vigilancia (watchdog) del bucle principal**: 60 s. Si el programa se cuelga, el equipo se reinicia solo. Apagada en Ultra Eco, que duerme entre paquetes.
+- **Cola de emisión con tope, caducidad y prioridad**: 16 paquetes como mucho; un repetido caduca a los 30 s, el resto a los 2 min y las balizas propias a los 10 min; primero mensajes y acuses, luego el resto y al final las balizas. Antes no tenía límite y un repetido podía salir con más de medio minuto de retraso.
+- **APRS-IS y MQTT sin parar la radio**: la resolución del nombre y la conexión TCP las hace una tarea aparte. Antes el bucle principal se paraba hasta 4 s (APRS-IS) u 8 s (MQTT) en cada intento y se perdían los paquetes de radio que llegaban mientras tanto.
+- **Lectura de APRS-IS sin atascos**: se vacía lo recibido por bloques (hasta 4 KB o 50 ms por vuelta) en lugar de 4 líneas por vuelta.
+- **WebUI, Sistema → Estado del equipo**: causa del último reinicio, vigilancia, memoria libre / mínima / mayor bloque y cola de emisión.
+- **Digipeater con indicativo táctico**: lo emitido con el indicativo real tampoco se repite.
+- Compila para las 54 placas y la FakeTec; **sin probar en el aire**.
+
 ## 5.5.5, relanzada el 2026-12-05
 
 La release v5.5.5 se ha vuelto a generar con estos cambios; el número de versión no cambia.

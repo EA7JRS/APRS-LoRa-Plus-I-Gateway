@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · Manual de usuario
 
-Versión 5.5.5 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
+Versión 5.5.6 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
 
 > **Versión preliminar.** El firmware compila para todas las placas y su motor de reglas pasa las pruebas en PC, pero todavía no se ha probado en hardware. Úsalo sabiendo que puede tener fallos y cuéntalos en el repositorio.
 
@@ -174,8 +174,9 @@ Protección del canal:
 - **Repeticiones por minuto** y **por estación**.
 - **Cortar rutas abusivas:** un `WIDE7-7` se repite una sola vez y su ruta queda gastada.
 - **Lista negra** de indicativos.
+- **Cola de emisión** con tope (16 paquetes) y caducidad: un paquete repetido que no ha podido salir en 30 s se descarta, porque ya llegaría tarde. Primero salen los mensajes y acuses, luego el resto y al final las balizas propias.
 
-El indicativo propio y los alias que pongas se repiten en cualquier modo.
+El indicativo propio y los alias que pongas se repiten en cualquier modo. Con indicativo táctico, lo emitido con el indicativo real tampoco se repite.
 
 ## 9. Emergencias
 
@@ -215,6 +216,15 @@ La página **Comprobar** revisa la configuración antes de guardar: indicativo, 
 - También puedes instalar un archivo `.bin`.
 - El equipo solo acepta un firmware hecho para su misma placa.
 - Siempre queda el instalador web por USB.
+
+### Estado del equipo
+
+La tarjeta **Estado del equipo** de **Sistema** enseña lo que conviene vigilar en una estación desatendida:
+
+- **Último reinicio** y su causa: encendido, reinicio pedido, fallo del firmware, vigilancia o caída de tensión. Una causa distinta de «encendido» o «reinicio pedido» sale en amarillo.
+- **Vigilancia del bucle principal**: si el programa se queda colgado más de 60 s, el equipo se reinicia solo. En Ultra Eco está apagada, porque el equipo duerme entre paquetes.
+- **Memoria libre**, la mínima desde el arranque y el mayor bloque libre. Si el mayor bloque baja de 16 kB, sale en amarillo.
+- **Cola de emisión**: paquetes en espera, máximo alcanzado, caducados y descartados por falta de sitio.
 
 ## 14. Qué falta todavía
 

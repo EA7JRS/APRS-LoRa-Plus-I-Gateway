@@ -19,6 +19,7 @@
 #include <time.h>
 #include <vector>
 #include "configuration.h"
+#include "health_utils.h"
 #include "network_manager.h"
 #include "station_check.h"
 #include "online_tasks.h"
@@ -112,6 +113,7 @@ namespace Online {
                 delay(5);
             }
             yield();
+            Health::feedWatchdog();             // descarga larga dentro del bucle principal
         }
         http.end();
         return good ? HTTP_CODE_OK : -3;
@@ -223,6 +225,7 @@ namespace Online {
                 delay(5);
             }
             yield();
+            Health::feedWatchdog();             // descarga larga dentro del bucle principal
         }
         http.end();
         if (good && got == total) good = FW_Update::imageFinish(error);

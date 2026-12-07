@@ -64,6 +64,7 @@ namespace DIGI_Utils {
         c.maxN          = Config.digi.maxHops;
         c.directOnly    = Config.digi.directOnly;
         c.trapExcess    = Config.digi.trapExcess;
+        if (Config.tacticalCallsign != "") c.owncalls.push_back(Config.callsign.c_str());   // con tactico, el indicativo real tambien es propio
         int start = 0;
         const String& al = Config.digi.aliases;
         while (start < (int)al.length()) {
@@ -167,6 +168,9 @@ namespace DIGI_Utils {
             String cleanedPath = cleanPath(path);
             if (pathTokenIndex(cleanedPath, stationCallsign) != -1 ||
                 pathTokenIndex(cleanedPath, stationCallsign + "*") != -1) return "";         // stationCallsign shouldn't be in path (exact token, path only)
+            if (Config.tacticalCallsign != "" &&
+                (pathTokenIndex(cleanedPath, Config.callsign) != -1 ||
+                 pathTokenIndex(cleanedPath, Config.callsign + "*") != -1)) return "";      // ni el indicativo real si se firma con el tactico (EA7JRS)
             packetToRepeat = cleanPath(packet.substring(0, suffixIndex));
             packetToRepeat += ",";
             packetToRepeat += stationCallsign;
@@ -233,7 +237,7 @@ namespace DIGI_Utils {
 
     void processLoRaPacket(const String& packet) {
         String stationCallsign = Config.tacticalCallsign == "" ? Config.callsign : Config.tacticalCallsign;
-        if (lastAprsPacket.sender == stationCallsign) return;          // Avoid listening to self packets
+        if (lastAprsPacket.sender == stationCallsign || lastAprsPacket.sender == Config.callsign) return;   // lo propio no se repite, tambien con indicativo tactico (EA7JRS)
         if (lastAprsPacket.header == "" && Config.tacticalCallsign == "" && !Utils::callsignIsValid(lastAprsPacket.sender)) return;  // No thirdParty + no tactical y no valid callsign
 
         // NOGATE / RFONLY solo afectan a los iGates: el digipeater repite igual.
@@ -274,7 +278,7 @@ namespace DIGI_Utils {
         }
         if (Config.digi.viscousSec > 0 && digiViscous.hold(key, loraPacket.c_str(), now, (uint32_t)Config.digi.viscousSec * 1000UL)) return;   // espera
         digiStats.repeated++;
-        STATION_Utils::addToOutputPacketBuffer(loraPacket);
+        STATION_Utils::addToOutputPacketBuffer(loraPacket, false, true);
         if (Config.digi.ecoMode != 1) displayToggle(true);
         lastScreenOn = millis();
     }
@@ -283,7 +287,7 @@ namespace DIGI_Utils {
         std::string due;
         while (digiViscous.pop(millis(), due)) {    // nadie mas lo repitio: sale ahora
             digiStats.repeated++;
-            STATION_Utils::addToOutputPacketBuffer(String(due.c_str()));
+            STATION_Utils::addToOutputPacketBuffer(String(due.c_str()), false, true);
         }
     }
 

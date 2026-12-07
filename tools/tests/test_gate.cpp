@@ -231,6 +231,15 @@ int main() {
         ok("bad time", !timeBeaconDue(1, 0, 30, 25, 30, 0, last));
     }
 
+    // --- indicativo real con uno tactico
+    DigiConfig tac = wide; tac.mycall = "DIGI1"; tac.owncalls.push_back("EA7JRS-2");
+    eq("tactical: own real call as source",   digi("EA7JRS-2>APLJRG,EA1AAA*,WIDE2-1:x", tac),   "-own packet");
+    eq("tactical: real call already used",    digi("EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x", tac), "-own packet");
+    eq("tactical: path names the real call",  digi("EA7KDU-7>APLJRT,ea7jrs-2:x", tac),          "EA7KDU-7>APLJRT,DIGI1*:x");
+    eq("tactical: others still repeated",     digi("EA7KDU-7>APLJRT,WIDE1-1:x", tac),           "EA7KDU-7>APLJRT,DIGI1*:x");
+    DigiConfig emptyOwn = wide; emptyOwn.owncalls.push_back("");
+    eq("empty own call ignored",              digi("EA7KDU-7>APLJRT,WIDE1-1:x", emptyOwn),      "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+
     // --- servidor regional
     eq("srv Cadiz",     regionalServer(36.53, -6.29),   "euro.aprs2.net");
     eq("srv Canarias",  regionalServer(28.1, -15.4),    "euro.aprs2.net");

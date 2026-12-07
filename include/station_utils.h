@@ -40,7 +40,10 @@ namespace STATION_Utils {
     bool isIn25SegHashBuffer(const String& station, const String& textMessage);
     void processOutputPacketBufferUltraEcoMode();
     void processOutputPacketBuffer();
-    void addToOutputPacketBuffer(const String& packet, bool flag = false);
+    void addToOutputPacketBuffer(const String& packet, bool flag = false, bool digipeat = false);   // flag = baliza propia
+
+    struct TxQueueStats { size_t size, capacity, highWater; uint32_t expired, full; };
+    TxQueueStats txQueueStats();                // cola de emision para el diagnostico de la WebUI
 
 }
 

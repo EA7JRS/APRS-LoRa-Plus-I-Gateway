@@ -21,6 +21,7 @@
 #include "configuration.h"
 #include "station_utils.h"
 #include "mqtt_utils.h"
+#include "net_connector.h"
 
 
 extern          Configuration   Config;
@@ -63,13 +64,19 @@ namespace MQTT_Utils {
         STATION_Utils::addToOutputPacketBuffer(String(payload, length));
     }
 
-    // Connecting blocks the main loop for as long as it takes (DNS, TCP connect, wait for the broker's CONNACK), and the loop used to retry on every
-    // pass. Now: after a failed attempt wait 15 s before the next one, then twice as long each time, up to 5 minutes (a success starts over at 15 s);
-    // and each attempt is shorter (TCP connect 3 s, CONNACK wait 5 s, instead of 3 s and 15 s).
+    // The TCP connection (DNS and connect, up to 3 s or longer) is made by a separate task (net_connector) so the main loop keeps reading the
+    // radio; here the connected socket is picked up and only the MQTT handshake (CONNECT / CONNACK, up to 5 s) runs in the loop.
+    // After a failed attempt wait 15 s before the next one, then twice as long each time, up to 5 minutes (a success starts over at 15 s).
     static const uint32_t   RETRY_FIRST_MS  = 15000;
     static const uint32_t   RETRY_MAX_MS    = 300000;
     static uint32_t         nextTry         = 0;            // earliest time of the next connect attempt
     static uint32_t         retryDelayMs    = RETRY_FIRST_MS;
+
+    static void attemptFailed() {
+        nextTry         = millis() + retryDelayMs;              // counted from the end of the attempt
+        Serial.println(" -> Not Connected (retry in " + String(retryDelayMs / 1000) + " s)");
+        retryDelayMs    = (retryDelayMs * 2 > RETRY_MAX_MS) ? RETRY_MAX_MS : retryDelayMs * 2;
+    }
 
     void connect() {
         if (pubSub.connected()) return;
@@ -77,12 +84,25 @@ namespace MQTT_Utils {
             Serial.println("Connect to MQTT server KO because no host or port given");
             return;
         }
-        if ((int32_t)(millis() - nextTry) < 0) return;          // still waiting after a failed attempt
-        pubSub.setServer(Config.mqtt.server.c_str(), Config.mqtt.port);
-        mqttClient.setTimeout(3);                               // seconds: TCP connect (same as the WiFiClient default, kept explicit)
-        pubSub.setSocketTimeout(5);                             // seconds: wait for the broker's CONNACK, and for the rest of a partly received packet (default 15)
-        Serial.print("Trying to connect with MQTT Server: " + String(Config.mqtt.server) + " MqttServerPort: " + String(Config.mqtt.port));
+        const NetConnector::Result r = NetConnector::take(NetConnector::MQTT, mqttClient);
+        if (r == NetConnector::PENDING) return;
+        if (r == NetConnector::FAILED) {
+            Serial.print("MQTT Server " + String(Config.mqtt.server) + ":" + String(Config.mqtt.port) + " not reachable");
+            attemptFailed();
+            return;
+        }
+        if (r == NetConnector::IDLE) {
+            if ((int32_t)(millis() - nextTry) < 0) return;      // still waiting after a failed attempt
+            mqttClient.stop();
+            Serial.println("Trying to connect with MQTT Server: " + String(Config.mqtt.server) + " MqttServerPort: " + String(Config.mqtt.port));
+            if (!NetConnector::start(NetConnector::MQTT, Config.mqtt.server, (uint16_t)Config.mqtt.port, 3000)) attemptFailed();
+            return;
+        }
 
+        // DONE: the socket is already open, PubSubClient reuses it and only sends CONNECT and waits for CONNACK
+        pubSub.setServer(Config.mqtt.server.c_str(), Config.mqtt.port);
+        pubSub.setSocketTimeout(5);                             // seconds: wait for the broker's CONNACK, and for the rest of a partly received packet (default 15)
+        Serial.print("MQTT TCP connected, logging in");
         bool connected = false;
         if (!Config.mqtt.username.isEmpty()) {
             connected = pubSub.connect(Config.callsign.c_str(), Config.mqtt.username.c_str(), Config.mqtt.password.c_str());
@@ -100,9 +120,8 @@ namespace MQTT_Utils {
             Serial.print("Subscribed to MQTT topic : ");
             Serial.println(subscribedTopic);
         } else {
-            nextTry         = millis() + retryDelayMs;          // counted from the end of the attempt
-            Serial.println(" -> Not Connected (retry in " + String(retryDelayMs / 1000) + " s)");
-            retryDelayMs    = (retryDelayMs * 2 > RETRY_MAX_MS) ? RETRY_MAX_MS : retryDelayMs * 2;
+            mqttClient.stop();
+            attemptFailed();
         }
     }
 
