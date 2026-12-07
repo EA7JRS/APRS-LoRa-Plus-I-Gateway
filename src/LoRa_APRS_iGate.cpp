@@ -76,8 +76,8 @@ ___________________________________________________________________*/
 #endif
 
 
-String              versionDate             = "2026-12-05";
-String              versionNumber           = "5.5.5";      // la del ecosistema APRS LoRa+
+String              versionDate             = "2026-12-07";
+String              versionNumber           = "5.5.6";      // la del ecosistema APRS LoRa+
 Configuration       Config;
 WiFiClient          aprsIsClient;
 WiFiClient          mqttClient;

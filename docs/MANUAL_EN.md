@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · User manual
 
-Version 5.5.5 · © 2026 Manuel - EA7JRS · GPL-3.0 · *Español: [MANUAL_ES.md](MANUAL_ES.md)*
+Version 5.5.6 · © 2026 Manuel - EA7JRS · GPL-3.0 · *Español: [MANUAL_ES.md](MANUAL_ES.md)*
 
 > **Preliminary version.** The firmware builds for every board and its rules engine passes the PC tests, but it has not been tested on hardware yet. Use it knowing it may have bugs, and report them in the repository.
 

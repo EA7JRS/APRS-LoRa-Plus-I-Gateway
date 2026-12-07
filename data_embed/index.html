@@ -144,12 +144,12 @@ function T(p){ return (p instanceof Array) ? p[LANG==="es"?0:1] : p; }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 
 /* ---------- configuracion de ejemplo (la real llega de /configuration.json) ---------- */
-var DEMO = false, VERSION = "5.5.5", CAPS = null;       // CAPS: lo que el firmware instalado ya hace (null = vista previa: todo)
+var DEMO = false, VERSION = "5.5.6", CAPS = null;       // CAPS: lo que el firmware instalado ya hace (null = vista previa: todo)
 function cap(c){ return !c||!CAPS||CAPS.indexOf(c)>=0; }
 var STATIONS = [];
 var CFG = {
   callsign:"EA7JRS-10", tacticalCallsign:"", personalNote:"",
-  beacon:{latitude:36.52981234,longitude:-6.29271234,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate v5.5.5",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
+  beacon:{latitude:36.52981234,longitude:-6.29271234,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate v5.5.6",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
   aprs_is:{active:true,messagesToRF:true,objectsToRF:false,is2Metadata:false,server:"rotate.aprs2.net",serverAuto:true,port:14580,passcode:"",filter:"m/10"},
   igate:{heardWindowMin:60,maxHops:2,txLimitPerMin:6,courtesyPosit:true,gateFsk:true,gateAis:true,gateCw:true},
   digi:{mode:2,maxHops:2,aliases:"",directOnly:true,dupeSec:30,viscousSec:0,ratePerMin:12,srcRatePerMin:4,trapExcess:true,ecoMode:0,backupDigiMode:false},
