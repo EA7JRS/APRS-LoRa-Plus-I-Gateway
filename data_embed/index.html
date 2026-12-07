@@ -182,7 +182,8 @@ var CFG = {
 };
 var UPDATE = { latest:"", notes:"", checked:"" };     // lo rellena el equipo (status.json) o la comprobacion del navegador
 var STATUS = { uptime:"3d 04:12", is:true, wifi:-61, rfRx:1284, rfTx:212, isUp:1102, isDown:37, digi:175, dupes:96, busy:7, viscous:12, limited:3,
-  fmt:{lora:1190,fsk:58,ais:21,cw:6}, emergencies:[] };
+  fmt:{lora:1190,fsk:58,ais:21,cw:6}, emergencies:[],
+  health:{reset:"poweron",wdt:true,heap:142336,heapMin:98304,heapBlock:69632,heapSize:290816,txq:0,txqCap:16,txqMax:3,txqExpired:1,txqFull:0} };
 var PACKETS = [
  {t:"09:51:07",f:"lora",from:"EA7KDU-7",sym:"/[",rssi:-104,snr:-6.5,act:["Digi","IS"],raw:"EA7KDU-7>APLJRT,WIDE1-1:!3632.11N/00617.40W[278/031/A=000052 APRS LoRa+"},
  {t:"09:50:41",f:"fsk",from:"EA7JRS-9",sym:"/k",rssi:-88,snr:null,act:["IS"],raw:"EA7JRS-9>APLJRT,WIDE2-1:=3631.80N/00616.95Wk FSK 9600 G3RUH (FX.25)"},
@@ -383,6 +384,7 @@ var SECTIONS = [
      ["battery.sendVoltageAsTelemetry","b",["Como telemetría APRS","As APRS telemetry"]]]},
    {h:["Sensor meteorológico","Weather sensor"],f:[["wxsensor.active","b",["Enviar datos meteo (BME280 / BMP280 / BME680 / AHT / Si7021)","Send weather data (BME280 / BMP280 / BME680 / AHT / Si7021)"]],["wxsensor.heightCorrection","n",["Altura sobre el mar (m)","Height above sea level (m)"]],["wxsensor.temperatureCorrection","n",["Corrección de temperatura (°C)","Temperature correction (°C)"]]]},
    {h:["Gestión remota","Remote management"],p:["Órdenes por mensaje APRS de los indicativos autorizados.","Commands by APRS message from authorised callsigns."],f:[["remoteManagement.managers","t",["Indicativos autorizados","Authorised callsigns"],null,null,1],["remoteManagement.rfOnly","b",["Solo por radio","RF only"]]]},
+   {h:["Estado del equipo","Device health"],p:["Lo que conviene vigilar en una estación desatendida: por qué se reinició por última vez, la memoria y la cola de emisión.","What to keep an eye on in an unattended station: why it last restarted, memory and the transmit queue."],custom:"health"},
    {h:["Acceso y reinicio","Access & reboot"],f:[["webadmin.active","b",["Pedir usuario y clave en la WebUI","Ask for user and password in the WebUI"]],["webadmin.username","t",["Usuario","User"]],["webadmin.password","p",["Clave","Password"]],
      ["other.rebootMode","b",["Reinicio periódico","Periodic reboot"]],["other.rebootModeTime","n",["Cada (h)","Every (h)"]],["other.startupDelay","n",["Retardo de arranque (min)","Startup delay (min)"]]]},
    {h:["Copia de la configuración y reinicio","Configuration backup & reboot"],custom:"fw"}]},
@@ -616,6 +618,19 @@ function customCard(name){
     var w='<div class="tw"><table><tr><th>SSID</th><th>'+T(["Clave","Password"])+'</th><th></th></tr>';
     CFG.wifi.AP.forEach(function(a,i){ w+='<tr><td><input type="text" data-k="wifi.AP.'+i+'.ssid" value="'+esc(a.ssid)+'"></td><td><input type="password" data-k="wifi.AP.'+i+'.password" value="'+esc(a.password)+'"></td><td><button class="btn" data-act="delap" data-i="'+i+'">&times;</button></td></tr>'; });
     return w+'</table></div><div class="row" style="margin:10px 0 14px"><button class="btn" data-act="addap">+ '+T(["Añadir red","Add network"])+'</button></div>';
+  }
+  if(name==="health"){
+    var x=STATUS.health; if(!x) return '<p>'+T(["Sin datos del equipo todavía.","No data from the device yet."])+'</p>';
+    var RR={poweron:["Encendido","Power-on"],ext:["Botón de reset","Reset button"],sw:["Reinicio pedido (WebUI, orden APRS, actualización o reinicio periódico)","Requested restart (WebUI, APRS command, update or periodic reboot)"],
+      panic:["Fallo del firmware","Firmware crash"],intwdt:["Vigilancia de interrupciones","Interrupt watchdog"],taskwdt:["Vigilancia: el programa se había quedado colgado","Watchdog: the program had hung"],
+      wdt:["Vigilancia","Watchdog"],deepsleep:["Salida de reposo profundo","Wake from deep sleep"],brownout:["Caída de tensión de la alimentación","Supply voltage drop"],other:["Otra","Other"]};
+    var bad=/panic|wdt|brownout/.test(x.reset||""), frag=x.heap?Math.max(0,Math.round(100-100*x.heapBlock/x.heap)):0, low=x.heapBlock<16384;
+    function kb(v){ return Math.round((+v||0)/1024)+" kB"; }
+    return '<div class="chk"><span class="lv '+(bad?"w":"o")+'">'+(bad?"!":"OK")+'</span><span>'+T(["Último reinicio: ","Last restart: "])+'<b>'+esc(T(RR[x.reset]||RR.other))+'</b>'+(STATUS.uptime?' · '+T(["en marcha ","up "])+esc(STATUS.uptime):'')+'</span></div>'+
+      '<div class="chk"><span class="lv '+(x.wdt?"o":"w")+'">'+(x.wdt?"ON":"OFF")+'</span><span>'+(x.wdt?T(["Vigilancia del bucle principal: si se queda colgado más de 60 s, el equipo se reinicia solo.","Main loop watchdog: if it hangs for more than 60 s, the device restarts by itself."]):T(["Vigilancia apagada (en Ultra Eco el equipo duerme entre paquetes).","Watchdog off (in Ultra Eco the device sleeps between packets)."]))+'</span></div>'+
+      '<div class="chk"><span class="lv '+(low?"w":"o")+'">'+kb(x.heap)+'</span><span>'+T(["Memoria libre","Free memory"])+' · '+T(["mínima desde el arranque ","lowest since boot "])+kb(x.heapMin)+' · '+T(["mayor bloque ","largest block "])+kb(x.heapBlock)+' ('+T(["fragmentación ","fragmentation "])+frag+' %)</span></div>'+
+      '<div class="chk"><span class="lv '+(x.txqFull?"w":"o")+'">'+x.txq+'/'+x.txqCap+'</span><span>'+T(["Cola de emisión","Transmit queue"])+' · '+T(["máximo ","peak "])+x.txqMax+' · '+T(["caducados ","expired "])+x.txqExpired+' · '+T(["sin sitio ","no room "])+x.txqFull+'</span></div>'+
+      '<div class="row" style="margin:10px 0 14px"><button class="btn" data-act="health">'+T(["Actualizar","Refresh"])+'</button></div>';
   }
   if(name==="fw"){
     return '<div class="row"><button class="btn" data-act="backup">'+T(["Descargar la configuración","Download configuration"])+'</button><button class="btn" data-act="restore">'+T(["Restaurar","Restore"])+'</button><button class="btn pri" data-act="reboot">'+T(["Reiniciar","Reboot"])+'</button></div>';
@@ -861,6 +876,7 @@ function restoreConfig(){
 }
 function deviceAction(act){
   if(act==="check"){ checkUpdate(true); return T(["Buscando…","Checking…"]); }
+  if(act==="health"){ getJson("status.json").then(applyStatus).then(render).catch(function(){}); return T(["Actualizando…","Refreshing…"]); }
   if(act==="install"){ installUpdate(); return T(["Descargando el firmware…","Downloading firmware…"]); }
   if(act==="reboot"){ fetch("action?type=reboot",{method:"POST"}); return T(["Reiniciando…","Rebooting…"]); }
   if(act==="backup"){ location.href="configuration.json"; return T(["Descargando…","Downloading…"]); }
@@ -967,7 +983,7 @@ function wsjtCard(){
 }
 function getJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
 function applyStatus(s){
-  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","wsjtx"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
+  ["is","isState","isServer","isUp","isDown","digi","dupes","viscous","limited","wifi","emergencies","timeSrc","gnss","mode","mainMode","scan","wsjtx","health"].forEach(function(k){ if(s[k]!=null) STATUS[k]=s[k]; });
   if(s.uptimeSec!=null){ var u=s.uptimeSec; STATUS.uptime=Math.floor(u/86400)+"d "+("0"+Math.floor(u%86400/3600)).slice(-2)+":"+("0"+Math.floor(u%3600/60)).slice(-2); }
   if(s.fmt) merge(STATUS.fmt,s.fmt);
   if(s.board) BOARD=s.board; if(s.version) VERSION=s.version; if(s.caps!=null) CAPS=String(s.caps).split(","); if(s.update){ var u=s.update; if(u.latest){ UPDATE.latest=u.latest; UPDATE.ota=!!u.ota; } UPDATE.state=u.state||0; UPDATE.pct=u.pct||0; UPDATE.error=u.error||""; }

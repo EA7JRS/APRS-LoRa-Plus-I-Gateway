@@ -19,6 +19,7 @@
 #include <ArduinoJson.h>
 #include <WiFi.h>
 #include "sat_gate.h"
+#include "health_utils.h"
 #include "wsjtx_utils.h"
 #include "online_tasks.h"
 #include "rx_modes.h"
@@ -129,6 +130,7 @@ namespace WEB_Utils {
         doc["pskSent"]      = PSK_Reporter::reported();
         doc["pskPending"]   = PSK_Reporter::pending();
         EMERGENCY_Utils::toJson(doc["emergencies"].to<JsonArray>());
+        Health::toJson(doc["health"].to<JsonObject>());         // reinicio, memoria, vigilancia y cola de emision (EA7JRS)
         String out;
         serializeJson(doc, out);
         AsyncWebServerResponse *response = request->beginResponse(200, "application/json", out);

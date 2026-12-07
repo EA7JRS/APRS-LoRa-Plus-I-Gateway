@@ -69,6 +69,7 @@ ___________________________________________________________________*/
 #include "ntp_utils.h"
 #include "wx_utils.h"
 #include "display.h"
+#include "health_utils.h"
 #include "utils.h"
 #ifdef HAS_A7670
     #include "A7670_utils.h"
@@ -107,6 +108,7 @@ String firstLine, secondLine, thirdLine, fourthLine, fifthLine, sixthLine, seven
 
 void setup() {
     Serial.begin(115200);
+    Health::begin();                        // causa del ultimo reinicio (EA7JRS)
     Config.setup();
     networkManager = new NetManager();
     networkManager->setup();
@@ -138,9 +140,11 @@ void setup() {
     Utils::checkRebootMode();
     APRS_IS_Utils::firstConnection();
     SLEEP_Utils::checkSerial();
+    if (Config.digi.ecoMode != 1) Health::startWatchdog();     // en Ultra Eco el equipo duerme entre paquetes (EA7JRS)
 }
 
 void loop() {
+    Health::feedWatchdog();
     if (Config.digi.ecoMode == 1) {
         SLEEP_Utils::checkWakeUpFlag();
         Utils::checkBeaconInterval();
