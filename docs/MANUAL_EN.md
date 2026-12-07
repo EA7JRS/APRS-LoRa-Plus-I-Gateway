@@ -174,8 +174,9 @@ Channel protection:
 - **Repeats per minute** and **per station**.
 - **Trap abusive paths:** a `WIDE7-7` is repeated once and its path is used up.
 - **Blacklist** of callsigns.
+- **Transmit queue** with a cap (16 packets) and expiry: a repeated packet that could not go out within 30 s is dropped, as it would arrive too late. Messages and acks go first, then the rest, and your own beacons last.
 
-Your own callsign and the aliases you set are repeated in every mode.
+Your own callsign and the aliases you set are repeated in every mode. With a tactical callsign, what was sent with the real callsign is not repeated either.
 
 ## 9. Emergencies
 
@@ -215,6 +216,15 @@ The **Config check** page reviews the configuration before saving: callsign, SSI
 - You can also install a `.bin` file.
 - The device only accepts firmware built for its own board.
 - The USB web installer is always available.
+
+### Device health
+
+The **Device health** card in **System** shows what to keep an eye on in an unattended station:
+
+- **Last restart** and its cause: power-on, requested restart, firmware crash, watchdog or supply voltage drop. Any cause other than power-on or a requested restart is shown in yellow.
+- **Main loop watchdog**: if the program hangs for more than 60 s, the device restarts by itself. It is off in Ultra Eco, where the device sleeps between packets.
+- **Free memory**, the lowest since boot and the largest free block. If the largest block drops below 16 kB it is shown in yellow.
+- **Transmit queue**: packets waiting, peak, expired and dropped for lack of room.
 
 ## 14. Still to come
 
