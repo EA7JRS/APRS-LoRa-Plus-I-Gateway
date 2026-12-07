@@ -31,10 +31,10 @@ namespace NetConnector {
         hints.ai_family     = AF_INET;
         hints.ai_socktype   = SOCK_STREAM;
         struct addrinfo* res = nullptr;
-        if (getaddrinfo(host.c_str(), nullptr, &hints, &res) != 0 || res == nullptr) return false;
+        if (lwip_getaddrinfo(host.c_str(), nullptr, &hints, &res) != 0 || res == nullptr) return false;
         const struct sockaddr_in* sa = (const struct sockaddr_in*)res->ai_addr;
         ip = IPAddress((uint32_t)sa->sin_addr.s_addr);
-        freeaddrinfo(res);
+        lwip_freeaddrinfo(res);
         return true;
     }
 
