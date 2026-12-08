@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.5.9 — 2026-12-08
+
+Mismo número que el tracker 5.5.9: alineación de versión con el ecosistema. **Sin cambios de código** desde la 5.5.6. El iGate no usa Bluetooth, así que el arreglo de BLE del tracker (5.5.7 / 5.5.9) y la versión en el estado APRS (5.5.8) no le aplican; solo suben el número de versión y la documentación. Notas en [docs/releases/RELEASE_5.5.9.md](docs/releases/RELEASE_5.5.9.md).
+
 ## 5.5.6 — 2026-12-07
 
 Mismo número que el tracker 5.5.6. Mejoras de estabilidad para la estación desatendida. Notas en [docs/releases/RELEASE_5.5.6.md](docs/releases/RELEASE_5.5.6.md).
