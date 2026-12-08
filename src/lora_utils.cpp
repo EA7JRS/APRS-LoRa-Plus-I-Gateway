@@ -223,8 +223,8 @@ namespace LoRa_Utils {
         #if defined(HAS_SX1262) || defined(HAS_SX1268) || defined(HAS_LLCC68)
             radio.setRxBoostedGainMode(true);
         #endif
-        #if defined(HAS_TCXO) && !defined(HAS_1W_LORA)
-            radio.setDio2AsRfSwitch();
+        #if defined(HAS_TCXO) && !defined(HAS_1W_LORA) && !defined(HELTEC_WIRELESS_TRACKER_V2)
+            radio.setDio2AsRfSwitch();      // en la Wireless Tracker V2 el conmutador es el FEM por GPIO, no DIO2
         #endif
         #if defined(TTGO_T_BEAM_1W)
             radio.setDio2AsRfSwitch(true);                          // DIO2 drives the 1W PA
@@ -523,6 +523,15 @@ namespace LoRa_Utils {
             radio.setRfSwitchPins(RADIO_RXEN, RADIO_TXEN);
         #elif defined(RADIO_RXEN)                           // T-Beam 1W: RXEN = LNA only, DIO2 drives the PA
             radio.setRfSwitchPins(RADIO_RXEN, RADIOLIB_NC);
+        #endif
+        #if defined(HELTEC_WIRELESS_TRACKER_V2)
+            // Front-end KCT8103L (U10): habilitar el chip (CSD) y fijar el camino de RX con LNA (CPS); CTX conmuta
+            // TX/RX via RadioLib. Polaridades best-effort (hoja de datos del KCT8103L no publica): confirmar en banco.
+            // Si hay RX pero NO TX -> CTX invertido: usar setRfSwitchPins(RADIO_FEM_CTX, RADIOLIB_NC). Si no hay ni RX
+            // ni TX -> revisar la polaridad de CSD/CPS (CSD a LOW o CPS a HIGH) o el pin de CTX (GPIO5 sin confirmar).
+            pinMode(RADIO_FEM_CSD, OUTPUT); digitalWrite(RADIO_FEM_CSD, HIGH);
+            pinMode(RADIO_FEM_CPS, OUTPUT); digitalWrite(RADIO_FEM_CPS, LOW);
+            radio.setRfSwitchPins(RADIOLIB_NC, RADIO_FEM_CTX);
         #endif
         loadPlan();
         int state = applyRf(rxRf(curMode), true);

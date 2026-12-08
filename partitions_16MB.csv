@@ -1,0 +1,10 @@
+# APRS LoRa+ iGate, placas con 16 MB de flash (Heltec WiFi LoRa 32 V4 = ESP32-S3R2): dos copias de firmware de 6,375 MB
+# y 3,125 MB de datos. Mismos desplazamientos de arranque que las tablas de 4/8 MB (firmware en 0x10000), asi que el
+# instalador web no cambia.
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+app0,     app,  ota_0,   0x10000,  0x660000,
+app1,     app,  ota_1,   0x670000, 0x660000,
+spiffs,   data, spiffs,  0xCD0000, 0x320000,
+coredump, data, coredump,0xFF0000, 0x10000,
