@@ -265,7 +265,8 @@ namespace Utils {
                 const BEACON& b = Config.beacon;
                 auto cd = [](int v){ return v < 0 ? 0 : (v > 9 ? 9 : v); };
                 int p = cd((int)lround(sqrt((double)(b.phgPowerW > 0 ? b.phgPowerW : 0))));
-                int h = b.phgHeightFt > 10 ? cd((int)lround(log((double)b.phgHeightFt / 10.0) / log(2.0))) : 0;
+                int htFt = b.phgHeightFt > 0 ? b.phgHeightFt : (b.gpsActive ? (int)lround(gps.altitude.feet()) : 0);   // 0 = altura del GPS (EA7JRS)
+                int h = htFt > 10 ? cd((int)lround(log((double)htFt / 10.0) / log(2.0))) : 0;
                 int g = cd(b.phgGainDbi);
                 int d = b.phgDir < 0 ? 0 : (b.phgDir > 8 ? 8 : b.phgDir);
                 char ext[12];
