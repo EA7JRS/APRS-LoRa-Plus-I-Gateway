@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · Manual de usuario
 
-Versión 5.5.9 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
+Versión 5.5.10 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
 
 > **Versión preliminar.** El firmware compila para todas las placas y su motor de reglas pasa las pruebas en PC, pero todavía no se ha probado en hardware. Úsalo sabiendo que puede tener fallos y cuéntalos en el repositorio.
 
@@ -78,6 +78,10 @@ Para una estación fija, el modelo dinámico *Estacionario* da una posición má
 Con *Baliza a una hora fija* el equipo emite además una baliza justo en el segundo 0 del minuto elegido: cada hora (por ejemplo, en el minuto 0) o una vez al día a la hora indicada. Las horas son UTC.
 
 A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segundos en el aire, así que sirve para poner un reloj en hora con pocos segundos de error, no como patrón. El formato lleva hora, minuto y segundo, pero no la fecha.
+
+**Intervalo de baliza (5.5.10).** El mínimo es de 20 minutos, por etiqueta del canal: una estación fija no necesita balizar más a menudo. Un valor menor se sube a 20 al guardar.
+
+**PHG / DFS (5.5.10).** En la tarjeta *PHG / DFS* la baliza puede llevar la extensión de datos APRS de la antena: *PHG* (potencia en vatios, altura sobre el terreno medio en pies, ganancia en dBi y directividad), *PHGR* (lo mismo más el número de balizas por hora, para los estudios de cobertura) o *DFS* (intensidad de señal en lugar de la potencia, para radiogoniometría). Con la altura a 0 y GPS activo se usa la altitud del GPS. Con sensor meteorológico no se añade: la baliza ya lleva los datos del tiempo.
 
 ## 6. Radio
 

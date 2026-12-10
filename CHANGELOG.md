@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.5.10 — 2026-12-11
+
+Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**.
+
+- **Intervalo de baliza mínimo de 20 minutos** (etiqueta del canal): el valor de fábrica pasa a 20, uno menor se sube a 20 al leer la configuración y al guardar, y *Comprobar* lo marca como error.
+- **PHG / PHGR / DFS**: la baliza puede llevar la extensión de datos APRS con potencia, altura, ganancia y directividad de la antena (PHG), la misma con las balizas por hora (PHGR), o la intensidad de señal para radiogoniometría (DFS). Tarjeta «PHG / DFS» en la WebUI. Con altura 0 y GPS, se usa la altitud del GPS. No se añade si hay sensor meteorológico (la baliza ya lleva los datos del tiempo).
+- **Símbolo de fábrica «L&»** (iGate LoRa, rombo con la L), el estándar; antes «a».
+- **Logo de APRS LoRa+** en la cabecera de la WebUI.
+
 ## 5.5.9 — 2026-12-08
 
 Mismo número que el tracker 5.5.9: alineación de versión con el ecosistema. **Sin cambios de código** desde la 5.5.6. El iGate no usa Bluetooth, así que el arreglo de BLE del tracker (5.5.7 / 5.5.9) y la versión en el estado APRS (5.5.8) no le aplican; solo suben el número de versión y la documentación. Notas en [docs/releases/RELEASE_5.5.9.md](docs/releases/RELEASE_5.5.9.md).
