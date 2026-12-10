@@ -383,7 +383,7 @@ bool Configuration::readFile() {
         beacon.rfCommentEveryXBeacons   = data["beacon"]["rfCommentEveryXBeacons"] | 1;
         beacon.interval                 = data["beacon"]["interval"] | 15;
         beacon.overlay                  = data["beacon"]["overlay"] | "L";
-        beacon.symbol                   = data["beacon"]["symbol"] | "a";
+        beacon.symbol                   = data["beacon"]["symbol"] | "&";   // icono estándar de iGate LoRa "L&" (antes "a", no estándar)
         beacon.path                     = data["beacon"]["path"] | "WIDE1-1";
         beacon.sendViaAPRSIS            = data["beacon"]["sendViaAPRSIS"] | false;
         beacon.sendViaRF                = data["beacon"]["sendViaRF"] | false;
@@ -694,7 +694,7 @@ void Configuration::setDefaultValues() {
     beacon.longitude                = 0.0;
     beacon.interval                 = 15;
     beacon.overlay                  = "L";
-    beacon.symbol                   = "a";
+    beacon.symbol                   = "&";   // icono estándar de iGate LoRa "L&" (antes "a", no estándar)
     beacon.path                     = "WIDE1-1";
 
     beacon.sendViaAPRSIS            = true;
