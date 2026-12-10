@@ -291,6 +291,7 @@ namespace WEB_Utils {
         }
 
         Config.beacon.interval              = getParamIntSafe("beacon.interval", Config.beacon.interval);
+        if (Config.beacon.interval < 20) Config.beacon.interval = 20;   // minimo 20 min (etiqueta del canal, EA7JRS)
         Config.beacon.sendViaAPRSIS         = request->hasParam("beacon.sendViaAPRSIS", true);
         Config.beacon.sendViaRF             = request->hasParam("beacon.sendViaRF", true);
         Config.beacon.beaconFreq            = getParamIntSafe("beacon.beaconFreq", Config.beacon.beaconFreq);

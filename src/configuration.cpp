@@ -381,7 +381,8 @@ bool Configuration::readFile() {
             if (fresh != beacon.comment) { beacon.comment = fresh; needsRewrite = true; }
         }
         beacon.rfCommentEveryXBeacons   = data["beacon"]["rfCommentEveryXBeacons"] | 1;
-        beacon.interval                 = data["beacon"]["interval"] | 15;
+        beacon.interval                 = data["beacon"]["interval"] | 20;
+        if (beacon.interval < 20) beacon.interval = 20;   // minimo 20 min (etiqueta del canal, EA7JRS)
         beacon.overlay                  = data["beacon"]["overlay"] | "L";
         beacon.symbol                   = data["beacon"]["symbol"] | "&";   // icono estándar de iGate LoRa "L&" (antes "a", no estándar)
         beacon.path                     = data["beacon"]["path"] | "WIDE1-1";
@@ -692,7 +693,7 @@ void Configuration::setDefaultValues() {
     beacon.rfCommentEveryXBeacons   = 1;
     beacon.latitude                 = 0.0;
     beacon.longitude                = 0.0;
-    beacon.interval                 = 15;
+    beacon.interval                 = 20;       // minimo 20 min (etiqueta del canal, EA7JRS)
     beacon.overlay                  = "L";
     beacon.symbol                   = "&";   // icono estándar de iGate LoRa "L&" (antes "a", no estándar)
     beacon.path                     = "WIDE1-1";

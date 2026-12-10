@@ -149,7 +149,7 @@ function cap(c){ return !c||!CAPS||CAPS.indexOf(c)>=0; }
 var STATIONS = [];
 var CFG = {
   callsign:"EA7JRS-10", tacticalCallsign:"", personalNote:"",
-  beacon:{latitude:36.52981234,longitude:-6.29271234,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate v5.5.6",interval:15,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
+  beacon:{latitude:36.52981234,longitude:-6.29271234,timestamp:false,timeBeaconMode:0,timeBeaconHour:12,timeBeaconMinute:0,comment:"APRS LoRa+ iGate v5.5.6",interval:20,overlay:"L",symbol:"&",symbolAuto:true,path:"WIDE1-1",sendViaAPRSIS:true,sendViaRF:false,beaconFreq:1,statusActive:false,statusPacket:"",gpsActive:false,ambiguityLevel:0,rfCommentEveryXBeacons:1},
   aprs_is:{active:true,messagesToRF:true,objectsToRF:false,is2Metadata:false,server:"rotate.aprs2.net",serverAuto:true,port:14580,passcode:"",filter:"m/10"},
   igate:{heardWindowMin:60,maxHops:2,txLimitPerMin:6,courtesyPosit:true,gateFsk:true,gateAis:true,gateCw:true},
   digi:{mode:2,maxHops:2,aliases:"",directOnly:true,dupeSec:30,viscousSec:0,ratePerMin:12,srcRatePerMin:4,trapExcess:true,ecoMode:0,backupDigiMode:false},
@@ -255,7 +255,7 @@ var SECTIONS = [
      ["beacon.gpsActive","b",["Usar el GPS de la placa","Use the board GPS"]],
      ["beacon.ambiguityLevel","s",["Ambigüedad","Ambiguity"],null,[[0,["Ninguna","None"]],[1,"~200 m"],[2,"~2 km"],[3,"~20 km"]]]]},
    {h:["Baliza","Beacon"],f:[
-     ["beacon.interval","n",["Intervalo (min)","Interval (min)"]],
+     ["beacon.interval","n",["Intervalo (min)","Interval (min)"],["Mínimo 20 min (etiqueta del canal)","Minimum 20 min (channel courtesy)"]],
      ["beacon.path","t",["Ruta","Path"],["Fijo: WIDE2-1 o vacía","Fixed station: WIDE2-1 or empty"]],
      ["beacon.sendViaRF","b",["Enviar por radio","Send over RF"]],
      ["beacon.sendViaAPRSIS","b",["Enviar por APRS-IS","Send over APRS-IS"]],
@@ -759,7 +759,7 @@ function checks(){
   var cm=String(c.beacon.comment||"").trim().toLowerCase(),st=String(c.beacon.statusPacket||"").trim().toLowerCase();
   if(c.beacon.statusActive&&!st) add("w","Estado activado pero vacío: no se enviará ningún estado.","Status is enabled but empty: no status will be sent.");
   if(c.beacon.statusActive&&st&&cm&&(st===cm||st.indexOf(cm)>=0||cm.indexOf(st)>=0)) add("w","El comentario y el estado dicen lo mismo: el texto saldría dos veces. Usa uno de los dos.","Comment and status say the same: the text would be sent twice. Use only one of them.");
-  if(c.beacon.sendViaRF&&c.beacon.interval<10) add("w","Baliza por radio cada menos de 10 min en una estación fija.","RF beacon more often than every 10 min on a fixed station.");
+  if(+c.beacon.interval<20) add("e","El intervalo de baliza mínimo es 20 minutos (etiqueta del canal).","The minimum beacon interval is 20 minutes (channel courtesy).");
   [f,tx].forEach(function(q,i){ if(q>=430e6&&q<=440e6){ if(q>=435e6&&q<438e6) add("e",(i?"TX":"RX")+" en el segmento de satélites (435–438 MHz).",(i?"TX":"RX")+" inside the satellite segment (435–438 MHz)."); if(q>=432.4e6&&q<432.5e6) add("e",(i?"TX":"RX")+" en el segmento de balizas (432,4–432,5 MHz).",(i?"TX":"RX")+" inside the beacon segment (432.4–432.5 MHz)."); } });
   if(c.lora.txActive&&!c.lora.cadActive) add("w","CAD apagado: el iGate transmitirá sin escuchar antes el canal.","CAD is off: the iGate will transmit without listening first.");
   if(c.lora.power>22) add("w","Potencia por encima de 22 dBm: comprueba que la placa lleva amplificador.","Power above 22 dBm: check that the board has an amplifier.");
