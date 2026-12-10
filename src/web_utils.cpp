@@ -298,6 +298,12 @@ namespace WEB_Utils {
         Config.beacon.latitude              = getParamDoubleSafe("beacon.latitude", Config.beacon.latitude);
         Config.beacon.longitude             = getParamDoubleSafe("beacon.longitude", Config.beacon.longitude);
         Config.beacon.comment               = getParamStringSafe("beacon.comment", Config.beacon.comment);
+        Config.beacon.phgMode               = getParamIntSafe("beacon.phgMode", Config.beacon.phgMode);
+        Config.beacon.phgPowerW             = getParamIntSafe("beacon.phgPowerW", Config.beacon.phgPowerW);
+        Config.beacon.phgHeightFt           = getParamIntSafe("beacon.phgHeightFt", Config.beacon.phgHeightFt);
+        Config.beacon.phgGainDbi            = getParamIntSafe("beacon.phgGainDbi", Config.beacon.phgGainDbi);
+        Config.beacon.phgDir                = getParamIntSafe("beacon.phgDir", Config.beacon.phgDir);
+        Config.beacon.dfsStrength           = getParamIntSafe("beacon.dfsStrength", Config.beacon.dfsStrength);
         Config.beacon.rfCommentEveryXBeacons = getParamIntSafe("beacon.rfCommentEveryXBeacons", Config.beacon.rfCommentEveryXBeacons);
         Config.beacon.overlay               = getParamStringSafe("beacon.overlay", Config.beacon.overlay);
         Config.beacon.symbol                = getParamStringSafe("beacon.symbol", Config.beacon.symbol);

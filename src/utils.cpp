@@ -260,6 +260,29 @@ namespace Utils {
                 }
             }
 
+            // Extension de datos APRS PHG / PHGR / DFS: va justo tras la posicion, antes del comentario; se omite si hay sensor meteo (ocupa la misma ranura). (EA7JRS)
+            if (!Config.wxsensor.active && Config.beacon.phgMode > 0) {
+                const BEACON& b = Config.beacon;
+                auto cd = [](int v){ return v < 0 ? 0 : (v > 9 ? 9 : v); };
+                int p = cd((int)lround(sqrt((double)(b.phgPowerW > 0 ? b.phgPowerW : 0))));
+                int h = b.phgHeightFt > 10 ? cd((int)lround(log((double)b.phgHeightFt / 10.0) / log(2.0))) : 0;
+                int g = cd(b.phgGainDbi);
+                int d = b.phgDir < 0 ? 0 : (b.phgDir > 8 ? 8 : b.phgDir);
+                char ext[12];
+                if (b.phgMode == 3) {
+                    snprintf(ext, sizeof(ext), "DFS%d%d%d%d", cd(b.dfsStrength), h, g, d);
+                } else {
+                    int n = snprintf(ext, sizeof(ext), "PHG%d%d%d%d", p, h, g, d);
+                    if (b.phgMode == 2 && n > 0 && n < (int)sizeof(ext) - 1) {       // PHGR: ritmo en balizas/hora (1-9, A-Z = 10-35; 0 = no programada)
+                        int r  = b.interval > 0 ? (60 / b.interval) : 0;
+                        ext[n] = (r <= 0) ? '0' : (r <= 9) ? ('0' + r) : (r <= 35) ? ('A' + (r - 10)) : 'Z';
+                        ext[n + 1] = '\0';
+                    }
+                }
+                aprsisBeaconPacket += ext;
+                loraBeaconPacket   += ext;
+            }
+
             if (Config.wxsensor.active) {
                 String sensorData = (wxModuleType == 0) ? ".../...g...t..." : WX_Utils::readDataSensor();
                 aprsisBeaconPacket  += sensorData;

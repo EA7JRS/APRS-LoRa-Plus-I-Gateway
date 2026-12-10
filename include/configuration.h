@@ -85,6 +85,13 @@ public:
     int     timeBeaconMinute;
     bool    timestamp;                  // APRS LoRa+ iGate: baliza horaria (posicion con la hora UTC del GPS o de NTP)
     int     ambiguityLevel;
+    // Extension de datos APRS PHG / PHGR / DFS (estacion fija). Fuentes: aprs.org/phg.html, newN/probes.txt, APRS101. (EA7JRS)
+    int     phgMode;                    // 0 apagada, 1 PHG, 2 PHGR (PHG + ritmo), 3 DFS (Omni-DF)
+    int     phgPowerW;                  // PHG: potencia del transmisor (W); dígito = round(sqrt(W))
+    int     phgHeightFt;                // PHG/DFS: altura de antena sobre el terreno medio (pies); dígito = round(log2(ft/10))
+    int     phgGainDbi;                 // PHG/DFS: ganancia de antena (dBi, 0-9)
+    int     phgDir;                     // PHG/DFS: directividad (0 omnidireccional, 1-8 = 45° × n hacia el máximo)
+    int     dfsStrength;                // DFS: fuerza de la señal recibida (0-9, puntos S)
 };
 
 class APRS_IS {

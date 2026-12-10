@@ -82,6 +82,12 @@ bool Configuration::writeFile() {
 
         data["beacon"]["comment"]                   = beacon.comment;
         data["beacon"]["rfCommentEveryXBeacons"]    = beacon.rfCommentEveryXBeacons;
+        data["beacon"]["phgMode"]                   = beacon.phgMode;
+        data["beacon"]["phgPowerW"]                 = beacon.phgPowerW;
+        data["beacon"]["phgHeightFt"]               = beacon.phgHeightFt;
+        data["beacon"]["phgGainDbi"]                = beacon.phgGainDbi;
+        data["beacon"]["phgDir"]                    = beacon.phgDir;
+        data["beacon"]["dfsStrength"]               = beacon.dfsStrength;
         data["beacon"]["interval"]                  = beacon.interval;
         // 8 decimales siempre: ArduinoJson guarda 9 cifras significativas en total y a una longitud de tres cifras le quitaba el octavo
         data["beacon"]["latitude"]                  = serialized(String(beacon.latitude, 8));
@@ -381,6 +387,12 @@ bool Configuration::readFile() {
             if (fresh != beacon.comment) { beacon.comment = fresh; needsRewrite = true; }
         }
         beacon.rfCommentEveryXBeacons   = data["beacon"]["rfCommentEveryXBeacons"] | 1;
+        beacon.phgMode                  = data["beacon"]["phgMode"] | 0;
+        beacon.phgPowerW                = data["beacon"]["phgPowerW"] | 0;
+        beacon.phgHeightFt              = data["beacon"]["phgHeightFt"] | 0;
+        beacon.phgGainDbi               = data["beacon"]["phgGainDbi"] | 0;
+        beacon.phgDir                   = data["beacon"]["phgDir"] | 0;
+        beacon.dfsStrength              = data["beacon"]["dfsStrength"] | 0;
         beacon.interval                 = data["beacon"]["interval"] | 20;
         if (beacon.interval < 20) beacon.interval = 20;   // minimo 20 min (etiqueta del canal, EA7JRS)
         beacon.overlay                  = data["beacon"]["overlay"] | "L";
@@ -691,6 +703,12 @@ void Configuration::setDefaultValues() {
 
     beacon.comment                  = StationCheck::defaultComment(versionNumber.c_str()).c_str();
     beacon.rfCommentEveryXBeacons   = 1;
+    beacon.phgMode                  = 0;        // PHG / DFS apagado por defecto (EA7JRS)
+    beacon.phgPowerW                = 0;
+    beacon.phgHeightFt              = 0;
+    beacon.phgGainDbi               = 0;
+    beacon.phgDir                   = 0;
+    beacon.dfsStrength              = 0;
     beacon.latitude                 = 0.0;
     beacon.longitude                = 0.0;
     beacon.interval                 = 20;       // minimo 20 min (etiqueta del canal, EA7JRS)
