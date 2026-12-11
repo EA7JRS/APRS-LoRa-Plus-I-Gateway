@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- **IL2P con CRC (IL2P+CRC, IL2P 0.6)**: las tramas IL2P del perfil FSK 9600 terminan con el CRC que Dire Wolf 1.8 exige por defecto (`IL2PRXCRC 1`): el FCS de AX.25 en 4 bytes Hamming(7,4). Sin él, Dire Wolf descartaba nuestras tramas IL2P. En recepción, una trama sin correcciones Reed-Solomon entra como antes (también las de equipos sin CRC); una corregida solo si su CRC coincide. Mismo código que el tracker. Verificado en PC con el ejemplo 2B de Dire Wolf; sin probar en placa.
+
 ## 5.5.10 — 2026-12-11
 
 Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**.
