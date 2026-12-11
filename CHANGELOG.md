@@ -12,6 +12,8 @@ Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](
 - **PHG / PHGR / DFS**: la baliza puede llevar la extensión de datos APRS con potencia, altura, ganancia y directividad de la antena (PHG), la misma con las balizas por hora (PHGR), o la intensidad de señal para radiogoniometría (DFS). Tarjeta «PHG / DFS» en la WebUI. Con altura 0 y GPS, se usa la altitud del GPS. No se añade si hay sensor meteorológico (la baliza ya lleva los datos del tiempo).
 - **Símbolo de fábrica «L&»** (iGate LoRa, rombo con la L), el estándar; antes «a».
 - **Logo de APRS LoRa+** en la cabecera de la WebUI.
+- **WebUI: todos los símbolos APRS** *(añadido al rehacer la 5.5.10 el 2026-12-11)*: bajo el selector de símbolo, «Todos los símbolos» abre las tablas primaria «/» y alternativa «\\» completas, con superposición opcional (por ejemplo «D#»). Antes solo se ofrecía la lista corta según el SSID.
+- **Iconos APRS de la WebUI en 64 colores** *(ídem)*: 23 kB en lugar de 109 kB de flash, sin cambio visible.
 
 ## 5.5.9 — 2026-12-08
 

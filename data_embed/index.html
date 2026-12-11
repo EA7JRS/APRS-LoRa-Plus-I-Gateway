@@ -574,6 +574,19 @@ function valFromDevice(v){
 }
 function curSym(){ return String(CFG.beacon.overlay||"/").charAt(0)+String(CFG.beacon.symbol||"&").charAt(0); }
 function applySym(){ if(CFG.beacon.symbolAuto!==false){ var a=autoSym(); CFG.beacon.overlay=a.charAt(0); CFG.beacon.symbol=a.charAt(1); } }
+// Todos los símbolos: tabla primaria «/», alternativa «\\» o alternativa con superposición (una cifra o letra sobre el icono)
+var SYMUI={open:false,table:null,ov:null};
+var SYMBTN='style="background:var(--panel2,var(--bg));border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;color:inherit"';
+function symAll(cs){
+  var tb=SYMUI.table||(cs.charAt(0)==="/"?"/":"\\"), ov=SYMUI.ov!=null?SYMUI.ov:(cs.charAt(0)!=="/"&&cs.charAt(0)!=="\\"?cs.charAt(0):"");
+  var h='<div style="margin-top:10px"><button type="button" data-symopen="1" '+SYMBTN+'>'+(SYMUI.open?"▾ ":"▸ ")+T(["Todos los símbolos (tablas / y \\)","All symbols (tables / and \\)"])+'</button></div>';
+  if(!SYMUI.open) return h;
+  var pre=tb==="/"?"/":(ov||"\\"), g="";
+  for(var i=0;i<94;i++){ var k=pre+String.fromCharCode(33+i), nm=SYM[k]||SYM[(tb==="/"?"/":"\\")+k.charAt(1)]; g+='<button type="button" class="symchip'+(k===cs?" on":"")+'" data-symk="'+esc(k)+'" title="'+esc(k+(nm?" · "+T(nm):""))+'" style="padding:4px">'+symIcon(k,28)+'</button>'; }
+  return h+'<div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-top:10px"><label class="f" style="margin:0"><span>'+T(["Tabla","Table"])+'</span><select data-symtab="1"><option value="/"'+(tb==="/"?" selected":"")+'>/ · '+T(["primaria","primary"])+'</option><option value="\\"'+(tb!=="/"?" selected":"")+'>\\ · '+T(["alternativa","alternate"])+'</option></select></label>'+
+    (tb!=="/"?'<label class="f" style="margin:0;max-width:210px"><span>'+T(["Superposición (0–9, A–Z; vacío = ninguna)","Overlay (0–9, A–Z; empty = none)"])+'</span><input type="text" maxlength="1" data-symov="1" value="'+esc(ov)+'" autocomplete="off"></label>':"")+
+    '</div><div class="symchips">'+g+'</div><em>'+T(["Pasa el ratón o mantén pulsado un icono para ver su nombre.","Hover or long-press an icon to see its name."])+'</em>';
+}
 function symName(k){ return k+" · "+(SYM[k]?T(SYM[k]):T(["no definido para un iGate o digipeater","not defined for an iGate or digipeater"])); }
 
 /* ---------- acceso a claves a.b.c ---------- */
@@ -585,7 +598,7 @@ function field(d){
   var k=d[0],ty=d[1],lab=esc(T(d[2])),help=d[3]?"<em>"+esc(T(d[3]))+"</em>":"",v=get(k),w=d[5]?" wide":"";
   if(ty==="ssid"){ var n=ssidOf(v); return '<label class="f"><span>'+lab+'</span><input type="text" data-k="'+k+'" data-re="1" value="'+esc(v)+'" autocomplete="off"><em>SSID -'+n+': '+esc(T(SSIDUSE[n]||["no válido","not valid"]))+'</em></label>'+(cap("validation")?'<div class="f"><span>'+T(["Validación del indicativo (DMR ID / CCS7)","Callsign validation (DMR ID / CCS7)"])+'</span><div class="chk" style="border:0;padding:4px 0"><span class="lv '+(validated()?"o":"e")+'">'+(validated()?"OK":T(["FALTA","MISSING"]))+'</span><span>'+(validated()?esc(baseCall(CFG.callsign))+' · DMR ID '+esc(CFG.validation.dmrId):T(["Sin validar: el equipo solo recibe","Not validated: the device only receives"]))+'</span></div><div class="row"><input type="text" id="valId" inputmode="numeric" maxlength="7" placeholder="DMR ID / CCS7" value="'+esc(valIdShown())+'" oninput="VAL_ID=this.value.replace(/[^0-9]/g,\'\');this.value=VAL_ID" autocomplete="off" style="max-width:11em"><button type="button" class="btn" data-act="validate">'+T(["Validar","Validate"])+'</button></div>'+(VAL_MSG?'<em>'+esc(VAL_MSG)+'</em>':'')+'<em>'+esc(T(["Escribe el DMR ID / CCS7 (7 cifras) de tu indicativo: se comprueba en radioid.net, desde este navegador o, si no tiene Internet, desde el equipo. La validación queda guardada y no caduca. Sin validar no transmite por radio ni se conecta a APRS-IS","Enter the DMR ID / CCS7 (7 digits) of your callsign: it is checked at radioid.net, from this browser or, if it has no Internet, from the device. The validation is stored and does not expire. Without validation it does not transmit on RF or connect to APRS-IS"]))+'</em></div>':''); }
   if(ty==="sym"){ applySym(); var cs=curSym(),au=CFG.beacon.symbolAuto!==false,ls=symList(ssidOf(CFG.callsign)).slice(); if(!au&&ls.indexOf(cs)<0) ls.unshift(cs);
-    return '<div class="f wide"><span>'+lab+'</span><div class="symrow">'+symIcon(cs,48)+'<select data-sym="1"><option value="auto"'+(au?" selected":"")+'>'+esc(T(["Automático","Automatic"])+": "+symName(autoSym()))+'</option>'+ls.map(function(o){ return '<option value="'+esc(o)+'"'+(!au&&o===cs?" selected":"")+'>'+esc(symName(o))+'</option>'; }).join("")+'</select></div><em>'+esc(T(["Según el SSID y las funciones activas (tablas de símbolos de APRS)","From the SSID and the enabled functions (APRS symbol tables)"]))+'</em><div class="symchips">'+ls.map(function(o){ return '<button type="button" class="symchip'+(o===cs?" on":"")+'" data-symk="'+esc(o)+'">'+symIcon(o,24)+esc(symName(o))+'</button>'; }).join("")+'</div></div>'; }
+    return '<div class="f wide"><span>'+lab+'</span><div class="symrow">'+symIcon(cs,48)+'<select data-sym="1"><option value="auto"'+(au?" selected":"")+'>'+esc(T(["Automático","Automatic"])+": "+symName(autoSym()))+'</option>'+ls.map(function(o){ return '<option value="'+esc(o)+'"'+(!au&&o===cs?" selected":"")+'>'+esc(symName(o))+'</option>'; }).join("")+'</select></div><em>'+esc(T(["Según el SSID y las funciones activas (tablas de símbolos de APRS)","From the SSID and the enabled functions (APRS symbol tables)"]))+'</em><div class="symchips">'+ls.map(function(o){ return '<button type="button" class="symchip'+(o===cs?" on":"")+'" data-symk="'+esc(o)+'">'+symIcon(o,24)+esc(symName(o))+'</button>'; }).join("")+'</div>'+symAll(cs)+'</div>'; }
   if(ty==="srv"){ var au2=CFG.aprs_is.serverAuto!==false,rs=regionalServer(CFG.beacon.latitude,CFG.beacon.longitude),known=SERVERS.some(function(o){return o[0]===v;}),cu=!au2&&!known;
     return '<div class="f"><span>'+lab+'</span><select data-srv="1"><option value="auto"'+(au2?" selected":"")+'>'+esc(T(["Automático, el de mi zona: ","Automatic, my region: "])+rs)+'</option>'+SERVERS.map(function(o){ return '<option value="'+o[0]+'"'+(!au2&&o[0]===v?" selected":"")+'>'+esc(T(o[1])+" · "+o[0])+'</option>'; }).join("")+'<option value="custom"'+(cu?" selected":"")+'>'+esc(T(["Otro servidor…","Other server…"]))+'</option></select>'+(cu?'<input type="text" data-k="aprs_is.server" value="'+esc(v)+'" autocomplete="off" style="margin-top:6px">':'')+'<em>'+esc(T(["Direcciones regionales de la red APRS Tier 2, según la posición de la estación","Regional addresses of the APRS Tier 2 network, from the station position"]))+'</em></div>'; }
   if(ty==="b") return '<label class="sw'+w+'"><input type="checkbox" data-k="'+k+'"'+(v?" checked":"")+'><b>'+lab+'</b></label>';
@@ -818,6 +831,8 @@ function toast(m){ var t=document.getElementById("toast"); t.textContent=m; t.st
 
 /* ---------- eventos ---------- */
 document.addEventListener("change",function(e){ var el=e.target,k=el.getAttribute&&el.getAttribute("data-k");
+  if(el.getAttribute&&el.getAttribute("data-symtab")){ SYMUI.table=el.value; render(); return; }
+  if(el.getAttribute&&el.getAttribute("data-symov")){ var o=String(el.value||"").toUpperCase(); SYMUI.ov=/^[0-9A-Z]$/.test(o)?o:""; if(String(CFG.beacon.overlay||"/")!=="/"){ CFG.beacon.overlay=SYMUI.ov||"\\"; CFG.beacon.symbolAuto=false; } render(); return; }
   if(el.getAttribute&&el.getAttribute("data-sym")){ if(el.value==="auto") CFG.beacon.symbolAuto=true; else { CFG.beacon.symbolAuto=false; CFG.beacon.overlay=el.value.charAt(0); CFG.beacon.symbol=el.value.charAt(1); } render(); return; }
   if(el.getAttribute&&el.getAttribute("data-srv")){ if(el.value==="auto") CFG.aprs_is.serverAuto=true; else { CFG.aprs_is.serverAuto=false; CFG.aprs_is.server=(el.value==="custom")?"":el.value; } render(); return; }
   if(el.getAttribute&&el.getAttribute("data-main")){ CFG.radio.mode=el.getAttribute("data-main"); render(); return; }
@@ -830,6 +845,7 @@ document.addEventListener("change",function(e){ var el=e.target,k=el.getAttribut
 document.addEventListener("click",function(e){
   var b=e.target.closest?e.target.closest("button"):null; if(!b){ document.getElementById("themeMenu").classList.remove("open"); return; }
   var go=b.getAttribute("data-go"),act=b.getAttribute("data-act"),th=b.getAttribute("data-th");
+  if(b.getAttribute("data-symopen")){ SYMUI.open=!SYMUI.open; render(); return; }
   var sk=b.getAttribute("data-symk"); if(sk){ CFG.beacon.symbolAuto=(sk===autoSym()); CFG.beacon.overlay=sk.charAt(0); CFG.beacon.symbol=sk.charAt(1); render(); return; }
   if(go){ location.hash=go; window.scrollTo(0,0); return; }
   if(th){ setTheme(th); return; }

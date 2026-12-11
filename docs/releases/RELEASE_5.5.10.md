@@ -14,6 +14,9 @@ Mismo número que el tracker 5.5.10. Compila en la CI para todas las placas; **s
 - **Símbolo de fábrica «L&»**, el estándar de un iGate LoRa (rombo con la L). Antes era «a». Las configuraciones ya
   guardadas no cambian.
 - **Logo de APRS LoRa+** en la cabecera de la WebUI.
+- **Todos los símbolos APRS en la WebUI.** Bajo el selector de símbolo, «Todos los símbolos» abre las tablas primaria
+  «/» y alternativa «\\» completas, con superposición opcional. Los iconos de la página ocupan además 86 kB menos de
+  flash. (Añadido al rehacer los ficheros de la 5.5.10 el 2026-12-11.)
 
 ## Cómo actualizar
 
