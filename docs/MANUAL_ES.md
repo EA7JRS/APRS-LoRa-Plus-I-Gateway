@@ -217,6 +217,7 @@ La página **Comprobar** revisa la configuración antes de guardar: indicativo, 
 ## 13. Actualizar
 
 - Al abrir la WebUI se consulta la versión publicada. Si hay una nueva, sale un aviso en el Panel y el botón *Instalar* en **Sistema**: el navegador baja el firmware de tu placa y se lo entrega al equipo.
+- **Aviso y actualización automática** (tarjeta de actualización de **Sistema**): con *Avisar cuando haya una versión nueva*, el propio equipo consulta la versión publicada a los 3 minutos de arrancar y después cada 6 horas. Con *Instalación: automática*, instala solo la versión nueva dentro de la franja horaria que elijas (hora local por NTP; sin hora en punto no instala). Si una instalación falla, no lo vuelve a intentar hasta pasada una hora. La configuración se conserva. Probado en placa.
 - También puedes instalar un archivo `.bin`.
 - El equipo solo acepta un firmware hecho para su misma placa.
 - Siempre queda el instalador web por USB.
@@ -233,7 +234,6 @@ La tarjeta **Estado del equipo** de **Sistema** enseña lo que conviene vigilar 
 ## 14. Qué falta todavía
 
 - Probar en el aire los modos de recepción nuevos (FSK, CW) y el escaneo.
-- Actualización automática con franja horaria.
 - Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
 
 ## 15. Créditos

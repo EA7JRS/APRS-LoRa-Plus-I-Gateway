@@ -6,7 +6,7 @@
 
 ## 5.5.10 — 2026-12-11
 
-Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**.
+Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**, salvo el aviso de versión nueva y la actualización automática con franja horaria, **probados en placa** el 2026-12-11.
 
 - **Intervalo de baliza mínimo de 20 minutos** (etiqueta del canal): el valor de fábrica pasa a 20, uno menor se sube a 20 al leer la configuración y al guardar, y *Comprobar* lo marca como error.
 - **PHG / PHGR / DFS**: la baliza puede llevar la extensión de datos APRS con potencia, altura, ganancia y directividad de la antena (PHG), la misma con las balizas por hora (PHGR), o la intensidad de señal para radiogoniometría (DFS). Tarjeta «PHG / DFS» en la WebUI. Con altura 0 y GPS, se usa la altitud del GPS. No se añade si hay sensor meteorológico (la baliza ya lleva los datos del tiempo).

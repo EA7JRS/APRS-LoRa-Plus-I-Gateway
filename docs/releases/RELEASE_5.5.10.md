@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate / digipeater 5.5.10
 
-Mismo número que el tracker 5.5.10. Compila en la CI para todas las placas; **sin probar en placa**.
+Mismo número que el tracker 5.5.10. Compila en la CI para todas las placas; **sin probar en placa**, salvo el aviso de versión nueva y la actualización automática, probados en placa el 2026-12-11.
 
 ## Qué cambia
 

@@ -217,6 +217,7 @@ The **Config check** page reviews the configuration before saving: callsign, SSI
 ## 13. Updating
 
 - Opening the Web UI checks the published version. When there is a new one, a notice appears on the Dashboard and an *Install* button in **System**: the browser downloads the firmware for your board and hands it to the device.
+- **Notice and automatic update** (update card in **System**): with *Notify when a new version is available*, the device itself checks the published version 3 minutes after starting and then every 6 hours. With *Installation: automatic*, it installs the new version by itself inside the time window you choose (local time from NTP; without correct time it does not install). If an installation fails, it does not try again for an hour. The configuration is kept. Tested on a board.
 - You can also install a `.bin` file.
 - The device only accepts firmware built for its own board.
 - The USB web installer is always available.
@@ -233,7 +234,6 @@ The **Device health** card in **System** shows what to keep an eye on in an unat
 ## 14. Still to come
 
 - On-air testing of the new receive modes (FSK, CW) and of scanning.
-- Automatic update with a time window.
 - Directed queries (`?APRSD`, `?APRSS`, `?APRST`).
 
 ## 15. Credits
