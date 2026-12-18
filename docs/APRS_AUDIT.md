@@ -11,9 +11,9 @@ revisión del tracker está en su repositorio (`docs/APRS_AUDIT.md`).
 
 | | Cuántos |
 |---|---|
-| Cumple | 17 |
-| Corregido en esta revisión | 2 |
-| Mejorable (sin tocar) | 3 |
+| Cumple | 18 |
+| Corregido en esta revisión | 3 |
+| Mejorable (sin tocar) | 1 |
 | Sin comprobar | 4 |
 
 ## 1. Cumple
@@ -27,6 +27,7 @@ revisión del tracker está en su repositorio (`docs/APRS_AUDIT.md`).
 | Tramas de terceros | Se sube la trama interior, salvo que ya venga de internet | `rfToIs` |
 | Login en APRS-IS | Solo vale la línea `# logresp … verified` del servidor; reconexión con esperas crecientes | `aprs_is.cpp` |
 | APRS-IS → radio: mensajes | Solo a una estación oída hace poco y a pocos saltos, y si el remitente no está también en radio | `isToRf`, `HeardTable` |
+| APRS-IS → radio: posición de cortesía | Tras pasar un mensaje a radio, pasa también la siguiente posición del remitente (30 min, una vez); se puede apagar | `aprs_is_utils.cpp`, `igate.courtesyPosit` |
 | APRS-IS → radio: formato | Terceros `}ORIGEN>DESTINO,TCPIP,IGATE*:`; nunca `TCPXX`, `NOGATE`, `RFONLY` ni `qAX` | `isToRf` |
 | Digipeater New-N | `WIDE1-1` de relleno, `WIDEn-N` con decremento, alias propios, indicativo propio con `*` | `aprs_gate.cpp`, `digipeat` |
 | Digipeater: solo el primer salto sin usar | Sí | `digipeat` |
@@ -44,16 +45,15 @@ revisión del tracker está en su repositorio (`docs/APRS_AUDIT.md`).
 |---|---|---|
 | **PHG / PHGR / DFS** | Se añadía detrás de la posición **comprimida** de la baliza. Las extensiones de datos solo existen tras una posición sin comprimir (APRS 1.0.1, cap. 7 y 9): ahí era texto del comentario y los mapas no dibujaban el alcance. | Con PHG / DFS activo la baliza va **sin comprimir** (`=DDMM.mmN/DDDMM.mmW#PHG5132`), por radio y por APRS-IS, con la ambigüedad elegida. Sin PHG, o con sensor meteorológico, nada cambia. |
 | **Altura del PHG** | Con la altura a 0, en las placas con GPS se tomaba la altitud del GPS. El PHG pide la altura de la antena **sobre el terreno medio**, no sobre el mar. | Solo cuenta la altura escrita; con 0 se anuncian 10 pies. La WebUI lo explica. **Quien tuviera 0 debe escribir su altura real.** |
+| **Digipeater de frecuencia cruzada** | Seguía con la lógica original, aparte del motor New-N: firmaba añadiendo el indicativo al final de la ruta aunque quedaran saltos sin usar (que así se daban por visitados), y `WIDE2-2` no se trataba igual que en la misma frecuencia. | Usa el mismo motor (`crossDigipeat`): New-N cuando la ruta lo pide y, si no, el paquete pasa a la otra frecuencia con la ruta gastada (saltos usados + indicativo propio; los no usados se quitan). No pasa lo propio, lo que ya pasó por aquí, ni las rutas abusivas con el corte apagado. |
 
-Probado en el PC (`tools/tests/test_gate.cpp`, 16 comprobaciones nuevas, 170 en total). Sin probar en placa ni en el aire.
+Probado en el PC (`tools/tests/test_gate.cpp`, 34 comprobaciones nuevas, 188 en total). Sin probar en placa ni en el aire.
 
 ## 3. Mejorable (sin tocar)
 
 | Punto | Detalle | Propuesta |
 |---|---|---|
-| Posición de cortesía | Tras pasar a radio un mensaje de internet, aprs-is.net pide pasar también la siguiente posición del remitente, para que el destinatario lo vea en el mapa. No se hace. | Añadirlo, con el mismo límite de emisión. |
 | PHGR | El carácter de ritmo se añade tras `PHGphgd`. aprs.org lo describe como `PHGphgdr/`, con una barra final que aquí no se pone. | Confirmar con la referencia y con aprs.fi antes de tocarlo. |
-| Digipeater de frecuencia cruzada | Conserva la lógica original de CA2RXU, no el motor New-N. | Pasarlo al mismo motor. |
 
 ## 4. Sin comprobar
 

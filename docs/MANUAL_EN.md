@@ -86,7 +86,7 @@ Keep in mind: the stamp has one-second resolution and a LoRa frame takes several
 ## 6. Radio
 
 - **Receive and transmit frequency and profile** (LoRa): 433.775 MHz, SF12, CR 4/5 and 125 kHz by default.
-- When the transmit frequency differs from the receive one, the device works as a cross-frequency digipeater.
+- When the transmit frequency differs from the receive one, the device works as a cross-frequency digipeater: it follows the same path rules and, whatever its path would not have it repeat, it still passes to the other frequency with the path used up.
 - **CAD** (channel activity detection): listens before transmitting. Leave it on.
 - **Power:** whatever your board supports (20–22 dBm without an amplifier).
 

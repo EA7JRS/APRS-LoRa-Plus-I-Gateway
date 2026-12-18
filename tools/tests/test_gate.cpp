@@ -22,6 +22,12 @@ static std::string digi(const char* pkt, DigiConfig c, DigiResult* res = nullptr
     return r == DIGI_REPEAT ? out : std::string("-") + digiResultText(r);
 }
 
+static std::string cross(const char* pkt, DigiConfig c) {
+    std::string out;
+    const DigiResult r = crossDigipeat(parse(pkt), c, out);
+    return r == DIGI_REPEAT ? out : std::string("-") + digiResultText(r);
+}
+
 int main() {
     DigiConfig wide; wide.mycall = "EA7JRS-2"; wide.mode = DIGI_WIDE; wide.maxN = 2;
     DigiConfig fill = wide; fill.mode = DIGI_FILLIN;
@@ -84,6 +90,27 @@ int main() {
     eq("fill not direct",   digi("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fill),    "-not heard direct");
     DigiConfig fillAny = fill; fillAny.directOnly = false;
     eq("fill any",          digi("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fillAny), "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+
+    // --- frecuencia cruzada: New-N cuando toca y, si no, pasa con la ruta gastada
+    eq("cross WIDE1-1 like same freq",  cross("EA7KDU-7>APLJRT,WIDE1-1,WIDE2-1:x", wide),  "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");
+    eq("cross WIDE2-2 decrements",      cross("EA7KDU-7>APLJRT,WIDE2-2:x", wide),          "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");
+    eq("cross no path",                 cross("EA7KDU-7>APLJRT:x", wide),                  "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross spent path",              cross("EA7KDU-7>APLJRT,EA1AAA*:x", wide),          "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+    eq("cross WIDE2 spent",             cross("EA7KDU-7>APLJRT,EA1AAA,WIDE2*:x", wide),    "EA7KDU-7>APLJRT,EA1AAA,WIDE2,EA7JRS-2*:x");
+    eq("cross other call: hop dropped", cross("EA7KDU-7>APLJRT,EA1AAA:x", wide),           "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross fill WIDE2-1: spent",     cross("EA7KDU-7>APLJRT,WIDE2-1:x", fill),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross fill not direct: spent",  cross("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fill),  "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+    eq("cross third party",             cross("EA7AAA-10>APLJRG:}EA7KDU-9>APLJRT,TCPIP,EA7AAA-10*::EA7XYZ   :hola{1", wide),
+                                                                                           "EA7AAA-10>APLJRG,EA7JRS-2*:}EA7KDU-9>APLJRT,TCPIP,EA7AAA-10*::EA7XYZ   :hola{1");
+    eq("cross own packet",              cross("EA7JRS-2>APLJRT:x", wide),                  "-own packet");
+    eq("cross already here",            cross("EA7KDU-7>APLJRT,EA7JRS-2*:x", wide),        "-own packet");
+    eq("cross already here, earlier",   cross("EA7KDU-7>APLJRT,EA7JRS-2,EA1AAA*:x", wide), "-own packet");
+    eq("cross owncall mode, not named", cross("EA7KDU-7>APLJRT,WIDE1-1:x", own),           "-not for this mode");
+    eq("cross owncall mode, named",     cross("EA7KDU-7>APLJRT,EA7JRS-2:x", own),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    { DigiConfig off = wide; off.mode = DIGI_OFF; ok("cross off", cross("EA7KDU-7>APLJRT:x", off)[0] == '-'); }
+    { DigiConfig noTrap = wide; noTrap.trapExcess = false; ok("cross abusive, no trap", cross("EA7KDU-7>APLJRT,WIDE7-7:x", noTrap)[0] == '-'); }
+    eq("cross abusive, trapped",        cross("EA7KDU-7>APLJRT,WIDE7-7:x", wide),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross full path",               cross("EA7KDU-7>APLJRT,A1A,B1B,C1C,D1D,E1E,F1F,G1G,H1H*:x", wide), "-path used up");
 
     // --- indicativo propio y alias
     eq("own call",          digi("EA7KDU-7>APLJRT,EA7JRS-2,WIDE2-1:x", own),    "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");

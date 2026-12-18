@@ -63,6 +63,14 @@ namespace AprsGate {
         bool                        trapExcess  = true;     // cortar rutas abusivas en vez de ignorarlas
     };
     DigiResult digipeat(const Packet& in, const DigiConfig& cfg, std::string& out);
+
+    // Digipeater de frecuencia cruzada (se recibe en una frecuencia y se emite en otra). Primero las mismas reglas New-N de
+    // digipeat(). Lo que esas reglas no repiten por la ruta (sin ruta, gastada, o un salto que no toca a este modo) pasa
+    // igualmente a la otra frecuencia, que es para lo que sirve el enlace, pero con la ruta ya gastada: quedan los saltos
+    // usados y detras el indicativo propio con "*"; los que no se usaron se quitan, asi no se alarga el recorrido ni se
+    // da por visitado un digipeater por el que no paso. Nunca: lo propio, lo que ya paso por aqui, una ruta abusiva con el
+    // corte apagado, o el modo "solo mi indicativo" sin que lo nombren.
+    DigiResult crossDigipeat(const Packet& in, const DigiConfig& cfg, std::string& out);
     const char* digiResultText(DigiResult r);
 
     // ---- duplicados ---------------------------------------------------------------------------------------------------

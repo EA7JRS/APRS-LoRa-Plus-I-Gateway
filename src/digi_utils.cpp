@@ -44,8 +44,8 @@ extern bool             backupDigiMode;
 
 
 // APRS LoRa+ iGate (Manuel - EA7JRS): en la misma frecuencia el digipeater sigue las reglas New-N de lib/aprs_gate
-// (WIDEn-N, alias, corte de rutas abusivas, duplicados, espera viscosa y limites de emision). El digipeater de
-// frecuencia cruzada conserva la logica original de CA2RXU.
+// (WIDEn-N, alias, corte de rutas abusivas, duplicados, espera viscosa y limites de emision). El de frecuencia cruzada
+// usa el mismo motor (crossDigipeat): New-N cuando toca y, si no, el paquete pasa a la otra frecuencia con la ruta gastada.
 static AprsGate::DupeCache       digiDupes(48);
 static AprsGate::ViscousQueue    digiViscous(8);
 static AprsGate::RateLimiter     digiRate(64);
@@ -78,161 +78,13 @@ namespace DIGI_Utils {
         return c;
     }
 
-    String cleanPath(const String& path) {
-        String result;
-        unsigned int start = 0;
-        while (true) {
-            int delim = path.indexOf(',', start);
-            int end = (delim == -1) ? path.length() : delim;
-            String token = path.substring(start, end);
-            if (token != "WIDE1*" && token != "WIDE2*") {
-                if (result.length() > 0) result += ",";
-                result += token;
-            }
-            if (delim == -1) break;
-            start = delim + 1;
-        }
-        return result;
-    }
-
-    static int pathTokenIndex(const String& path, const String& token) {
-        unsigned int start = 0;
-        while (start < path.length()) {
-            int end = path.indexOf(",", start);
-            if (end == -1) end = path.length();
-            if (path.substring(start, end) == token) return start;
-            start = end + 1;
-        }
-        return -1;
-    }
-
-    String processMode3Path(const String& path, const String& stationCallsign) {
-        int start = 0;
-        bool prevTokensAllStar = true;
-        int ownTokenEnd = -1;
-
-        while (start < path.length()) {
-            int delim = path.indexOf(',', start);
-            if (delim == -1) delim = path.length();         // busca todo hasta lograr encontra una coma o el final del string
-
-            String token = path.substring(start, delim);
-            bool tokenIsOwn = (token == stationCallsign) || (token == stationCallsign + "*");
-            bool tokenStar = token.endsWith("*");
-
-            if (tokenIsOwn) {
-                if (tokenStar) return "";                   // already digipeated
-                if (!prevTokensAllStar) return "";          // earlier tokens must be marked
-                ownTokenEnd = delim;
-                break;
-            }
-
-            if (!tokenStar) prevTokensAllStar = false;
-            start = delim + 1;
-        }
-
-        if (ownTokenEnd == -1) return "";
-        String tempPacket = cleanPath(path.substring(0, ownTokenEnd));
-        return tempPacket + "*" + path.substring(ownTokenEnd);
-    }
-
-    String buildPacket(const String& path, const String& packet, bool crossFreq) {
-        String stationCallsign  = (Config.tacticalCallsign == "" ? Config.callsign : Config.tacticalCallsign);
-        String suffix           = (lastAprsPacket.header != "") ? ":}" : ":";
-        int suffixIndex         = packet.indexOf(suffix);
-        String packetToRepeat;
-        if (!crossFreq) {
-            int digiMode        = Config.digi.mode;
-            String tempPath     = path;
-
-            if (tempPath.indexOf("WIDE1-1") != -1 && (digiMode == 1 || digiMode == 2 || backupDigiMode)) {    // WIDE1-1
-                if (tempPath.indexOf("*") != -1 ) return "";                                // "*" shouldn't be in WIDE1-1 (only) type of packet
-                if (pathTokenIndex(tempPath, "WIDE1-1") != 0) return "";                    // WIDE1-1 must be the first hop
-                tempPath = stationCallsign + "*" + tempPath.substring(7);
-            } else if (tempPath.indexOf("WIDE2-") != -1 && digiMode == 2) {                 // WIDE2-n Digipeater
-                tempPath = cleanPath(path);
-                int idx = pathTokenIndex(tempPath, "WIDE2-1");
-                if (idx != -1) {
-                    tempPath = tempPath.substring(0, idx) + stationCallsign + "*" + tempPath.substring(idx + 7);
-                } else {
-                    idx = pathTokenIndex(tempPath, "WIDE2-2");
-                    if (idx == -1) return "";
-                    tempPath = tempPath.substring(0, idx) + stationCallsign + "*,WIDE2-1" + tempPath.substring(idx + 7);
-                }
-            } else if (digiMode == 3) {                                                     // Repeat if station callsign is in path (free to repeat).
-                tempPath = processMode3Path(tempPath, stationCallsign);
-                if (tempPath == "") return "";
-            }
-            packetToRepeat = packet.substring(0, packet.indexOf(",") + 1);
-            packetToRepeat += tempPath;
-        } else {   // CrossFreq Digipeater
-            String cleanedPath = cleanPath(path);
-            if (pathTokenIndex(cleanedPath, stationCallsign) != -1 ||
-                pathTokenIndex(cleanedPath, stationCallsign + "*") != -1) return "";         // stationCallsign shouldn't be in path (exact token, path only)
-            if (Config.tacticalCallsign != "" &&
-                (pathTokenIndex(cleanedPath, Config.callsign) != -1 ||
-                 pathTokenIndex(cleanedPath, Config.callsign + "*") != -1)) return "";      // ni el indicativo real si se firma con el tactico (EA7JRS)
-            packetToRepeat = cleanPath(packet.substring(0, suffixIndex));
-            packetToRepeat += ",";
-            packetToRepeat += stationCallsign;
-            packetToRepeat += "*";
-        }
-        packetToRepeat += APRSPacketLib::checkForStartingBytes(packet.substring(suffixIndex));
-        return packetToRepeat;
-    }
-
-    String generateDigipeatedPacket(const String& packet){
-        String temp;
-        if (lastAprsPacket.header != "") {   // thirdparty : only header is used
-            const String& header = packet.substring(0, packet.indexOf(":}"));
-            temp = header.substring(header.indexOf(">") + 1);
-        } else {
-            temp = packet.substring(packet.indexOf(">") + 1, packet.indexOf(":"));
-        }
-        int commaIndex      = temp.indexOf(",");
-        int digiMode        = Config.digi.mode;
-        bool crossFreq      = abs(Config.loramodule.txFreq - Config.loramodule.rxFreq) >= 125000;   // CrossFreq Digi
-
-        if (!crossFreq) {                                   // misma frecuencia: reglas New-N del motor
-            std::string out;
-            if (AprsGate::digipeat(AprsGate::parse(AprsIs::firstLine(packet.c_str())), engineConfig(), out) != AprsGate::DIGI_REPEAT) return "";
-            return String(out.c_str());
-        }
-
-        if (commaIndex > 2) {   // "path" found
-            const String& path  = temp.substring(commaIndex + 1);
-            if (digiMode == 1 || backupDigiMode) {
-                bool hasWide = path.indexOf("WIDE1-1") != -1;
-                if (hasWide || crossFreq) {
-                    return buildPacket(path, packet, !hasWide);
-                }
-                return "";
-            }
-            if (digiMode == 2) {
-                int wide1Index = path.indexOf("WIDE1-1");
-                int wide2Index = path.indexOf("WIDE2-");
-                bool hasWide1 = wide1Index != -1;
-                bool hasWide2 = wide2Index != -1;
-
-                if (hasWide1 && hasWide2 && wide2Index < wide1Index) return "";                     // check that WIDE1 before WIDE2
-
-                if (hasWide1 || hasWide2) return buildPacket(path, packet, false);      // regular APRS with WIDEn-N
-
-                if (crossFreq) return buildPacket(path, packet, true);                  // CrossFreq (without WIDE)
-
-                return "";
-            }
-            if (digiMode == 3) {
-                String stationCallsign  = (Config.tacticalCallsign == "" ? Config.callsign : Config.tacticalCallsign);
-                bool containsOwnCall    = path.indexOf(stationCallsign) != -1;
-                if (containsOwnCall) return buildPacket(path, packet, false);
-                return "";
-            }
-            return "";
-        }
-
-        if (commaIndex == -1 && (digiMode == 1 || backupDigiMode || digiMode == 2) && crossFreq) return buildPacket("", packet, true);  // no "path" but is CrossFreq Digi
-
-        return "";
+    String generateDigipeatedPacket(const String& packet) {
+        const bool crossFreq = abs(Config.loramodule.txFreq - Config.loramodule.rxFreq) >= 125000;
+        const AprsGate::Packet parsed = AprsGate::parse(AprsIs::firstLine(packet.c_str()));
+        std::string out;
+        const AprsGate::DigiResult r = crossFreq ? AprsGate::crossDigipeat(parsed, engineConfig(), out)
+                                                 : AprsGate::digipeat(parsed, engineConfig(), out);
+        return r == AprsGate::DIGI_REPEAT ? String(out.c_str()) : String("");
     }
 
     void processLoRaPacket(const String& packet) {

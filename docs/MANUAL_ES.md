@@ -86,7 +86,7 @@ A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segun
 ## 6. Radio
 
 - **Frecuencia y perfil de recepción y de transmisión** (LoRa): 433,775 MHz, SF12, CR 4/5 y 125 kHz de serie.
-- Si la frecuencia de transmisión es distinta de la de recepción, el equipo trabaja como digipeater de frecuencia cruzada.
+- Si la frecuencia de transmisión es distinta de la de recepción, el equipo trabaja como digipeater de frecuencia cruzada: sigue las mismas reglas de ruta y, lo que no tendría que repetir por su ruta, lo pasa igualmente a la otra frecuencia con la ruta ya gastada.
 - **CAD** (detección de actividad): escucha el canal antes de transmitir. Déjalo activado.
 - **Potencia:** la que admita tu placa (20–22 dBm sin amplificador).
 

@@ -176,6 +176,21 @@ namespace AprsGate {
         return DIGI_REPEAT;
     }
 
+    DigiResult crossDigipeat(const Packet& in, const DigiConfig& cfg, std::string& out) {
+        const DigiResult r = digipeat(in, cfg, out);
+        if (r == DIGI_REPEAT) return r;
+        if (r != DIGI_NO_PATH && r != DIGI_NO_MODE && r != DIGI_NO_NOTDIRECT) return r;     // apagado, propio, no valido o ruta abusiva
+        if (cfg.mode == DIGI_OWNCALL) return r;                                             // solo si lo nombran
+        Packet p = in;
+        const int used = p.firstUnused();
+        if (used >= (int)MAX_PATH) return DIGI_NO_PATH;                                     // no cabe la firma
+        p.path.resize(used);
+        for (int i = 0; i < used; i++) p.path[i] = bare(p.path[i]);
+        p.path.push_back(upper(cfg.mycall) + "*");
+        out = p.str();
+        return DIGI_REPEAT;
+    }
+
     // ---- duplicados ---------------------------------------------------------------------------------------------------
 
     bool DupeCache::seen(uint32_t key, uint32_t nowMs, uint32_t windowMs) const {
