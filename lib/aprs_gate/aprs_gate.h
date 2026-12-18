@@ -160,6 +160,15 @@ namespace AprsGate {
     // "!..." a "/HHMMSSh...". Devuelve false (y no toca el paquete) si no es una posicion sin hora o la hora no es valida.
     bool stampPosition(std::string& packet, int hour, int minute, int second);
 
+    // Posicion sin comprimir (APRS 1.0.1, cap. 8): "3630.00N/00618.00W#", 19 caracteres; "" si las coordenadas no valen.
+    // ambiguity 0-4 (cap. 6): cuantas cifras finales de los minutos se sustituyen por espacios.
+    std::string plainPosition(double lat, double lon, char symbolTable, char symbol, int ambiguity = 0);
+
+    // Extensiones de datos (PHG, DFS, RNG..., cap. 7): solo existen tras una posicion SIN comprimir; tras una comprimida son
+    // texto del comentario y los mapas no las leen. Cambia la posicion comprimida sin hora de una baliza ("=" o "!" mas
+    // 13 caracteres en base 91) por la misma sin comprimir. Devuelve false (y no toca el paquete) si no lo es.
+    bool compressedToPlain(std::string& packet, int ambiguity = 0);
+
     // Baliza a una hora fija (UTC). mode 0 = no, 1 = cada hora en el minuto cfgMinute, 2 = cada dia a cfgHour:cfgMinute.
     // Vale durante los 10 primeros segundos de ese minuto y una sola vez: lastSlot guarda el minuto del dia ya servido (-1 al empezar).
     bool timeBeaconDue(int mode, int cfgHour, int cfgMinute, int hour, int minute, int second, int& lastSlot);

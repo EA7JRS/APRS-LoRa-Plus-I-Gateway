@@ -214,6 +214,32 @@ int main() {
         ok("stamp no info", !stampPosition(u, 1, 1, 1));
     }
 
+    // --- posicion sin comprimir (para las extensiones de datos PHG / DFS)
+    {
+        eq("plain APRS101", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-').c_str(), "4903.50N/07201.75W-");
+        eq("plain south east", plainPosition(-33.4489, 151.2093, 'L', '&').c_str(), "3326.93SL15112.56E&");
+        eq("plain carry", plainPosition(36.999999, 5.999999, '/', '#').c_str(), "3700.00N/00600.00E#");
+        eq("plain amb 1", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 1).c_str(), "4903.5 N/07201.7 W-");
+        eq("plain amb 2", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 2).c_str(), "4903.  N/07201.  W-");
+        eq("plain amb 3", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 3).c_str(), "490 .  N/0720 .  W-");
+        eq("plain amb 4", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 4).c_str(), "49  .  N/072  .  W-");
+        ok("plain bad", plainPosition(91, 0, '/', '-').empty() && plainPosition(0, 181, '/', '-').empty());
+        // ejemplo de APRS101 (cap. 9): "/5L!!<*e7>7P[" = 49 30' N, 72 45' W, simbolo '>'
+        std::string p = "EA7JRS-10>APLJRG,WIDE2-1:=/5L!!<*e7>7P[PHG5132 comentario";
+        ok("to plain ok", compressedToPlain(p));
+        eq("to plain", p.c_str(), "EA7JRS-10>APLJRG,WIDE2-1:=4930.00N/07245.00W>PHG5132 comentario");
+        ok("to plain twice", !compressedToPlain(p));               // ya esta sin comprimir
+        std::string o = "EA7JRS-10>APLJRG:!b5L!!<*e7#  Q";            // superposicion '1' (viaja como 'b')
+        ok("to plain overlay", compressedToPlain(o));
+        eq("to plain overlay digit", o.c_str(), "EA7JRS-10>APLJRG:!4930.00N107245.00W#");
+        std::string s = "EA7JRS-10>APLJRG:>status", s0 = s;
+        ok("to plain status", !compressedToPlain(s) && s == s0);
+        std::string h = "EA7JRS-10>APLJRG:@090307h/5L!!<*e7>7P[", h0 = h;
+        ok("to plain stamped", !compressedToPlain(h) && h == h0);    // con hora: se convierte antes de ponerla
+        std::string k = "EA7JRS-10>APLJRG:=/5L!", k0 = k;
+        ok("to plain short", !compressedToPlain(k) && k == k0);
+    }
+
     {
         int last = -1;
         ok("due off", !timeBeaconDue(0, 12, 0, 12, 0, 0, last));

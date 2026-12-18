@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **Auditoría APRS** (`docs/APRS_AUDIT.md`): revisión del código frente a la especificación APRS, las reglas de iGate de APRS-IS y el digipeater New-N; 17 puntos cumplen, 2 corregidos, 3 anotados y 4 sin comprobar. No es una prueba en el aire.
+- **PHG / PHGR / DFS**: se enviaba detrás de la posición comprimida de la baliza, donde no es una extensión de datos sino texto del comentario, y los mapas no dibujaban el alcance. Con PHG / DFS activo la baliza va ahora **sin comprimir**, por radio y por APRS-IS, con la ambigüedad elegida. Sin PHG, o con sensor meteorológico, nada cambia.
+- **Altura del PHG**: en las placas con GPS ya no se toma la altitud del GPS cuando la altura está a 0 (el PHG pide la altura de la antena sobre el terreno medio). Con 0 se anuncian 10 pies: **quien use PHG con la altura a 0 debe escribir la suya**.
 - **IL2P con CRC (IL2P+CRC, IL2P 0.6)**: las tramas IL2P del perfil FSK 9600 terminan con el CRC que Dire Wolf 1.8 exige por defecto (`IL2PRXCRC 1`): el FCS de AX.25 en 4 bytes Hamming(7,4). Sin él, Dire Wolf descartaba nuestras tramas IL2P. En recepción, una trama sin correcciones Reed-Solomon entra como antes (también las de equipos sin CRC); una corregida solo si su CRC coincide. Mismo código que el tracker. Verificado en PC con el ejemplo 2B de Dire Wolf; sin probar en placa.
 
 ## 5.5.10 — 2026-12-11

@@ -9,6 +9,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <math.h>
 
 namespace AprsGate {
 
@@ -394,6 +395,47 @@ namespace AprsGate {
         char stamp[8];
         snprintf(stamp, sizeof(stamp), "%02d%02d%02dh", hour, minute, second);
         packet.insert(colon + 2, stamp);
+        return true;
+    }
+
+    std::string plainPosition(double lat, double lon, char symbolTable, char symbol, int ambiguity) {
+        if (!(lat >= -90.0 && lat <= 90.0) || !(lon >= -180.0 && lon <= 180.0)) return "";
+        long latC = lround(fabs(lat) * 6000.0), lonC = lround(fabs(lon) * 6000.0);     // centesimas de minuto: 59,996' no sale "60.00"
+        if (latC > 90L * 6000L)  latC = 90L * 6000L;
+        if (lonC > 180L * 6000L) lonC = 180L * 6000L;
+        char la[10], lo[11];
+        snprintf(la, sizeof(la), "%02ld%02ld.%02ld", latC / 6000, (latC % 6000) / 100, latC % 100);
+        snprintf(lo, sizeof(lo), "%03ld%02ld.%02ld", lonC / 6000, (lonC % 6000) / 100, lonC % 100);
+        if (ambiguity < 0) ambiguity = 0;
+        if (ambiguity > 4) ambiguity = 4;
+        static const int latDigit[4] = { 6, 5, 3, 2 }, lonDigit[4] = { 7, 6, 4, 3 };     // de la ultima cifra hacia atras, sin el punto
+        for (int i = 0; i < ambiguity; i++) { la[latDigit[i]] = ' '; lo[lonDigit[i]] = ' '; }
+        std::string out(la);
+        out += lat < 0 ? 'S' : 'N';
+        out += symbolTable;
+        out += lo;
+        out += lon < 0 ? 'W' : 'E';
+        out += symbol;
+        return out;
+    }
+
+    bool compressedToPlain(std::string& packet, int ambiguity) {
+        const size_t colon = packet.find(':');
+        if (colon == std::string::npos || packet.size() < colon + 2 + 13) return false;
+        const char dti = packet[colon + 1];
+        if (dti != '=' && dti != '!') return false;
+        const char* c = packet.c_str() + colon + 2;         // tabla, YYYY, XXXX, simbolo, cs, T
+        char table = c[0];
+        const bool tableOk = table == '/' || table == '\\' || (table >= 'A' && table <= 'Z') || (table >= 'a' && table <= 'j');
+        if (!tableOk) return false;                         // una cifra aqui es una posicion ya sin comprimir
+        for (int i = 1; i <= 8; i++) if (c[i] < 33 || c[i] > 123) return false;
+        if (table >= 'a' && table <= 'j') table = (char)('0' + (table - 'a'));      // en comprimido las cifras de superposicion viajan como a-j
+        double y = 0, x = 0;
+        for (int i = 1; i <= 4; i++) y = y * 91.0 + (c[i] - 33);
+        for (int i = 5; i <= 8; i++) x = x * 91.0 + (c[i] - 33);
+        const std::string plain = plainPosition(90.0 - y / 380926.0, -180.0 + x / 190463.0, table, c[9], ambiguity);
+        if (plain.empty()) return false;
+        packet.replace(colon + 2, 13, plain);
         return true;
     }
 
