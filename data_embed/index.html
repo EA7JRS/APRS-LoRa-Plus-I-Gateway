@@ -202,7 +202,7 @@ var IARU_REGIONS={1:{name:["Región 1 (Europa, África, Oriente Medio)","Region 
 var IARU_CHANNELS={
   1:[[433.625,"D"],[433.65,"D"],[433.675,"D"],[433.7,"D"],[433.725,"D"],[433.75,"D"],[433.775,"LoRa APRS"],[434.45,"D"],[434.475,"D"],[434.5,"D"],[434.525,"D"],[434.55,"D"],[434.575,"D"],[434.855,"LoRa APRS Polonia / Poland"],
      [438.025,"D"],[438.05,"D"],[438.075,"D"],[438.1,"D"],[438.125,"D"],[438.15,"D"],[438.175,"D"],[439.9125,"LoRa APRS UK"]],
-  2:[[433.775,"LoRa APRS (plan local / check local plan)"],[915,"33 cm (plan local / check local plan)"]],
+  2:[[433.0,"D"],[433.025,"D"],[433.775,"LoRa APRS (plan local / check local plan)"],[915,"33 cm (plan local / check local plan)"]],
   3:[[433.775,"LoRa APRS (plan local / check local plan)"],[439.1,"APRS (Australia)"],[439.125,"Pasarelas / gateways (Australia)"],[439.15,"Pasarelas / gateways (Australia)"]]};
 // Limites de las regiones (UIT RR art. 5.2): los mismos poligonos {lon, lat} que src/iaru_region_data.inc (tools/gen_iaru_region.py del tracker)
 var IARU_R2=[[-10,90],[-10,72],[-14.85,70.77],[-19.12,69.43],[-22.87,67.99],[-26.17,66.48],[-29.09,64.91],[-31.68,63.29],[-33.99,61.63],[-36.06,59.93],[-37.93,58.2],[-39.62,56.45],[-41.17,54.67],[-42.58,52.88],[-43.88,51.07],[-45.08,49.25],[-46.2,47.42],[-47.24,45.58],[-48.22,43.73],[-49.14,41.87],[-50,40],[-48.53,38.39],[-47.12,36.77],[-45.77,35.12],[-44.47,33.47],[-43.22,31.8],[-42.02,30.12],[-40.85,28.43],[-39.73,26.73],[-38.63,25.02],[-37.57,23.3],[-36.53,21.58],[-35.52,19.85],[-34.53,18.11],[-33.56,16.37],[-32.61,14.62],[-31.67,12.87],[-30.74,11.12],[-29.83,9.37],[-28.93,7.61],[-28.03,5.85],[-27.14,4.09],[-26.25,2.33],[-25.36,0.56],[-24.48,-1.2],[-23.59,-2.96],[-22.7,-4.72],[-21.81,-6.48],[-20.91,-8.24],[-20,-10],[-20,-90],[-120,-90],[-120,10],[-170,10],[-170,10],[-170.92,11.82],[-171.85,13.64],[-172.79,15.45],[-173.75,17.26],[-174.73,19.07],[-175.73,20.87],[-176.75,22.66],[-177.8,24.45],[-178.88,26.23],[-180,28],[-180.95,29.89],[-181.93,31.78],[-182.95,33.66],[-184.02,35.53],[-185.14,37.39],[-186.31,39.23],[-187.55,41.07],[-188.86,42.89],[-190.25,44.7],[-191.73,46.49],[-193.31,48.26],[-195,50],[-193.28,51.74],[-191.43,53.45],[-189.42,55.14],[-187.23,56.78],[-184.85,58.39],[-182.25,59.94],[-179.39,61.44],[-176.25,62.88],[-172.8,64.23],[-169,65.5],[-169,90]];
@@ -230,6 +230,18 @@ function iaruIsChannel(region,hz){ return IARU_CHANNELS[region].some(function(c)
 function iaruFreqOptions(v){ var reg=iaruRegion(), o=IARU_CHANNELS[reg].map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):c[1])]; });
   if(v&&!iaruIsChannel(reg,v)) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]);
   return o; }
+// Presets propios del iGate (EA7JRS): APRS FSK 9600 y segmento de balizas CW (el iGate RECIBE balizas, asi que escucha en
+// el segmento de balizas de su region, no en la frecuencia de telegrafia/QSO). Etiqueta string o [es, en].
+var IARU_FSK_CH={1:[[432.5,["APRS FSK 12 kHz (R1)","APRS FSK 12 kHz (R1)"]],[433.0,"D"],[433.025,"D"],[433.775,["LoRa / digital","LoRa / digital"]]],
+                 2:[[433.0,"D"],[433.025,"D"],[433.775,["LoRa / digital","LoRa / digital"]]],
+                 3:[[431.06,["GMSK 9600 (Japón / Japan)","GMSK 9600 (Japan)"]],[433.775,["LoRa / digital","LoRa / digital"]]]};
+var IARU_CWB_CH={1:[[432.41,["Baliza CW (R1, exclusivo)","CW beacon (R1, exclusive)"]],[432.43,["Baliza CW (R1, exclusivo)","CW beacon (R1, exclusive)"]],[432.45,["Baliza CW (R1, exclusivo)","CW beacon (R1, exclusive)"]],[432.47,["Baliza CW (R1, exclusivo)","CW beacon (R1, exclusive)"]]],
+                 2:[[432.32,["Baliza CW (R2 432,3–432,4)","CW beacon (R2 432.3–432.4)"]],[432.35,["Baliza CW (R2 432,3–432,4)","CW beacon (R2 432.3–432.4)"]],[432.38,["Baliza CW (R2 432,3–432,4)","CW beacon (R2 432.3–432.4)"]]],
+                 3:[[432.1,["R3 sin segmento exclusivo","R3 no exclusive segment"]]]};
+function tblFreqOptions(tbl,v){ var reg=iaruRegion(), o=(tbl[reg]||tbl[1]).map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):T(c[1]))]; });
+  if(v&&!o.some(function(x){return x[0]===+v;})) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]); return o; }
+function fskFreqOptions(v){ return tblFreqOptions(IARU_FSK_CH,v); }
+function cwBeaconOptions(v){ return tblFreqOptions(IARU_CWB_CH,v); }
 function iaruRegionOptions(){ var d=iaruDetected();
   return [[0,d?[ "Automática, según la posición: Región "+d, "Automatic, from the position: Region "+d ]:["Automática (sin posición todavía: Región 1)","Automatic (no position yet: Region 1)"]]].concat([1,2,3].map(function(r){ return [r,IARU_REGIONS[r].name]; })); }
 var SFS=[7,8,9,10,11,12].map(function(n){return [n,"SF"+n];});
@@ -285,11 +297,11 @@ var SECTIONS = [
      ["lora.rxFreq","nr",["Frecuencia RX (Hz)","RX frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],
      ["lora.rxSpreadingFactor","s","SF",null,SFS],["lora.rxCodingRate4","s","CR",null,CRS],["lora.rxSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS]]},
    {h:["APRS FSK 9600","APRS FSK 9600"],cap:"fsk",p:["AX.25 sobre G3RUH; recibe también FX.25 e IL2P. Solo radios SX1262 / SX1268. La radio lee en bloques de 255 bytes: una trama que cae entre dos bloques se pierde.","AX.25 over G3RUH; it also receives FX.25 and IL2P. SX1262 / SX1268 radios only. The radio reads in 255-byte blocks: a frame that falls across two blocks is lost."],f:[
-     ["fsk.freq","n",["Frecuencia (Hz)","Frequency (Hz)"]],["fsk.bitRate","s",["Velocidad","Bit rate"],null,[[9600,"9600 bd"],[4800,"4800 bd"],[1200,"1200 bd"]]],
+     ["fsk.freq","sr",["Canal FSK 9600 del plan de banda","FSK 9600 band-plan channel"],null,fskFreqOptions],["fsk.freq","nr",["Frecuencia (Hz)","Frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],["fsk.bitRate","s",["Velocidad","Bit rate"],null,[[9600,"9600 bd"],[4800,"4800 bd"],[1200,"1200 bd"]]],
      ["fsk.deviation","n",["Desviación (Hz)","Deviation (Hz)"]],["fsk.rxBw","n",["Ancho RX (Hz)","RX bandwidth (Hz)"]],
      ["fsk.fx25","b",["FX.25 (corrección de errores)","FX.25 (error correction)"]],["fsk.il2p","b","IL2P"]]},
    {h:["Balizas CW con locator","CW beacons with locator"],cap:"cw",p:["La radio escucha telegrafía en una frecuencia y decodifica las balizas que dan indicativo y locator («VVV DE ED7YAA IM76HR»). Cada baliza sale en el Panel y en el mapa, va a PSK Reporter si está activado y, si se elige en iGate, a APRS-IS como objeto. La misma estación se anuncia como mucho cada 10 minutos. Solo radios SX1262 / SX1268; solo recibe.","The radio listens to Morse on one frequency and decodes the beacons that give a callsign and a locator (\"VVV DE ED7YAA IM76HR\"). Each beacon appears on the Dashboard and the map, goes to PSK Reporter if enabled and, if chosen under iGate, to APRS-IS as an object. The same station is announced at most every 10 minutes. SX1262 / SX1268 radios only; receive only."],f:[
-     ["cw.freq","n",["Frecuencia (Hz)","Frequency (Hz)"],["La de la portadora de la baliza","That of the beacon's carrier"]],
+     ["cw.freq","sr",["Canal de baliza CW (segmento de balizas)","CW beacon channel (beacon segment)"],["El iGate escucha donde balizan los trackers, no en la frecuencia de telegrafía/QSO","The iGate listens where trackers beacon, not on the telegraphy/QSO frequency"],cwBeaconOptions],["cw.freq","nr",["Frecuencia (Hz)","Frequency (Hz)"],["La de la portadora de la baliza","That of the beacon's carrier"]],
      ["cw.wpm","n",["Velocidad de partida (ppm)","Starting speed (wpm)"],["El decodificador se adapta a la que oye","The decoder adapts to what it hears"]]]},
    {h:["Transmisión","Transmit"],f:[
      ["lora.txActive","b",["Transmisión activa","Transmit enabled"]],
