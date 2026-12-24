@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## 5.5.11 — 2026-12-24
+
+Sube de la 5.5.10. Notas en [docs/releases/RELEASE_5.5.11.md](docs/releases/RELEASE_5.5.11.md). Compila en la CI para las 54 placas y el motor de reglas pasa sus pruebas en PC; **sin probar en el aire** salvo lo ya indicado como probado en placa.
+
+- **Selector de todos los símbolos APRS en la WebUI**: tablas primaria «/» y alternativa «\» con superposición, iconos en 64 colores.
+- **Presets de FSK 9600 y de baliza CW** en la WebUI, con los datos de la Región 2.
 - **Auditoría APRS** (`docs/APRS_AUDIT.md`): revisión del código frente a la especificación APRS, las reglas de iGate de APRS-IS y el digipeater New-N; 18 puntos cumplen, 3 corregidos, 1 anotado y 4 sin comprobar. No es una prueba en el aire.
 - **Digipeater de frecuencia cruzada con el motor New-N**: usa las mismas reglas que en la misma frecuencia (`WIDEn-N`, alias, rutas abusivas). Lo que esas reglas no repiten por la ruta pasa igualmente a la otra frecuencia, pero con la ruta gastada: quedan los saltos usados y el indicativo propio; los que no se usaron se quitan (antes se firmaba al final y quedaban como visitados). Probado en el PC, no en el aire.
 - **PHG / PHGR / DFS**: se enviaba detrás de la posición comprimida de la baliza, donde no es una extensión de datos sino texto del comentario, y los mapas no dibujaban el alcance. Con PHG / DFS activo la baliza va ahora **sin comprimir**, por radio y por APRS-IS, con la ambigüedad elegida. Sin PHG, o con sensor meteorológico, nada cambia.
