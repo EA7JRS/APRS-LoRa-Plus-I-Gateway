@@ -8,7 +8,7 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 
 > **English:** APRS LoRa+ iGate is the iGate and digipeater of the APRS LoRa+ ecosystem, for ESP32 boards with a LoRa radio. It is based on Ricardo Guzman's (CA2RXU) LoRa APRS iGate firmware (GPL-3.0) and adds full APRS iGate and digipeater rules, its own Web UI in Spanish and English and up-to-date dependencies. See [English summary](#english).
 
-> **Versión 5.5.10** (mismo número que el tracker): baliza mínima de 20 min, extensión PHG / PHGR / DFS y símbolo de fábrica «L&». Compila para las 54 placas y el motor de reglas pasa sus pruebas en PC. La primera versión ya se ha probado en hardware (LoRa32 v2.1); las mejoras de estabilidad de la 5.5.6 están **pendientes de probar en el aire**.
+> **Versión 5.5.11**: IL2P+CRC (como exige Dire Wolf 1.8), digipeater de frecuencia cruzada con el motor New-N, selector de todos los símbolos APRS en la WebUI, presets de FSK 9600 y baliza CW, y mejoras de PHG / PHGR / DFS (baliza sin comprimir). Compila para las 54 placas y el motor de reglas pasa sus pruebas en PC. Ya probada en hardware (LoRa32 v2.1) en lo básico; **el resto, pendiente de probar en el aire**.
 
 ## Instalar
 
@@ -31,14 +31,13 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 | **Baliza horaria** | Opcional: la baliza lleva la hora UTC del GPS de la placa o de NTP, y puede salir además a una hora fija (cada hora o cada día, en el segundo 0). |
 | **FakeTec (nRF52840)** *(desde la 5.5.5)* | Firmware aparte de **digipeater autónomo** para la FakeTec y otras ProMicro DIY, sin WiFi: [`docs/FAKETEC_DIGI.md`](docs/FAKETEC_DIGI.md). |
 | **PSK Reporter** | Pasarela preparada para enviar las balizas CW recibidas (a falta del receptor CW). |
-| **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva e instalación del firmware desde el navegador o desde un archivo `.bin`. |
+| **WebUI** | Propia, en español e inglés, con temas claro / oscuro / nocturno, iconos APRS, comprobación de la configuración antes de guardar, aviso de versión nueva, actualización automática dentro de una franja horaria (las dos **probadas en placa**) e instalación del firmware desde el navegador o desde un archivo `.bin`. |
 | **Consultas** | Respuesta a `?IGATE?` con `<IGATE,MSG_CNT=n,LOC_CNT=n`. |
 | **Dependencias** | Plataforma espressif32 9.0.0 (Arduino core 3.x), RadioLib 8.0.0 y el resto de librerías al nivel del tracker APRS LoRa+. |
 
 ## Pendiente
 
 - Probar en el aire los modos de recepción nuevos. Ya están, sin probar en hardware: APRS FSK 9600 (G3RUH, FX.25, IL2P; radios SX1262 / SX1268), AIS LoRa / MAPRS, segundo perfil APRS LoRa, balizas CW con locator (a PSK Reporter y APRS-IS), escaneo entre modos, balizas FT8 / FT4 / WSPR / FST4W de los trackers recibidas de WSJT-X por UDP y digipeaters de satélite en 70 cm a 9600 bd (placas de 8 MB o más).
-- Actualización automática con franja horaria (el aviso de versión nueva y la instalación desde la WebUI ya están).
 - Consultas dirigidas `?APRSD`, `?APRSS`, `?APRST` / `?PING?`.
 - Un paquete digipeteado que lleve un byte nulo todavía se corta al emitirlo.
 - Manuales en PDF.
@@ -64,7 +63,7 @@ El motor de reglas (`lib/aprs_gate`) no depende de Arduino: digipeater, iGate, a
 
 - [Manual de usuario](docs/MANUAL_ES.md) · [User manual](docs/MANUAL_EN.md)
 - [Guía rápida](docs/GUIA_RAPIDA.md) · [Quick guide](docs/QUICK_GUIDE_EN.md)
-- [Notas de la versión 5.5.10 / Release notes](docs/releases/RELEASE_5.5.10.md) · [5.5.9](docs/releases/RELEASE_5.5.9.md) · [5.5.6](docs/releases/RELEASE_5.5.6.md) · [5.5.5](docs/releases/RELEASE_5.5.5.md) · [5.5.4](docs/releases/RELEASE_5.5.4.md) · [5.5.3](docs/releases/RELEASE_5.5.3.md)
+- [Notas de la versión 5.5.11 / Release notes](docs/releases/RELEASE_5.5.11.md) · [5.5.10](docs/releases/RELEASE_5.5.10.md) · [5.5.9](docs/releases/RELEASE_5.5.9.md) · [5.5.6](docs/releases/RELEASE_5.5.6.md) · [5.5.5](docs/releases/RELEASE_5.5.5.md) · [5.5.4](docs/releases/RELEASE_5.5.4.md) · [5.5.3](docs/releases/RELEASE_5.5.3.md)
 - [Servicios por mensaje APRS a través del iGate y órdenes de Winlink APRSLink](docs/SERVICIOS_APRS.md) · [English](docs/APRS_SERVICES_EN.md)
 
 ## Referencias
@@ -81,7 +80,7 @@ GNU GPL v3 (ver [`LICENSE`](LICENSE)). Cadena de autoría y componentes de terce
 <a name="english"></a>
 ## English
 
-**Version 5.5.10** (same number as the tracker): 20 min minimum beacon, PHG / PHGR / DFS extension and factory symbol "L&". It builds for all 54 boards and the rules engine passes its PC tests. The first version has been tested on hardware (LoRa32 v2.1); the 5.5.6 stability improvements are **still to be tested on air**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
+**Version 5.5.11**: IL2P+CRC (as Dire Wolf 1.8 requires), cross-frequency digipeater with the New-N engine, a full APRS symbol selector in the WebUI, FSK 9600 and CW beacon presets, and PHG / PHGR / DFS fixes (uncompressed beacon). It builds for all 54 boards and the rules engine passes its PC tests. The basics are tested on hardware (LoRa32 v2.1); **the rest is still to be tested on air**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
 
 What it adds to the base firmware:
 
@@ -100,4 +99,4 @@ What it adds to the base firmware:
 - **Own Web UI** in Spanish and English, with APRS icons, a configuration check before saving and firmware update from a `.bin` file.
 - **Up-to-date dependencies**: espressif32 9.0.0 (Arduino core 3.x) and RadioLib 8.0.0.
 
-Receive modes (untested on hardware): APRS FSK 9600 and CW beacons with locator on SX1262 / SX1268 radios, AIS LoRa / MAPRS, a second APRS LoRa profile and scanning between them; plus the trackers' FT8 / FT4 / WSPR / FST4W beacons taken from WSJT-X over UDP, and satellite digipeaters on 70 cm at 9600 bd (boards with 8 MB or more). The device validates the callsign and updates its firmware (manually or automatically inside a time window) with its own Internet connection. Still to do: on-air testing with a time window and directed queries.
+Receive modes (untested on hardware): APRS FSK 9600 and CW beacons with locator on SX1262 / SX1268 radios, AIS LoRa / MAPRS, a second APRS LoRa profile and scanning between them; plus the trackers' FT8 / FT4 / WSPR / FST4W beacons taken from WSJT-X over UDP, and satellite digipeaters on 70 cm at 9600 bd (boards with 8 MB or more). The device validates the callsign and updates its firmware (manually or automatically inside a time window; the new-version notice and the automatic update are tested on a board) with its own Internet connection. Still to do: on-air testing of the receive modes and directed queries.

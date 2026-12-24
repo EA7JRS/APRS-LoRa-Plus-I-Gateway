@@ -63,6 +63,14 @@ namespace AprsGate {
         bool                        trapExcess  = true;     // cortar rutas abusivas en vez de ignorarlas
     };
     DigiResult digipeat(const Packet& in, const DigiConfig& cfg, std::string& out);
+
+    // Digipeater de frecuencia cruzada (se recibe en una frecuencia y se emite en otra). Primero las mismas reglas New-N de
+    // digipeat(). Lo que esas reglas no repiten por la ruta (sin ruta, gastada, o un salto que no toca a este modo) pasa
+    // igualmente a la otra frecuencia, que es para lo que sirve el enlace, pero con la ruta ya gastada: quedan los saltos
+    // usados y detras el indicativo propio con "*"; los que no se usaron se quitan, asi no se alarga el recorrido ni se
+    // da por visitado un digipeater por el que no paso. Nunca: lo propio, lo que ya paso por aqui, una ruta abusiva con el
+    // corte apagado, o el modo "solo mi indicativo" sin que lo nombren.
+    DigiResult crossDigipeat(const Packet& in, const DigiConfig& cfg, std::string& out);
     const char* digiResultText(DigiResult r);
 
     // ---- duplicados ---------------------------------------------------------------------------------------------------
@@ -159,6 +167,15 @@ namespace AprsGate {
     // Baliza horaria: pone la hora UTC en una posicion sin hora (APRS 1.0.1, cap. 6 y 8): "=..." pasa a "@HHMMSSh..." y
     // "!..." a "/HHMMSSh...". Devuelve false (y no toca el paquete) si no es una posicion sin hora o la hora no es valida.
     bool stampPosition(std::string& packet, int hour, int minute, int second);
+
+    // Posicion sin comprimir (APRS 1.0.1, cap. 8): "3630.00N/00618.00W#", 19 caracteres; "" si las coordenadas no valen.
+    // ambiguity 0-4 (cap. 6): cuantas cifras finales de los minutos se sustituyen por espacios.
+    std::string plainPosition(double lat, double lon, char symbolTable, char symbol, int ambiguity = 0);
+
+    // Extensiones de datos (PHG, DFS, RNG..., cap. 7): solo existen tras una posicion SIN comprimir; tras una comprimida son
+    // texto del comentario y los mapas no las leen. Cambia la posicion comprimida sin hora de una baliza ("=" o "!" mas
+    // 13 caracteres en base 91) por la misma sin comprimir. Devuelve false (y no toca el paquete) si no lo es.
+    bool compressedToPlain(std::string& packet, int ambiguity = 0);
 
     // Baliza a una hora fija (UTC). mode 0 = no, 1 = cada hora en el minuto cfgMinute, 2 = cada dia a cfgHour:cfgMinute.
     // Vale durante los 10 primeros segundos de ese minuto y una sola vez: lastSlot guarda el minuto del dia ya servido (-1 al empezar).

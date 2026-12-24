@@ -251,6 +251,18 @@ namespace Utils {
                 }
             #endif
 
+            // PHG / PHGR / DFS es una extension de datos: solo existe tras una posicion SIN comprimir (APRS 1.0.1, cap. 7 y 9). Tras la
+            // comprimida que se enviaba era texto del comentario y los mapas no dibujaban el alcance: con ella la baliza va sin comprimir.
+            bool phgPlain = false;
+            if (!Config.wxsensor.active && Config.beacon.phgMode > 0) {
+                std::string rf(loraBeaconPacket.c_str()), is(aprsisBeaconPacket.c_str());
+                if (AprsGate::compressedToPlain(rf, Config.beacon.ambiguityLevel) && AprsGate::compressedToPlain(is, Config.beacon.ambiguityLevel)) {
+                    loraBeaconPacket   = rf.c_str();
+                    aprsisBeaconPacket = is.c_str();
+                    phgPlain = true;
+                }
+            }
+
             if (Config.beacon.timestamp || Config.beacon.timeBeaconMode != 0) {     // baliza horaria: la hora UTC del GPS o, sin el, la de NTP
                 int hh, mm, ss;
                 if (Utils::utcNow(hh, mm, ss)) {
@@ -261,11 +273,13 @@ namespace Utils {
             }
 
             // Extension de datos APRS PHG / PHGR / DFS: va justo tras la posicion, antes del comentario; se omite si hay sensor meteo (ocupa la misma ranura). (EA7JRS)
-            if (!Config.wxsensor.active && Config.beacon.phgMode > 0) {
+            if (phgPlain) {
                 const BEACON& b = Config.beacon;
                 auto cd = [](int v){ return v < 0 ? 0 : (v > 9 ? 9 : v); };
                 int p = cd((int)lround(sqrt((double)(b.phgPowerW > 0 ? b.phgPowerW : 0))));
-                int htFt = b.phgHeightFt > 0 ? b.phgHeightFt : (b.gpsActive ? (int)lround(gps.altitude.feet()) : 0);   // 0 = altura del GPS (EA7JRS)
+                // Altura de la antena SOBRE EL TERRENO MEDIO (HAAT), no la altitud: antes, con 0, se tomaba la del GPS (sobre el mar) y
+                // el alcance salia muy exagerado. Sin altura puesta va el digito 0 (10 pies).
+                int htFt = b.phgHeightFt > 0 ? b.phgHeightFt : 0;
                 int h = htFt > 10 ? cd((int)lround(log((double)htFt / 10.0) / log(2.0))) : 0;
                 int g = cd(b.phgGainDbi);
                 int d = b.phgDir < 0 ? 0 : (b.phgDir > 8 ? 8 : b.phgDir);

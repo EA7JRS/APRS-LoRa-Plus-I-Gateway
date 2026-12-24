@@ -22,6 +22,12 @@ static std::string digi(const char* pkt, DigiConfig c, DigiResult* res = nullptr
     return r == DIGI_REPEAT ? out : std::string("-") + digiResultText(r);
 }
 
+static std::string cross(const char* pkt, DigiConfig c) {
+    std::string out;
+    const DigiResult r = crossDigipeat(parse(pkt), c, out);
+    return r == DIGI_REPEAT ? out : std::string("-") + digiResultText(r);
+}
+
 int main() {
     DigiConfig wide; wide.mycall = "EA7JRS-2"; wide.mode = DIGI_WIDE; wide.maxN = 2;
     DigiConfig fill = wide; fill.mode = DIGI_FILLIN;
@@ -84,6 +90,27 @@ int main() {
     eq("fill not direct",   digi("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fill),    "-not heard direct");
     DigiConfig fillAny = fill; fillAny.directOnly = false;
     eq("fill any",          digi("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fillAny), "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+
+    // --- frecuencia cruzada: New-N cuando toca y, si no, pasa con la ruta gastada
+    eq("cross WIDE1-1 like same freq",  cross("EA7KDU-7>APLJRT,WIDE1-1,WIDE2-1:x", wide),  "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");
+    eq("cross WIDE2-2 decrements",      cross("EA7KDU-7>APLJRT,WIDE2-2:x", wide),          "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");
+    eq("cross no path",                 cross("EA7KDU-7>APLJRT:x", wide),                  "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross spent path",              cross("EA7KDU-7>APLJRT,EA1AAA*:x", wide),          "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+    eq("cross WIDE2 spent",             cross("EA7KDU-7>APLJRT,EA1AAA,WIDE2*:x", wide),    "EA7KDU-7>APLJRT,EA1AAA,WIDE2,EA7JRS-2*:x");
+    eq("cross other call: hop dropped", cross("EA7KDU-7>APLJRT,EA1AAA:x", wide),           "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross fill WIDE2-1: spent",     cross("EA7KDU-7>APLJRT,WIDE2-1:x", fill),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross fill not direct: spent",  cross("EA7KDU-7>APLJRT,EA1AAA*,WIDE1-1:x", fill),  "EA7KDU-7>APLJRT,EA1AAA,EA7JRS-2*:x");
+    eq("cross third party",             cross("EA7AAA-10>APLJRG:}EA7KDU-9>APLJRT,TCPIP,EA7AAA-10*::EA7XYZ   :hola{1", wide),
+                                                                                           "EA7AAA-10>APLJRG,EA7JRS-2*:}EA7KDU-9>APLJRT,TCPIP,EA7AAA-10*::EA7XYZ   :hola{1");
+    eq("cross own packet",              cross("EA7JRS-2>APLJRT:x", wide),                  "-own packet");
+    eq("cross already here",            cross("EA7KDU-7>APLJRT,EA7JRS-2*:x", wide),        "-own packet");
+    eq("cross already here, earlier",   cross("EA7KDU-7>APLJRT,EA7JRS-2,EA1AAA*:x", wide), "-own packet");
+    eq("cross owncall mode, not named", cross("EA7KDU-7>APLJRT,WIDE1-1:x", own),           "-not for this mode");
+    eq("cross owncall mode, named",     cross("EA7KDU-7>APLJRT,EA7JRS-2:x", own),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    { DigiConfig off = wide; off.mode = DIGI_OFF; ok("cross off", cross("EA7KDU-7>APLJRT:x", off)[0] == '-'); }
+    { DigiConfig noTrap = wide; noTrap.trapExcess = false; ok("cross abusive, no trap", cross("EA7KDU-7>APLJRT,WIDE7-7:x", noTrap)[0] == '-'); }
+    eq("cross abusive, trapped",        cross("EA7KDU-7>APLJRT,WIDE7-7:x", wide),          "EA7KDU-7>APLJRT,EA7JRS-2*:x");
+    eq("cross full path",               cross("EA7KDU-7>APLJRT,A1A,B1B,C1C,D1D,E1E,F1F,G1G,H1H*:x", wide), "-path used up");
 
     // --- indicativo propio y alias
     eq("own call",          digi("EA7KDU-7>APLJRT,EA7JRS-2,WIDE2-1:x", own),    "EA7KDU-7>APLJRT,EA7JRS-2*,WIDE2-1:x");
@@ -212,6 +239,32 @@ int main() {
         ok("stamp bad second", !stampPosition(t, 0, 0, 60) && t == t0);
         std::string u = "no colon";
         ok("stamp no info", !stampPosition(u, 1, 1, 1));
+    }
+
+    // --- posicion sin comprimir (para las extensiones de datos PHG / DFS)
+    {
+        eq("plain APRS101", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-').c_str(), "4903.50N/07201.75W-");
+        eq("plain south east", plainPosition(-33.4489, 151.2093, 'L', '&').c_str(), "3326.93SL15112.56E&");
+        eq("plain carry", plainPosition(36.999999, 5.999999, '/', '#').c_str(), "3700.00N/00600.00E#");
+        eq("plain amb 1", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 1).c_str(), "4903.5 N/07201.7 W-");
+        eq("plain amb 2", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 2).c_str(), "4903.  N/07201.  W-");
+        eq("plain amb 3", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 3).c_str(), "490 .  N/0720 .  W-");
+        eq("plain amb 4", plainPosition(49.0 + 3.50 / 60, -(72.0 + 1.75 / 60), '/', '-', 4).c_str(), "49  .  N/072  .  W-");
+        ok("plain bad", plainPosition(91, 0, '/', '-').empty() && plainPosition(0, 181, '/', '-').empty());
+        // ejemplo de APRS101 (cap. 9): "/5L!!<*e7>7P[" = 49 30' N, 72 45' W, simbolo '>'
+        std::string p = "EA7JRS-10>APLJRG,WIDE2-1:=/5L!!<*e7>7P[PHG5132 comentario";
+        ok("to plain ok", compressedToPlain(p));
+        eq("to plain", p.c_str(), "EA7JRS-10>APLJRG,WIDE2-1:=4930.00N/07245.00W>PHG5132 comentario");
+        ok("to plain twice", !compressedToPlain(p));               // ya esta sin comprimir
+        std::string o = "EA7JRS-10>APLJRG:!b5L!!<*e7#  Q";            // superposicion '1' (viaja como 'b')
+        ok("to plain overlay", compressedToPlain(o));
+        eq("to plain overlay digit", o.c_str(), "EA7JRS-10>APLJRG:!4930.00N107245.00W#");
+        std::string s = "EA7JRS-10>APLJRG:>status", s0 = s;
+        ok("to plain status", !compressedToPlain(s) && s == s0);
+        std::string h = "EA7JRS-10>APLJRG:@090307h/5L!!<*e7>7P[", h0 = h;
+        ok("to plain stamped", !compressedToPlain(h) && h == h0);    // con hora: se convierte antes de ponerla
+        std::string k = "EA7JRS-10>APLJRG:=/5L!", k0 = k;
+        ok("to plain short", !compressedToPlain(k) && k == k0);
     }
 
     {

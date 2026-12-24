@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · Manual de usuario
 
-Versión 5.5.10 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
+Versión 5.5.11 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
 
 > **Versión preliminar.** El firmware compila para todas las placas y su motor de reglas pasa las pruebas en PC, pero todavía no se ha probado en hardware. Úsalo sabiendo que puede tener fallos y cuéntalos en el repositorio.
 
@@ -86,7 +86,7 @@ A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segun
 ## 6. Radio
 
 - **Frecuencia y perfil de recepción y de transmisión** (LoRa): 433,775 MHz, SF12, CR 4/5 y 125 kHz de serie.
-- Si la frecuencia de transmisión es distinta de la de recepción, el equipo trabaja como digipeater de frecuencia cruzada.
+- Si la frecuencia de transmisión es distinta de la de recepción, el equipo trabaja como digipeater de frecuencia cruzada: sigue las mismas reglas de ruta y, lo que no tendría que repetir por su ruta, lo pasa igualmente a la otra frecuencia con la ruta ya gastada.
 - **CAD** (detección de actividad): escucha el canal antes de transmitir. Déjalo activado.
 - **Potencia:** la que admita tu placa (20–22 dBm sin amplificador).
 
@@ -217,6 +217,7 @@ La página **Comprobar** revisa la configuración antes de guardar: indicativo, 
 ## 13. Actualizar
 
 - Al abrir la WebUI se consulta la versión publicada. Si hay una nueva, sale un aviso en el Panel y el botón *Instalar* en **Sistema**: el navegador baja el firmware de tu placa y se lo entrega al equipo.
+- **Aviso y actualización automática** (tarjeta de actualización de **Sistema**): con *Avisar cuando haya una versión nueva*, el propio equipo consulta la versión publicada a los 3 minutos de arrancar y después cada 6 horas. Con *Instalación: automática*, instala solo la versión nueva dentro de la franja horaria que elijas (hora local por NTP; sin hora en punto no instala). Si una instalación falla, no lo vuelve a intentar hasta pasada una hora. La configuración se conserva. Probado en placa.
 - También puedes instalar un archivo `.bin`.
 - El equipo solo acepta un firmware hecho para su misma placa.
 - Siempre queda el instalador web por USB.
@@ -233,7 +234,6 @@ La tarjeta **Estado del equipo** de **Sistema** enseña lo que conviene vigilar 
 ## 14. Qué falta todavía
 
 - Probar en el aire los modos de recepción nuevos (FSK, CW) y el escaneo.
-- Actualización automática con franja horaria.
 - Consultas dirigidas (`?APRSD`, `?APRSS`, `?APRST`).
 
 ## 15. Créditos

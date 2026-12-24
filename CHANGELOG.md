@@ -2,16 +2,28 @@
 
 ## Sin publicar
 
+## 5.5.11 — 2026-12-24
+
+Sube de la 5.5.10. Notas en [docs/releases/RELEASE_5.5.11.md](docs/releases/RELEASE_5.5.11.md). Compila en la CI para las 54 placas y el motor de reglas pasa sus pruebas en PC; **sin probar en el aire** salvo lo ya indicado como probado en placa.
+
+- **Selector de todos los símbolos APRS en la WebUI**: tablas primaria «/» y alternativa «\» con superposición, iconos en 64 colores.
+- **Presets de FSK 9600 y de baliza CW** en la WebUI, con los datos de la Región 2.
+- **Auditoría APRS** (`docs/APRS_AUDIT.md`): revisión del código frente a la especificación APRS, las reglas de iGate de APRS-IS y el digipeater New-N; 18 puntos cumplen, 3 corregidos, 1 anotado y 4 sin comprobar. No es una prueba en el aire.
+- **Digipeater de frecuencia cruzada con el motor New-N**: usa las mismas reglas que en la misma frecuencia (`WIDEn-N`, alias, rutas abusivas). Lo que esas reglas no repiten por la ruta pasa igualmente a la otra frecuencia, pero con la ruta gastada: quedan los saltos usados y el indicativo propio; los que no se usaron se quitan (antes se firmaba al final y quedaban como visitados). Probado en el PC, no en el aire.
+- **PHG / PHGR / DFS**: se enviaba detrás de la posición comprimida de la baliza, donde no es una extensión de datos sino texto del comentario, y los mapas no dibujaban el alcance. Con PHG / DFS activo la baliza va ahora **sin comprimir**, por radio y por APRS-IS, con la ambigüedad elegida. Sin PHG, o con sensor meteorológico, nada cambia.
+- **Altura del PHG**: en las placas con GPS ya no se toma la altitud del GPS cuando la altura está a 0 (el PHG pide la altura de la antena sobre el terreno medio). Con 0 se anuncian 10 pies: **quien use PHG con la altura a 0 debe escribir la suya**.
 - **IL2P con CRC (IL2P+CRC, IL2P 0.6)**: las tramas IL2P del perfil FSK 9600 terminan con el CRC que Dire Wolf 1.8 exige por defecto (`IL2PRXCRC 1`): el FCS de AX.25 en 4 bytes Hamming(7,4). Sin él, Dire Wolf descartaba nuestras tramas IL2P. En recepción, una trama sin correcciones Reed-Solomon entra como antes (también las de equipos sin CRC); una corregida solo si su CRC coincide. Mismo código que el tracker. Verificado en PC con el ejemplo 2B de Dire Wolf; sin probar en placa.
 
 ## 5.5.10 — 2026-12-11
 
-Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**.
+Mismo número que el tracker 5.5.10. Notas en [docs/releases/RELEASE_5.5.10.md](docs/releases/RELEASE_5.5.10.md). Compila en la CI; **sin probar en placa**, salvo el aviso de versión nueva y la actualización automática con franja horaria, **probados en placa** el 2026-12-11.
 
 - **Intervalo de baliza mínimo de 20 minutos** (etiqueta del canal): el valor de fábrica pasa a 20, uno menor se sube a 20 al leer la configuración y al guardar, y *Comprobar* lo marca como error.
 - **PHG / PHGR / DFS**: la baliza puede llevar la extensión de datos APRS con potencia, altura, ganancia y directividad de la antena (PHG), la misma con las balizas por hora (PHGR), o la intensidad de señal para radiogoniometría (DFS). Tarjeta «PHG / DFS» en la WebUI. Con altura 0 y GPS, se usa la altitud del GPS. No se añade si hay sensor meteorológico (la baliza ya lleva los datos del tiempo).
 - **Símbolo de fábrica «L&»** (iGate LoRa, rombo con la L), el estándar; antes «a».
 - **Logo de APRS LoRa+** en la cabecera de la WebUI.
+- **WebUI: todos los símbolos APRS** *(añadido al rehacer la 5.5.10 el 2026-12-11)*: bajo el selector de símbolo, «Todos los símbolos» abre las tablas primaria «/» y alternativa «\\» completas, con superposición opcional (por ejemplo «D#»). Antes solo se ofrecía la lista corta según el SSID.
+- **Iconos APRS de la WebUI en 64 colores** *(ídem)*: 23 kB en lugar de 109 kB de flash, sin cambio visible.
 
 ## 5.5.9 — 2026-12-08
 
