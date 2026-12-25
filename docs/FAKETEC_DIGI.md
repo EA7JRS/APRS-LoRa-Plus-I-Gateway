@@ -54,10 +54,10 @@ save
 
 | Ajuste | Valor |
 |---|---|
-| `callsign` | Indicativo con SSID. Un digipeater usa de -1 a -4 |
+| `callsign` | Indicativo con SSID. Un digipeater usa de -1 a -4. `NOCALL` y `N0CALL` no valen |
 | `validated`, `dmrid` | Indicativo validado con DMR ID / CCS7 y su identificador. **Sin validar, el equipo solo recibe** |
 | `lat`, `lon` | Posición en grados decimales (sur y oeste, negativos) |
-| `comment`, `path`, `beacon` | Comentario, ruta (vacía o `WIDE2-1`) e intervalo de la baliza en minutos (0 = sin baliza) |
+| `comment`, `path`, `beacon` | Comentario, ruta (vacía o `WIDE2-1`) e intervalo de la baliza en minutos (0 = sin baliza). No se admite una ruta que ningún digipeater repite (`RELAY`, `WIDE`, `TRACE`, `WIDE2` sin saltos) ni elementos de APRS-IS; con más de 2 saltos, `status` avisa |
 | `symbol` | `auto` (el que corresponde al modo de digipeater) o tabla + símbolo, por ejemplo `L#` |
 | `freq`, `sf`, `cr`, `bw`, `power` | Radio: 433,775 MHz, SF12, 4/5, 125 kHz y 20 dBm de serie. La frecuencia admite Hz o MHz |
 | `ppm` | Corrección del oscilador, de −50 a 50 |
@@ -122,7 +122,7 @@ If the board has an old bootloader, update it first as the FakeTec documentation
 
 Over the USB serial port, at 115200 baud, with any terminal. Type `help`. The commands and settings are the ones in the tables above: `show`, `set <name> <value>`, `save`, `status`, `beacon`, `carrier`, `factory`, `reboot`.
 
-**Without a validated callsign (`validated` and `dmrid`) the device only receives.** The digipeater rules are the same as in the APRS LoRa+ iGate (WIDEn-N, duplicates, per-minute limit). `show` and `status` warn when the frequency is outside your region's band or inside a satellite or beacon segment.
+**Without a validated callsign (`validated` and `dmrid`) the device only receives.** `NOCALL` and `N0CALL` are not accepted as a callsign, and `set path` refuses a path no digipeater repeats (`RELAY`, `WIDE`, `TRACE`, `WIDE2` with no hops) or one with APRS-IS elements; with more than 2 hops, `status` warns. The digipeater rules are the same as in the APRS LoRa+ iGate (WIDEn-N, duplicates, per-minute limit). `show` and `status` warn when the frequency is outside your region's band or inside a satellite or beacon segment.
 
 ## Unattended: watchdog and power saving
 
