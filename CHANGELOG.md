@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **PHGR**: la baliza lleva la barra tras la tasa (`PHG51324/`), como pide aprs.org/aprs12/probes.txt; sin ella, los demás equipos leían la tasa como la primera letra del comentario.
 ## 5.5.11 — 2026-12-24
 
 Sube de la 5.5.10. Notas en [docs/releases/RELEASE_5.5.11.md](docs/releases/RELEASE_5.5.11.md). Compila en la CI para las 54 placas y el motor de reglas pasa sus pruebas en PC; **sin probar en el aire** salvo lo ya indicado como probado en placa.

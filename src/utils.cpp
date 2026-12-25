@@ -288,10 +288,11 @@ namespace Utils {
                     snprintf(ext, sizeof(ext), "DFS%d%d%d%d", cd(b.dfsStrength), h, g, d);
                 } else {
                     int n = snprintf(ext, sizeof(ext), "PHG%d%d%d%d", p, h, g, d);
-                    if (b.phgMode == 2 && n > 0 && n < (int)sizeof(ext) - 1) {       // PHGR: ritmo en balizas/hora (1-9, A-Z = 10-35; 0 = no programada)
+                    if (b.phgMode == 2 && n > 0 && n < (int)sizeof(ext) - 2) {       // PHGR: ritmo en balizas/hora (1-9, A-Z = 10-35; 0 = no programada)
                         int r  = b.interval > 0 ? (60 / b.interval) : 0;
                         ext[n] = (r <= 0) ? '0' : (r <= 9) ? ('0' + r) : (r <= 35) ? ('A' + (r - 10)) : 'Z';
-                        ext[n + 1] = '\0';
+                        ext[n + 1] = '/';                       // la barra es parte del PHGR: sin ella la tasa se lee como comentario (aprs.org/aprs12/probes.txt)
+                        ext[n + 2] = '\0';
                     }
                 }
                 aprsisBeaconPacket += ext;
