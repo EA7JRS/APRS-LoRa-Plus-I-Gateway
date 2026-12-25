@@ -17,7 +17,9 @@ jobs:
               run: |
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o test_gate && ./test_gate
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_txqueue.cpp lib/aprs_gate/tx_queue.cpp -o test_txqueue && ./test_txqueue
-                  g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o test_is && ./test_is
+                  gcc -std=c99 -Wall -Wextra -Werror -c lib/aprs_gate/aprs_rules.c -o aprs_rules.o
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_rules.cpp lib/aprs_gate/aprs_is.cpp aprs_rules.o -o test_rules && ./test_rules tools/tests/vectors/rules.tsv
+                  g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp aprs_rules.o -o test_is && ./test_is
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_station_check.cpp lib/aprs_gate/station_check.cpp -o test_station_check && ./test_station_check
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_cw_spot.cpp lib/aprs_gate/cw_spot.cpp lib/aprs_gate/cw_morse.cpp -o test_cw_spot && ./test_cw_spot
@@ -36,7 +38,7 @@ jobs:
                   g++ -std=c++11 -Ilib/aprs_gate tools/tests/test_iaru_plan.cpp lib/aprs_gate/iaru_plan.cpp -o test_iaru && ./test_iaru
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_gnss.cpp -o test_gnss && ./test_gnss
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_freq.cpp -o test_freq && ./test_freq
-                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp -o test_node && ./test_node
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp aprs_rules.o -o test_node && ./test_node
                   g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/tests/test_casic.cpp -o test_casic && ./test_casic
 
     boards:

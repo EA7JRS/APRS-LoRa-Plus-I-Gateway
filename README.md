@@ -53,7 +53,9 @@ La CI compila las 54 en cada cambio.
 ```sh
 pio run -e heltec_wifi_lora_32_V3          # firmware
 g++ -std=c++17 -I lib/aprs_gate tools/tests/test_gate.cpp lib/aprs_gate/aprs_gate.cpp -o /tmp/test_gate && /tmp/test_gate
-g++ -std=c++17 -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp -o /tmp/test_is && /tmp/test_is
+gcc -std=c99 -c lib/aprs_gate/aprs_rules.c -o /tmp/aprs_rules.o                 # las reglas comunes (copia de aprs-core)
+g++ -std=c++17 -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp /tmp/aprs_rules.o -o /tmp/test_is && /tmp/test_is
+g++ -std=c++17 -I lib/aprs_gate tools/tests/test_rules.cpp lib/aprs_gate/aprs_is.cpp /tmp/aprs_rules.o -o /tmp/test_rules && /tmp/test_rules tools/tests/vectors/rules.tsv
 g++ -std=c++17 -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o /tmp/test_psk && /tmp/test_psk
 ```
 

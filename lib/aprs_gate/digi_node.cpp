@@ -9,6 +9,7 @@
 #include "digi_node.h"
 #include "aprs_is.h"
 #include "iaru_plan.h"
+#include "aprs_rules.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
@@ -49,22 +50,11 @@ namespace DigiNode {
             if (t == "0" || t == "off" || t == "no" || t == "false") { out = false; return true; }
             return false;
         }
-        // Indicativo: 3 a 6 letras y cifras (al menos una de cada) y SSID opcional de 0 a 15
+        // Indicativo: 3 a 6 letras y cifras (al menos una de cada) y SSID opcional de 0 a 15; ni NOCALL ni N0CALL.
+        // La regla comun a todos los equipos (aprs_rules.c, de aprs-core); aqui, ya en mayusculas y sin nada alrededor.
         bool callFormat(const std::string& call) {
-            const size_t dash = call.find('-');
-            const std::string base = call.substr(0, dash);
-            if (base.size() < 3 || base.size() > 6) return false;
-            bool letter = false, digit = false;
-            for (char ch : base) {
-                if (ch >= 'A' && ch <= 'Z') letter = true;
-                else if (ch >= '0' && ch <= '9') digit = true;
-                else return false;
-            }
-            if (!letter || !digit) return false;
-            if (dash == std::string::npos) return true;
-            long ssid;
-            const std::string s = call.substr(dash + 1);
-            return !s.empty() && s.size() <= 2 && parseLong(s, ssid) && ssid >= 0 && ssid <= 15 && (s.size() == 1 || s[0] != '0');
+            for (char ch : call) if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-')) return false;
+            return aprs_call_check(call.c_str(), APRS_SSID_AX25) == APRS_CALL_OK;
         }
         bool pathElement(const std::string& t) {            // alias o indicativo con SSID; en WIDEn-N, N <= n
             if (t.empty() || t.size() > 9) return false;
@@ -91,6 +81,14 @@ namespace DigiNode {
                 start = end + 1;
             }
             return true;
+        }
+        // La ruta de la baliza: bien escrita (lo de arriba) y que funcione segun la regla comun: ni RELAY, WIDE o TRACE del
+        // paradigma antiguo, ni WIDE2 sin saltos, ni elementos de APRS-IS (TCPIP, qAR)
+        bool beaconPathOk(const std::string& path) {
+            if (!pathOk(path)) return false;
+            aprs_path_t r;
+            aprs_path_check(path.c_str(), APRS_MEDIUM_LORA, &r);
+            return r.level != APRS_PATH_BAD;
         }
         bool printable(const std::string& s) {
             for (char ch : s) if ((unsigned char)ch < 0x20 || (unsigned char)ch > 0x7E) return false;
@@ -163,7 +161,7 @@ namespace DigiNode {
             c.comment = value;
         } else if (key == "path") {
             value = AprsGate::upper(value);
-            if (!pathOk(value)) { error = "path: aliases such as WIDE2-1 separated by commas (in WIDEn-N, N cannot exceed n), or empty"; return false; }
+            if (!beaconPathOk(value)) { error = "path: WIDE2-1 or callsigns separated by commas, or empty (in WIDEn-N, N from 1 to n; RELAY, WIDE and TRACE are no longer repeated)"; return false; }
             c.beaconPath = value;
         } else if (key == "beacon") {
             if (!range(0, 1440)) return false;
@@ -264,7 +262,7 @@ namespace DigiNode {
         return hasPosition(c) ? IARU_Plan::regionAt((float)c.lat, (float)c.lon) : 1;
     }
 
-    bool callsignOk(const Config& c) { return callFormat(c.callsign) && c.callsign.compare(0, 6, "NOCALL") != 0; }
+    bool callsignOk(const Config& c) { return callFormat(c.callsign); }
     bool validated(const Config& c)  { return AprsIs::callsignValidated(c.callsign, c.validated, c.dmrId); }
     bool mayTransmit(const Config& c) { return callsignOk(c) && validated(c); }
 
@@ -282,6 +280,10 @@ namespace DigiNode {
             out.push_back("WARN the position is in another IARU region than the one selected");
         if (c.mode == AprsGate::DIGI_OFF) out.push_back("WARN digipeater mode is 0 (off)");
         if (c.maxN > 2) out.push_back("WARN WIDEn-N above 2 loads a slow LoRa channel");
+        aprs_path_t path;
+        aprs_path_check(c.beaconPath.c_str(), APRS_MEDIUM_LORA, &path);
+        if (path.level == APRS_PATH_BAD) out.push_back("WARN the beacon path does not work: no digipeater repeats it");
+        else if (path.level == APRS_PATH_WARN) out.push_back("WARN the beacon path asks for " + num((long)path.hops) + " hops: a fixed LoRa station needs WIDE2-1 or none");
         if (c.beaconMin > 0 && c.beaconMin < 15) out.push_back("WARN a fixed station should not beacon more often than every 15 minutes");
         return out;
     }

@@ -6,6 +6,7 @@
  * Trato con los servidores APRS-IS (ver aprs_is.h).
  */
 #include "aprs_is.h"
+#include "aprs_rules.h"
 #include <ctype.h>
 #include <stdlib.h>
 
@@ -20,34 +21,14 @@ namespace AprsIs {
         return !line.empty() && line.size() <= MAX_LINE && line.find_first_of("\r\n") == std::string::npos;
     }
 
+    // La regla comun a todos los equipos (aprs_rules.c, de aprs-core). Aqui va tal cual a la linea de acceso: sin
+    // blancos alrededor ni un NUL en medio, que la regla pasaria por alto.
     bool validLogin(const std::string& call) {
-        if (call.size() < 3 || call.size() > 9) return false;
-        const size_t dash = call.find('-');
-        const std::string base = call.substr(0, dash);
-        if (base.size() < 3 || base.size() > 6) return false;
-        bool letter = false, digit = false;
-        for (size_t i = 0; i < base.size(); i++) {
-            const unsigned char c = (unsigned char)base[i];
-            if (isalpha(c)) letter = true; else if (isdigit(c)) digit = true; else return false;
-        }
-        if (!letter || !digit) return false;
-        if (dash == std::string::npos) return true;
-        const std::string ssid = call.substr(dash + 1);
-        if (ssid.empty() || ssid.size() > 2) return false;
-        for (size_t i = 0; i < ssid.size(); i++) if (!isalnum((unsigned char)ssid[i])) return false;
-        return true;
+        if (call.size() > 9 || call.find_first_of(std::string(" \t\0", 3)) != std::string::npos) return false;
+        return aprs_call_check(call.c_str(), APRS_SSID_IS) == APRS_CALL_OK;
     }
 
-    int passcode(const std::string& call) {
-        uint16_t hash = 0x73e2;
-        const size_t end = call.find('-');
-        const size_t len = end == std::string::npos ? call.size() : end;
-        for (size_t i = 0; i < len; i += 2) {
-            hash ^= (uint16_t)(toupper((unsigned char)call[i]) << 8);
-            if (i + 1 < len) hash ^= (uint16_t)toupper((unsigned char)call[i + 1]);
-        }
-        return hash & 0x7fff;
-    }
+    int passcode(const std::string& call) { return aprs_passcode(call.c_str()); }
 
     bool callsignValidated(const std::string& configured, const std::string& validated, uint32_t dmrId) {
         if (dmrId == 0 || validated.empty()) return false;
