@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · Manual de usuario
 
-Versión 5.5.11 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
+Versión 5.5.12 · © 2026 Manuel - EA7JRS · GPL-3.0 · *English: [MANUAL_EN.md](MANUAL_EN.md)*
 
 > **Versión preliminar.** El firmware compila para todas las placas y su motor de reglas pasa las pruebas en PC, pero todavía no se ha probado en hardware. Úsalo sabiendo que puede tener fallos y cuéntalos en el repositorio.
 
@@ -81,7 +81,7 @@ A tener en cuenta: la marca llega al segundo y una trama LoRa tarda varios segun
 
 **Intervalo de baliza (5.5.10).** El mínimo es de 20 minutos, por etiqueta del canal: una estación fija no necesita balizar más a menudo. Un valor menor se sube a 20 al guardar.
 
-**PHG / DFS (5.5.10).** En la tarjeta *PHG / DFS* la baliza puede llevar la extensión de datos APRS de la antena: *PHG* (potencia en vatios, altura sobre el terreno medio en pies, ganancia en dBi y directividad), *PHGR* (lo mismo más el número de balizas por hora, para los estudios de cobertura) o *DFS* (intensidad de señal en lugar de la potencia, para radiogoniometría). Con la altura a 0 y GPS activo se usa la altitud del GPS. Con sensor meteorológico no se añade: la baliza ya lleva los datos del tiempo.
+**PHG / DFS (5.5.10).** En la tarjeta *PHG / DFS* la baliza puede llevar la extensión de datos APRS de la antena: *PHG* (potencia en vatios, altura sobre el terreno medio en pies, ganancia en dBi y directividad), *PHGR* (lo mismo más el número de balizas por hora, para los estudios de cobertura) o *DFS* (intensidad de señal en lugar de la potencia, para radiogoniometría). Con la extensión activa la baliza va con la posición sin comprimir, que es donde los mapas la leen, y el PHGR lleva la barra tras la tasa (`PHG51324/`). La altura es la de la antena sobre el terreno, no la altitud: con 0 se anuncian 10 pies (hasta la 5.5.10 se tomaba la altitud del GPS). Con sensor meteorológico no se añade: la baliza ya lleva los datos del tiempo.
 
 ## 6. Radio
 

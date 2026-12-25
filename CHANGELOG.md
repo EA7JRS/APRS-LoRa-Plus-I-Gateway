@@ -1,9 +1,12 @@
 # Changelog
 
-## Sin publicar
+## 5.5.12 — 2026-12-25
+
+Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.12.md](docs/releases/RELEASE_5.5.12.md). La 5.5.11 no llegó a publicarse (su release no tenía archivos), así que esta es la primera versión instalable con todo lo de la 5.5.11. Compila en la CI para las 54 placas; **sin probar en el aire**.
 
 - **PHGR**: la baliza lleva la barra tras la tasa (`PHG51324/`), como pide aprs.org/aprs12/probes.txt; sin ella, los demás equipos leían la tasa como la primera letra del comentario.
-## 5.5.11 — 2026-12-24
+
+## 5.5.11 — 2026-12-24 (sin publicar; va en la 5.5.12)
 
 Sube de la 5.5.10. Notas en [docs/releases/RELEASE_5.5.11.md](docs/releases/RELEASE_5.5.11.md). Compila en la CI para las 54 placas y el motor de reglas pasa sus pruebas en PC; **sin probar en el aire** salvo lo ya indicado como probado en placa.
 

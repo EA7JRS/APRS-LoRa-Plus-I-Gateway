@@ -1,6 +1,6 @@
 # APRS LoRa+ iGate · User manual
 
-Version 5.5.11 · © 2026 Manuel - EA7JRS · GPL-3.0 · *Español: [MANUAL_ES.md](MANUAL_ES.md)*
+Version 5.5.12 · © 2026 Manuel - EA7JRS · GPL-3.0 · *Español: [MANUAL_ES.md](MANUAL_ES.md)*
 
 > **Preliminary version.** The firmware builds for every board and its rules engine passes the PC tests, but it has not been tested on hardware yet. Use it knowing it may have bugs, and report them in the repository.
 
@@ -81,7 +81,7 @@ Keep in mind: the stamp has one-second resolution and a LoRa frame takes several
 
 **Beacon interval (5.5.10).** The minimum is 20 minutes, as channel courtesy: a fixed station does not need to beacon more often. A lower value is raised to 20 on saving.
 
-**PHG / DFS (5.5.10).** In the *PHG / DFS* card the beacon can carry the APRS antenna data extension: *PHG* (power in watts, height above average terrain in feet, gain in dBi and directivity), *PHGR* (the same plus the number of beacons per hour, for coverage studies) or *DFS* (signal strength instead of power, for direction finding). With height 0 and GPS on, the GPS altitude is used. With a weather sensor it is not added: the beacon already carries the weather data.
+**PHG / DFS (5.5.10).** In the *PHG / DFS* card the beacon can carry the APRS antenna data extension: *PHG* (power in watts, height above average terrain in feet, gain in dBi and directivity), *PHGR* (the same plus the number of beacons per hour, for coverage studies) or *DFS* (signal strength instead of power, for direction finding). With the extension on, the beacon goes with the uncompressed position, which is where maps read it, and PHGR carries the slash after the rate (`PHG51324/`). The height is the antenna's above the terrain, not the altitude: with 0, 10 ft is announced (up to 5.5.10 the GPS altitude was used). With a weather sensor it is not added: the beacon already carries the weather data.
 
 ## 6. Radio
 
