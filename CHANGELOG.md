@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Reglas de configuración comunes** (`lib/aprs_gate/aprs_rules.c`, copia de `EA7JRS/aprs-core`; `tools/tests/vectors/rules.tsv` es su mismo archivo de casos): el passcode de APRS-IS, si un indicativo vale y qué pide una ruta se deciden igual que en los demás equipos.
+  - El passcode sale de esa función (el mismo valor; ya no cuentan los espacios alrededor ni antes del guion).
+  - `N0CALL` es de fábrica igual que `NOCALL`: ni entra en APRS-IS ni vale como indicativo del nodo (antes, un nodo con `N0CALL-1` pasaba la comprobación de formato).
+  - Nodo digipeater (nRF52): la ruta de la baliza ya no admite lo que ningún digipeater repite (`RELAY`, `WIDE`, `TRACE`, `WIDE2` sin saltos) ni elementos de APRS-IS (`TCPIP`, `qAR`); una ruta de más de 2 saltos se acepta y `status` lo avisa.
 - **PHGR**: la baliza lleva la barra tras la tasa (`PHG51324/`), como pide aprs.org/aprs12/probes.txt; sin ella, los demás equipos leían la tasa como la primera letra del comentario.
 ## 5.5.11 — 2026-12-24
 

@@ -48,6 +48,14 @@ int main() {
     ok("power", !set(c, "power", "23", e) && set(c, "power", "22", e));
     ok("ppm", !set(c, "ppm", "60", e) && set(c, "ppm", "-1.234", e));
     ok("path", set(c, "path", "wide2-1", e) && c.beaconPath == "WIDE2-1" && !set(c, "path", "WIDE2-3", e) && !set(c, "path", "TCP*", e) && set(c, "path", "", e));
+    // la regla comun: lo que ningun digipeater repite no entra, y tampoco lo que es de APRS-IS
+    ok("path: old paradigm and APRS-IS refused", !set(c, "path", "RELAY,WIDE", e) && !set(c, "path", "TRACE2-2", e) && !set(c, "path", "WIDE2", e) && !set(c, "path", "WIDE2-0", e)
+        && !set(c, "path", "WIDE1-1,TCPIP", e) && !set(c, "path", "QAR", e) && !set(c, "path", "WIDE1-1,,WIDE2-1", e) && !set(c, "path", "WIDE1-1, WIDE2-1", e) && c.beaconPath.empty());
+    auto said = [](const Config& x) { std::string all; for (auto& t : problems(x)) all += t + "\n"; return all; };
+    ok("path: callsigns and long paths are accepted", set(c, "path", "EA7URC-3,WIDE2-1", e) && set(c, "path", "WIDE3-3", e) && has(said(c), "WARN the beacon path asks for 3 hops"));
+    ok("path: a fine one says nothing", set(c, "path", "WIDE1-1,WIDE2-1", e) && !has(said(c), "beacon path") && set(c, "path", "", e));
+    { Config n; ok("callsign: N0CALL is the factory one too", !set(n, "callsign", "N0CALL-1", e) && !set(n, "callsign", "NOCALL", e) && !set(n, "callsign", "EA7JRS-16", e) && !set(n, "callsign", "EA7JRS-01", e)
+        && set(n, "callsign", "ea7jrs-0", e) && n.callsign == "EA7JRS-0" && callsignOk(n)); n.callsign = "N0CALL-1"; ok("N0CALL never transmits", !callsignOk(n)); }
     ok("beacon interval", !set(c, "beacon", "5", e) && set(c, "beacon", "0", e) && set(c, "beacon", "30", e));
     ok("symbol", set(c, "symbol", "/#", e) && !c.symAuto && !set(c, "symbol", "#", e) && !set(c, "symbol", "a#", e) && set(c, "symbol", "auto", e) && c.symAuto);
     ok("comment length", !set(c, "comment", std::string(44, 'x'), e) && set(c, "comment", "Digi Cadiz", e));

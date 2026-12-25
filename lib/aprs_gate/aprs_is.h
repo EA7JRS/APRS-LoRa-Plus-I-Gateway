@@ -26,7 +26,7 @@ namespace AprsIs {
     std::string firstLine(const std::string& raw);  // hasta el primer CR o LF, sin tocar nada mas
     bool        lineOk(const std::string& line);    // no vacia, sin CR / LF y dentro de la longitud maxima
 
-    bool        validLogin(const std::string& call);                // indicativo aceptable como usuario: A-Z 0-9, SSID opcional, hasta 9
+    bool        validLogin(const std::string& call);                // indicativo aceptable como usuario (regla comun, aprs_rules.h): ni NOCALL ni N0CALL; SSID de 1 o 2 letras o cifras
     int         passcode(const std::string& call);                  // codigo que corresponde al indicativo (sin SSID)
     // "user CALL pass 12345 vers Programa 1.2.3 filter m/10" ("" si el indicativo no vale). Sin codigo valido entra con -1 (solo lectura).
     std::string loginLine(const std::string& call, const std::string& pass, const std::string& software, const std::string& version, const std::string& filter);

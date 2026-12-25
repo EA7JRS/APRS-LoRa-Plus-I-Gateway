@@ -30,7 +30,10 @@ int main() {
     ok("passcode ignores ssid and case", passcode("n0call-10") == 13023);
     ok("passcode range", passcode("EA7JRS") >= 0 && passcode("EA7JRS") <= 32767);
 
-    ok("login valid", validLogin("EA7JRS-10") && validLogin("EA7JRS") && validLogin("N0CALL-1"));
+    ok("passcode: blanks around and before the SSID do not count", passcode(" ea7jrs -10") == passcode("EA7JRS") && passcode("EA7JRS") == 21434);
+    ok("login valid", validLogin("EA7JRS-10") && validLogin("EA7JRS") && validLogin("ea7jrs-1") && validLogin("EA7JRS-WX"));
+    ok("login: not the factory callsign", !validLogin("N0CALL-1") && !validLogin("NOCALL") && loginLine("N0CALL-10", "13023", "X", "1", "") == "");
+    ok("login: nothing around it, no NUL", !validLogin(" EA7JRS") && !validLogin("EA7JRS\t") && !validLogin(std::string("EA7JRS\0-1", 9)));
     ok("login invalid", !validLogin("EA7JRS-100") && !validLogin("EA7 JRS") && !validLogin("TOOLONGCALL") && !validLogin("EA") && !validLogin("ABCDEF") && !validLogin("EA7JRS-"));
     ok("login line", loginLine("ea7jrs-10", "12345", "APRS-LoRa-Plus-iGate", "5.5.3", "m/10") == "user EA7JRS-10 pass 12345 vers APRS-LoRa-Plus-iGate 5.5.3 filter m/10");
     ok("login no filter", loginLine("EA7JRS-10", "12345", "X", "1", "  ") == "user EA7JRS-10 pass 12345 vers X 1");
