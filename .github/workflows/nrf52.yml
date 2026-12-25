@@ -22,7 +22,9 @@ jobs:
               with:
                   python-version: "3.13"
             - name: Pruebas de las reglas en el PC
-              run: g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp -o test_node && ./test_node
+              run: |
+                  gcc -std=c99 -Wall -Wextra -Werror -c lib/aprs_gate/aprs_rules.c -o aprs_rules.o
+                  g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_node.cpp lib/aprs_gate/*.cpp aprs_rules.o -o test_node && ./test_node
             - name: PlatformIO
               run: pip install --upgrade platformio
             - name: Compilar
