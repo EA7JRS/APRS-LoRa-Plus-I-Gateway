@@ -1,6 +1,8 @@
 # Changelog
 
-## Sin publicar
+## 5.5.14 — 2026-12-26
+
+Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.14.md](docs/releases/RELEASE_5.5.14.md). Compila en la CI y pasa las pruebas del PC; **sin probar en el aire**.
 
 - **APRS FSK a 4800 bd, como debe ser**: la sección de la WebUI pasa a llamarse *APRS FSK (G3RUH)* (decía «9600» aunque ya admitía 4800). La *Velocidad* ofrece las del perfil FSK del tracker, 9600 y 4800 (el mismo G3RUH a media velocidad: trackers, T-TWR Plus, DM-32 con WAVE-X+), y al cambiarla pone su desviación y su ancho de recepción (3 kHz / 39 kHz a 9600, 3 kHz / 23,4 kHz a 4800). 1200 bd ya no sale en la lista (no lo emite ningún equipo del ecosistema; si estaba guardado se sigue mostrando). El *Ancho RX* es una lista con los anchos que admite el SX126x en FSK: antes se escribía a mano y un valor que el chip no acepta dejaba el modo FSK sin arrancar; el firmware lleva al más cercano el que venga en el JSON (`lib/aprs_gate/fsk_params.h`, pruebas `test_fsk_params` y `test_webui_fsk`, mismas tablas en firmware y WebUI). Sin probar en el aire a 4800.
 
