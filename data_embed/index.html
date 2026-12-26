@@ -230,7 +230,7 @@ function iaruIsChannel(region,hz){ return IARU_CHANNELS[region].some(function(c)
 function iaruFreqOptions(v){ var reg=iaruRegion(), o=IARU_CHANNELS[reg].map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):c[1])]; });
   if(v&&!iaruIsChannel(reg,v)) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]);
   return o; }
-// Presets propios del iGate (EA7JRS): APRS FSK 9600 y segmento de balizas CW (el iGate RECIBE balizas, asi que escucha en
+// Presets propios del iGate (EA7JRS): APRS FSK (G3RUH) y segmento de balizas CW (el iGate RECIBE balizas, asi que escucha en
 // el segmento de balizas de su region, no en la frecuencia de telegrafia/QSO). Etiqueta string o [es, en].
 var IARU_FSK_CH={1:[[432.5,["APRS FSK 12 kHz (R1)","APRS FSK 12 kHz (R1)"]],[433.0,"D"],[433.025,"D"],[433.775,["LoRa / digital","LoRa / digital"]]],
                  2:[[433.0,"D"],[433.025,"D"],[433.775,["LoRa / digital","LoRa / digital"]]],
@@ -241,13 +241,22 @@ var IARU_CWB_CH={1:[[432.41,["Baliza CW (R1, exclusivo)","CW beacon (R1, exclusi
 function tblFreqOptions(tbl,v){ var reg=iaruRegion(), o=(tbl[reg]||tbl[1]).map(function(c){ var hz=Math.round(c[0]*1e6); return [hz,c[0].toFixed(Math.round(c[0]*1e4)%10?4:3)+"  "+(c[1]==="D"?T(["Comunicaciones digitales","Digital communications"]):T(c[1]))]; });
   if(v&&!o.some(function(x){return x[0]===+v;})) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]); return o; }
 function fskFreqOptions(v){ return tblFreqOptions(IARU_FSK_CH,v); }
+// APRS FSK (EA7JRS): velocidades del ecosistema (las del perfil FSK del tracker) y su desviacion / ancho RX tipicos.
+// 4800 = el mismo G3RUH a media velocidad, con la desviacion de 3 kHz de los trackers; ancho = Carson (10,8 kHz) mas
+// margen para emisoras FM sin TCXO (T-TWR, DM-32).
+var FSK_RATES={9600:{dev:3000,bw:39000},4800:{dev:3000,bw:23400}};
+var FSK_BWS=[4800,5800,7300,9700,11700,14600,19500,23400,29300,39000,46900,58600,78200,93800,117300,156200,187200,234300,312000,373600,467000];
+function fskRateOptions(v){ var o=[[9600,["9600 bd (G3RUH)","9600 Bd (G3RUH)"]],[4800,["4800 bd (G3RUH a media velocidad)","4800 Bd (G3RUH at half speed)"]]];
+  if(v&&!FSK_RATES[v]) o.push([+v,v+" bd  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]); return o; }
+function fskBwOptions(v){ var o=FSK_BWS.map(function(b){ return [b,(b/1000).toFixed(1)+" kHz"]; });
+  if(v&&FSK_BWS.indexOf(+v)<0) o.unshift([+v,(v/1000).toFixed(1)+" kHz  "+T(["(no la admite el chip)","(the chip does not accept it)"])]); return o; }
 function cwBeaconOptions(v){ return tblFreqOptions(IARU_CWB_CH,v); }
 function iaruRegionOptions(){ var d=iaruDetected();
   return [[0,d?[ "Automática, según la posición: Región "+d, "Automatic, from the position: Region "+d ]:["Automática (sin posición todavía: Región 1)","Automatic (no position yet: Region 1)"]]].concat([1,2,3].map(function(r){ return [r,IARU_REGIONS[r].name]; })); }
 var SFS=[7,8,9,10,11,12].map(function(n){return [n,"SF"+n];});
 var CRS=[5,6,7,8].map(function(n){return [n,"4/"+n];});
 var BWS=[[62500,"62.5 kHz"],[125000,"125 kHz"],[250000,"250 kHz"],[500000,"500 kHz"]];
-var PROF={lora1:["APRS LoRa (frecuencia y perfil de abajo)","APRS LoRa (frequency and profile below)"],lora2:["APRS LoRa · 434.855 SF9 CR4/7","APRS LoRa · 434.855 SF9 CR4/7"],fsk:["APRS FSK 9600 (G3RUH, FX.25, IL2P)","APRS FSK 9600 (G3RUH, FX.25, IL2P)"],ais:["AIS LoRa / MAPRS · SF9","AIS LoRa / MAPRS · SF9"],cw:["CW con locator","CW with locator"]};
+var PROF={lora1:["APRS LoRa (frecuencia y perfil de abajo)","APRS LoRa (frequency and profile below)"],lora2:["APRS LoRa · 434.855 SF9 CR4/7","APRS LoRa · 434.855 SF9 CR4/7"],fsk:["APRS FSK (G3RUH, FX.25, IL2P)","APRS FSK (G3RUH, FX.25, IL2P)"],ais:["AIS LoRa / MAPRS · SF9","AIS LoRa / MAPRS · SF9"],cw:["CW con locator","CW with locator"]};
 // tipos: t=texto n=numero p=clave s=selector b=interruptor a=area
 var SECTIONS = [
  {id:"panel",g:0,ico:"M3 12h4l3-8 4 16 3-8h4",n:["Panel","Dashboard"]},
@@ -296,9 +305,9 @@ var SECTIONS = [
      ["lora.rxFreq","sr",["Frecuencia RX: canal del plan de banda","RX frequency: band-plan channel"],null,iaruFreqOptions],
      ["lora.rxFreq","nr",["Frecuencia RX (Hz)","RX frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],
      ["lora.rxSpreadingFactor","s","SF",null,SFS],["lora.rxCodingRate4","s","CR",null,CRS],["lora.rxSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS]]},
-   {h:["APRS FSK 9600","APRS FSK 9600"],cap:"fsk",p:["AX.25 sobre G3RUH; recibe también FX.25 e IL2P. Solo radios SX1262 / SX1268. La radio lee en bloques de 255 bytes: una trama que cae entre dos bloques se pierde.","AX.25 over G3RUH; it also receives FX.25 and IL2P. SX1262 / SX1268 radios only. The radio reads in 255-byte blocks: a frame that falls across two blocks is lost."],f:[
-     ["fsk.freq","sr",["Canal FSK 9600 del plan de banda","FSK 9600 band-plan channel"],null,fskFreqOptions],["fsk.freq","nr",["Frecuencia (Hz)","Frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],["fsk.bitRate","s",["Velocidad","Bit rate"],null,[[9600,"9600 bd"],[4800,"4800 bd"],[1200,"1200 bd"]]],
-     ["fsk.deviation","n",["Desviación (Hz)","Deviation (Hz)"]],["fsk.rxBw","n",["Ancho RX (Hz)","RX bandwidth (Hz)"]],
+   {h:["APRS FSK (G3RUH)","APRS FSK (G3RUH)"],cap:"fsk",p:["AX.25 sobre G3RUH a 9600 o a 4800 bd (el mismo formato a media velocidad: perfil FSK 4800 de los trackers, T-TWR Plus y DM-32 con WAVE-X+); recibe también FX.25 e IL2P. Solo radios SX1262 / SX1268. La radio lee en bloques de 255 bytes: una trama que cae entre dos bloques se pierde.","AX.25 over G3RUH at 9600 or 4800 Bd (the same format at half speed: the trackers' FSK 4800 profile, the T-TWR Plus and the DM-32 with WAVE-X+); it also receives FX.25 and IL2P. SX1262 / SX1268 radios only. The radio reads in 255-byte blocks: a frame that falls across two blocks is lost."],f:[
+     ["fsk.freq","sr",["Canal APRS FSK del plan de banda","APRS FSK band-plan channel"],null,fskFreqOptions],["fsk.freq","nr",["Frecuencia (Hz)","Frequency (Hz)"],["Para un canal que no está en la lista","For a channel not in the list"]],["fsk.bitRate","sr",["Velocidad","Bit rate"],["Al cambiarla se ponen la desviación y el ancho RX de esa velocidad; ajústalos si el emisor usa otros","Changing it sets that rate's deviation and RX bandwidth; adjust them if the sender uses others"],fskRateOptions],
+     ["fsk.deviation","n",["Desviación (Hz)","Deviation (Hz)"]],["fsk.rxBw","s",["Ancho RX","RX bandwidth"],["Los anchos que admite el SX126x en FSK; más estrecho, más sensible, pero con menos margen de frecuencia","The widths the SX126x accepts in FSK; narrower is more sensitive but leaves less frequency margin"],fskBwOptions],
      ["fsk.fx25","b",["FX.25 (corrección de errores)","FX.25 (error correction)"]],["fsk.il2p","b","IL2P"]]},
    {h:["Balizas CW con locator","CW beacons with locator"],cap:"cw",p:["La radio escucha telegrafía en una frecuencia y decodifica las balizas que dan indicativo y locator («VVV DE ED7YAA IM76HR»). Cada baliza sale en el Panel y en el mapa, va a PSK Reporter si está activado y, si se elige en iGate, a APRS-IS como objeto. La misma estación se anuncia como mucho cada 10 minutos. Solo radios SX1262 / SX1268; solo recibe.","The radio listens to Morse on one frequency and decodes the beacons that give a callsign and a locator (\"VVV DE ED7YAA IM76HR\"). Each beacon appears on the Dashboard and the map, goes to PSK Reporter if enabled and, if chosen under iGate, to APRS-IS as an object. The same station is announced at most every 10 minutes. SX1262 / SX1268 radios only; receive only."],f:[
      ["cw.freq","sr",["Canal de baliza CW (segmento de balizas)","CW beacon channel (beacon segment)"],["El iGate escucha donde balizan los trackers, no en la frecuencia de telegrafía/QSO","The iGate listens where trackers beacon, not on the telegraphy/QSO frequency"],cwBeaconOptions],["cw.freq","nr",["Frecuencia (Hz)","Frequency (Hz)"],["La de la portadora de la baliza","That of the beacon's carrier"]],
@@ -309,7 +318,7 @@ var SECTIONS = [
      ["lora.txFreq","nr",["Frecuencia TX (Hz)","TX frequency (Hz)"]],
      ["lora.txSpreadingFactor","s","SF",null,SFS],["lora.txCodingRate4","s","CR",null,CRS],["lora.txSignalBandwidth","s",["Ancho de banda","Bandwidth"],null,BWS],
      ["lora.power","n",["Potencia (dBm)","Power (dBm)"]]]},
-   {h:["Calibración de frecuencia","Frequency calibration"],cap:"freqcal",custom:"freqcal",p:["Corrección del oscilador en ppm, igual que en los trackers: se aplica a la recepción y a la emisión de todos los modos, y es la que necesitan los que piden ajuste fino (APRS FSK 9600, balizas CW). Con ppm positivo la frecuencia sube. Emite una portadora, mídela con un SDR e introduce el error (medida − esperada).","Oscillator correction in ppm, as on the trackers: it applies to receive and transmit in every mode, and it is what the modes that need fine tuning rely on (APRS FSK 9600, CW beacons). Positive ppm raises the frequency. Emit a carrier, measure it with an SDR and enter the error (measured − expected)."],f:[
+   {h:["Calibración de frecuencia","Frequency calibration"],cap:"freqcal",custom:"freqcal",p:["Corrección del oscilador en ppm, igual que en los trackers: se aplica a la recepción y a la emisión de todos los modos, y es la que necesitan los que piden ajuste fino (APRS FSK, balizas CW). Con ppm positivo la frecuencia sube. Emite una portadora, mídela con un SDR e introduce el error (medida − esperada).","Oscillator correction in ppm, as on the trackers: it applies to receive and transmit in every mode, and it is what the modes that need fine tuning rely on (APRS FSK, CW beacons). Positive ppm raises the frequency. Emit a carrier, measure it with an SDR and enter the error (measured − expected)."],f:[
      ["lora.freqCorrPpm","nr",["Corrección (ppm, de −50 a 50)","Correction (ppm, −50 to 50)"]]]},
    {h:["Acceso al canal","Channel access"],p:["Escuchar antes de transmitir, como en los trackers APRS LoRa+.","Listen before talk, as in the APRS LoRa+ trackers."],f:[
      ["lora.cadActive","b",["CAD (detección de actividad LoRa)","CAD (LoRa channel activity detection)"]],
@@ -325,7 +334,7 @@ var SECTIONS = [
      ["aprs_is.passcode","p","Passcode"],["aprs_is.filter","t",["Filtro","Filter"],["m/10 = 10 km alrededor","m/10 = 10 km around"]],
      ["aprs_is.is2Metadata","b",["Metadatos IS 2.0 (RSSI / SNR)","IS 2.0 metadata (RSSI / SNR)"]]]},
    {h:["Radio → Internet","RF → Internet"],cap:"modes",p:["Nunca se suben paquetes con NOGATE, RFONLY o TCPIP en la ruta, ni los ya oídos (duplicados).","Packets with NOGATE, RFONLY or TCPIP in the path, and duplicates, are never gated."],f:[
-     ["igate.gateFsk","b",["Subir APRS FSK 9600","Gate APRS FSK 9600"]],
+     ["igate.gateFsk","b",["Subir APRS FSK","Gate APRS FSK"]],
      ["igate.gateAis","b",["Subir AIS LoRa / MAPRS como objetos","Gate AIS LoRa / MAPRS as objects"]],
      ["igate.gateCw","b",["Subir balizas CW con locator como objetos","Gate CW beacons with locator as objects"]]]},
    {h:["PSK Reporter","PSK Reporter"],p:["Las balizas CW recibidas con indicativo válido se envían a pskreporter.info como informes de recepción (indicativo, frecuencia, nivel y locator), agrupados cada 5 minutos y una vez por hora y estación.","CW beacons received with a valid callsign are sent to pskreporter.info as reception reports (callsign, frequency, level and locator), batched every 5 minutes and once per hour per station."],f:[
@@ -853,6 +862,7 @@ document.addEventListener("change",function(e){ var el=e.target,k=el.getAttribut
   var old=get(k),v=el.type==="checkbox"?el.checked:el.value;
   if(el.type==="number"||typeof old==="number"){ var n=parseFloat(v); v=isNaN(n)?0:n; } else if(typeof old==="boolean"&&el.type!=="checkbox") v=(v==="true");
   if(k==="callsign") v=String(v).toUpperCase().trim();
+  if(k==="fsk.bitRate"&&FSK_RATES[v]){ CFG.fsk.deviation=FSK_RATES[v].dev; CFG.fsk.rxBw=FSK_RATES[v].bw; }
   set(k,v); fixModes(); applySym(); if(el.getAttribute("data-re")) render(); if(k==="callsign") document.getElementById("sub").textContent="iGate / Digipeater · "+VERSION+" · "+CFG.callsign; });
 document.addEventListener("click",function(e){
   var b=e.target.closest?e.target.closest("button"):null; if(!b){ document.getElementById("themeMenu").classList.remove("open"); return; }

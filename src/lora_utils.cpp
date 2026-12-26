@@ -104,7 +104,7 @@ std::string lastRawFrame;                   // ultima trama LoRa recibida, sin l
     #define CHIP_MAX_POWER  22
 #endif
 
-// APRS FSK 9600: el chip mueve bits en bloques de longitud fija y el G3RUH, el NRZI, el HDLC y el CRC se hacen por
+// APRS FSK (G3RUH, 9600 o 4800 bd): el chip mueve bits en bloques de longitud fija y el G3RUH, el NRZI, el HDLC y el CRC se hacen por
 // software. Solo SX1262 / SX1268: el SX127x no pasa de 64 bytes por bloque en FSK (una trama APRS no cabe) y el LLCC68
 // es solo LoRa.
 #if defined(HAS_SX1262) || defined(HAS_SX1268)
@@ -242,7 +242,7 @@ namespace LoRa_Utils {
     // La radio solo la toca quien tiene este cerrojo: loop() o una de las dos tareas de recepcion (bloques FSK, nivel CW)
     static SemaphoreHandle_t    radioLock   = nullptr;
 
-    // ---- APRS FSK 9600: los bloques los lee una tarea despertada por la interrupcion de la radio, no loop(). En recepcion
+    // ---- APRS FSK (G3RUH): los bloques los lee una tarea despertada por la interrupcion de la radio, no loop(). En recepcion
     // continua el chip empieza el bloque siguiente el solo, sobre el mismo buffer: hay que leer el anterior en menos de lo
     // que tarda en llegar un byte (0,8 ms a 9600 bd), y loop() no lo garantiza. Si el chip no rearmase (se nota porque
     // dejan de llegar bloques), la tarea pasa a rearmar ella tras cada bloque, que sigue siendo mas rapido que desde loop().
