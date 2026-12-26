@@ -17,6 +17,7 @@
  */
 
 #include <APRSPacketLib.h>
+#include "received_aprs.h"                // lector comun de aprs-core (EA7JRS)
 #include <RadioLib.h>
 #include <string>
 #include <math.h>
@@ -788,7 +789,7 @@ namespace LoRa_Utils {
             String sender = packet.substring(3, packet.indexOf(">"));
             if (packet.substring(0,3) == "\x3c\xff\x01" && !STATION_Utils::isBlacklisted(sender)) {
                 Utils::println("<--- LoRa Packet Rx : " + packet.substring(3));
-                lastAprsPacket = APRSPacketLib::processReceivedPacket(packet.substring(3), 0, 0, 0);   // processLoRaPacket() relies on it (RSSI/SNR/FreqErr not used in UEM)
+                lastAprsPacket = readAprsPacket(packet.substring(3), 0, 0, 0);   // processLoRaPacket() relies on it (RSSI/SNR/FreqErr not used in UEM)
             } else {
                 packet = "";    // not a LoRa-APRS packet, or blacklisted
             }
@@ -806,7 +807,7 @@ namespace LoRa_Utils {
         if (withQuality) Utils::println(String(label) + String(rssi) + " | SNR:" + String(snr) + " | FreqErr:" + String(freqError) + ") : " + packet.substring(3));
         else             Utils::println(String(label) + String(rssi) + ") : " + packet.substring(3));
 
-        lastAprsPacket = APRSPacketLib::processReceivedPacket(packet.substring(3), rssi, snr, freqError);
+        lastAprsPacket = readAprsPacket(packet.substring(3), rssi, snr, freqError);
         lastRxMode     = mode;
         fmtCount[mode == SAT_MODE ? 4 : mode == RxModes::FSK ? 1 : (mode == RxModes::AIS ? 2 : 0)]++;
         if (Config.digi.ecoMode == 0) {

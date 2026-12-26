@@ -21,6 +21,9 @@ jobs:
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_rules.cpp lib/aprs_gate/aprs_is.cpp aprs_rules.o -o test_rules && ./test_rules tools/tests/vectors/rules.tsv
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_is.cpp lib/aprs_gate/aprs_is.cpp lib/aprs_gate/aprs_gate.cpp aprs_rules.o -o test_is && ./test_is
                   g++ -std=c++17 -Wall -Wextra -Werror -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o test_psk && ./test_psk
+                  gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -c -Ilib/aprs_core/src lib/aprs_core/src/aprs_fmt.c -o aprs_fmt.o
+                  g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Iinclude -Ilib/aprs_core/src tools/tests/test_aprs_rx.cpp src/aprs_rx.cpp aprs_fmt.o -o test_aprs_rx && ./test_aprs_rx tools/tests/vectors/aprs.tsv
+                  g++ -std=c++17 -O2 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_locator.cpp -o test_locator && ./test_locator tools/tests/vectors/locator.csv
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_station_check.cpp lib/aprs_gate/station_check.cpp -o test_station_check && ./test_station_check
                   g++ -std=c++17 -Wall -Wextra -Werror -Ilib/aprs_gate tools/tests/test_cw_spot.cpp lib/aprs_gate/cw_spot.cpp lib/aprs_gate/cw_morse.cpp -o test_cw_spot && ./test_cw_spot
                   g++ -std=c++17 -O2 -Ilib/aprs_gate tools/tests/test_cw.cpp lib/aprs_gate/cw_morse.cpp -o test_cw && ./test_cw
