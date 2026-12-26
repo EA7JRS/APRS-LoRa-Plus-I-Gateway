@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- **IL2P se emite con la corrección de errores al máximo** (nivel 1 de IL2P, «max FEC», el que Dire Wolf usa de fábrica), como el tracker: 16 bytes de control por bloque, que corrigen 8 bytes erróneos, en lugar de 2 a 8 según el tamaño. Medido en el PC con 200 tramas y ruido, leyendo con el decodificador de la RT-880G: en FSK 9600 llegan 174 donde con el nivel anterior llegan 82 (leyendo con Dire Wolf, 101 en lugar de 11). Son de 8 a 14 bytes más por trama. **Lo leen todos los equipos sin actualizar**: la cabecera dice el nivel, y la recepción ya leía los dos. Las 12 tramas de prueba salen idénticas byte a byte a las de Dire Wolf en ese nivel (`tools/tests/il2p/vectors.txt`); las del nivel anterior se siguen leyendo (`vectors_fec0.txt`). Es un cambio común a todo el ecosistema (`aprs-core`). **Sin probar en el aire.**
+
 ## 5.5.12 — 2026-12-25
 
 Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.12.md](docs/releases/RELEASE_5.5.12.md). La 5.5.11 no llegó a publicarse (su release no tenía archivos), así que esta es la primera versión instalable con todo lo de la 5.5.11. Compila en la CI para las 54 placas; **sin probar en el aire**.
