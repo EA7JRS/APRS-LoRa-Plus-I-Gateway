@@ -33,6 +33,7 @@
 #include "board_pinout.h"
 #include "display.h"
 #include "station_check.h"
+#include "fsk_params.h"
 
 extern String versionNumber;
 
@@ -446,7 +447,7 @@ bool Configuration::readFile() {
         fsk.freq                        = data["fsk"]["freq"] | 432500000L;
         fsk.bitRate                     = constrain((int)(data["fsk"]["bitRate"] | 9600), 1200, 19200);
         fsk.deviation                   = constrain((int)(data["fsk"]["deviation"] | 3000), 600, 20000);
-        fsk.rxBw                        = constrain((long)(data["fsk"]["rxBw"] | 39000L), 4800L, 467000L);
+        fsk.rxBw                        = FskParams::snapRxBw((long)(data["fsk"]["rxBw"] | 39000L));   // el ancho admitido por el SX126x mas cercano
         fsk.fx25                        = data["fsk"]["fx25"] | true;
         fsk.il2p                        = data["fsk"]["il2p"] | false;
 

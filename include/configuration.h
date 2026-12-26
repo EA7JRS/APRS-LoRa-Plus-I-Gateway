@@ -113,7 +113,7 @@ public:
     int     maxHops;            // ...a estos saltos como mucho (0 = solo en directo)
     int     txLimitPerMin;      // paquetes de Internet a radio por minuto (0 = sin limite)
     bool    courtesyPosit;      // tras un mensaje, la siguiente posicion del remitente
-    bool    gateFsk;            // subir a APRS-IS lo recibido en APRS FSK 9600
+    bool    gateFsk;            // subir a APRS-IS lo recibido en APRS FSK (G3RUH 9600 / 4800)
     bool    gateAis;            // subir a APRS-IS lo recibido en el perfil AIS LoRa / MAPRS
     bool    gateCw;             // subir a APRS-IS las balizas CW con locator, como objetos
 };
@@ -140,7 +140,7 @@ public:
     bool    returnMain;
 };
 
-class FSKCONFIG {               // APRS LoRa+ iGate: APRS FSK 9600 (AX.25 sobre G3RUH), solo radios SX1262 / SX1268
+class FSKCONFIG {               // APRS LoRa+ iGate: APRS FSK (AX.25 sobre G3RUH, 9600 o 4800 bd), solo radios SX1262 / SX1268
 public:
     long    freq;               // Hz
     int     bitRate;            // bd
