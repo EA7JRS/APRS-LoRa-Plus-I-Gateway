@@ -37,7 +37,7 @@ namespace APRS_IS_Utils {
     void    updateWiFiAPRSISDisplayInfo();
 
     String  buildPacketToUpload(const String& packet);
-    bool    processReceivedLoRaMessage(const String& sender, const String& packet);
+    bool    processReceivedLoRaMessage(const String& sender, const String& message, const String& msgId);
     void    processLoRaPacket(const String& packet);
 
     String  buildPacketToTx(const String& aprsisPacket, uint8_t packetType);

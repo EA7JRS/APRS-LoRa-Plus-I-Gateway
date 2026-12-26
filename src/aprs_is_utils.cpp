@@ -39,6 +39,7 @@
 
 extern Configuration        Config;
 extern APRSPacket           lastAprsPacket;
+extern String               lastAprsMessageId;
 extern NetManager       *networkManager;
 extern WiFiClient           aprsIsClient;
 extern uint32_t             lastScreenOn;
@@ -247,18 +248,15 @@ namespace APRS_IS_Utils {
         return "#is2-meta rx_rssi_dbm=" + String(lastAprsPacket.rssi) + " rx_snr_db=" + String(lastAprsPacket.snr, 1) + fixedTail;
     }
 
-    bool processReceivedLoRaMessage(const String& sender, const String& packet) {
-        String receivedMessage;
-        int leftCurlyBraceIndex = packet.indexOf("{");
-        int colonIndex          = packet.indexOf(":");
-        if (leftCurlyBraceIndex > 0) {     // ack?
+    // message: el texto del mensaje (sin "{numero"); msgId: su numero, "" si no pide acuse. Como el tracker: "{12}34" se
+    // confirma con "ack12" y unas llaves dentro del texto son texto (lectura comun de aprs-core).
+    bool processReceivedLoRaMessage(const String& sender, const String& message, const String& msgId) {
+        const String receivedMessage = message;
+        if (msgId != "") {
             String ackCallsign  = (Config.tacticalCallsign == "") ? Config.callsign : Config.tacticalCallsign;     // ack from the callsign the message was addressed to
             String ackPath      = (lastAprsPacket.header == "") ? "RFONLY," + Config.beacon.path : Config.beacon.path;
-            String ackPacket    = APRSPacketLib::generateAckPacket(ackCallsign, APRS_TOCALL, ackPath, sender, packet);
+            String ackPacket    = APRSPacketLib::generateMessagePacket(ackCallsign, APRS_TOCALL, ackPath, sender, "ack" + msgId);
             if (ackPacket != "") STATION_Utils::addToOutputPacketBuffer(ackPacket);
-            receivedMessage = packet.substring(colonIndex + 1, leftCurlyBraceIndex);
-        } else {
-            receivedMessage = packet.substring(colonIndex + 1);
         }
         if (QUERY_Utils::isQuery(receivedMessage)) {
             if (!Config.display.alwaysOn && Config.display.timeout != 0) displayToggle(true);
@@ -279,8 +277,7 @@ namespace APRS_IS_Utils {
         if (lastAprsPacket.sender == Config.callsign) return;
         // Un mensaje para mi (consulta) se contesta y no se sube. Los duplicados no se filtran: de eso se ocupa el servidor.
         if (lastAprsPacket.header == "" && lastAprsPacket.type == 1 && lastAprsPacket.addressee == Config.callsign) {
-            String AddresseeAndMessage = lastAprsPacket.addressee + ":" + lastAprsPacket.payload;
-            if (processReceivedLoRaMessage(lastAprsPacket.sender, APRSPacketLib::checkForStartingBytes(AddresseeAndMessage))) return;
+            if (processReceivedLoRaMessage(lastAprsPacket.sender, lastAprsPacket.payload, lastAprsMessageId)) return;
         }
         const std::string up = buildRawUpload();
         if (up.empty()) return;

@@ -58,7 +58,8 @@ namespace PSK_Reporter {
 
         PskReport::Receiver rx;
         rx.call     = Config.callsign.c_str();
-        rx.locator  = PskReport::locator(Config.beacon.latitude, Config.beacon.longitude);
+        const bool havePos = !(Config.beacon.latitude == 0.0 && Config.beacon.longitude == 0.0);   // 0, 0 = sin posicion
+        rx.locator  = havePos ? PskReport::locator(Config.beacon.latitude, Config.beacon.longitude) : std::string();
         rx.software = std::string("APRS LoRa+ iGate ") + versionNumber.c_str();
         rx.antenna  = Config.pskReporter.antenna.c_str();
         const int dash = Config.callsign.indexOf('-');  // PSK Reporter identifica al receptor por el indicativo, sin SSID

@@ -17,6 +17,7 @@
  */
 
 #include <APRSPacketLib.h>
+#include "received_aprs.h"                // lector comun de aprs-core (EA7JRS)
 #include <WiFiUdp.h>
 #include "configuration.h"
 #include "network_manager.h"
@@ -130,7 +131,7 @@ namespace SYSLOG_Utils {
             String syslogPacket = createSyslogStart();
             syslogPacket.concat("APRSIS TX / ");
 
-            APRSPacket aprsPacket = APRSPacketLib::processReceivedPacket(packet, 0, 0, 0);
+            APRSPacket aprsPacket = readAprsPacket(packet, 0, 0, 0);
             if (aprsPacket.type == 2) {          // STATUS
                 syslogPacket.concat("StartUp_Status / ");
                 syslogPacket.concat(aprsPacket.payload);
@@ -150,7 +151,7 @@ namespace SYSLOG_Utils {
             String syslogPacket = createSyslogStart();
             syslogPacket.concat("TX / ");
 
-            APRSPacket aprsPacket = APRSPacketLib::processReceivedPacket(packet, 0, 0, 0);
+            APRSPacket aprsPacket = readAprsPacket(packet, 0, 0, 0);
             if (aprsPacket.path.indexOf("RFONLY") != -1) {
                 syslogPacket.concat("RFONLY / ");
                 syslogPacket.concat(packet);

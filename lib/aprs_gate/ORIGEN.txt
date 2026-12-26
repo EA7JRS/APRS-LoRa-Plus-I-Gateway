@@ -1,4 +1,5 @@
-aprs_rules.c y aprs_rules.h son copias de src/ de EA7JRS/aprs-core (rama feat/reglas, 4ce057d):
+aprs_rules.c y aprs_rules.h son copias de src/ de EA7JRS/aprs-core (main, d3ba7bd; tools/sync_aprs_core.sh):
 passcode de APRS-IS, validez del indicativo y lo que pide una ruta, iguales en todos los equipos.
 No se editan aqui: los cambios se hacen en aprs-core, con sus casos (vectors/rules.tsv), y se copian.
 tools/tests/vectors/rules.tsv es ese mismo archivo de casos; tools/tests/test_rules.cpp lo ejecuta.
+locator.h es el mismo archivo que el del tracker y la Display; tools/tests/test_locator.cpp lo prueba con vectors/locator.csv de aprs-core.

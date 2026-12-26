@@ -35,7 +35,7 @@ namespace PskReport {
         std::string call, locator, software, antenna;   // antenna puede ir vacia
     };
 
-    std::string locator(double lat, double lon);        // Maidenhead de 6 caracteres ("" si la posicion no vale)
+    std::string locator(double lat, double lon);        // Maidenhead de 6 caracteres ("" si la posicion no vale; 0, 0 da JJ00aa)
     bool        validCall(const std::string& call);     // forma de indicativo: letras y cifras, con al menos una de cada, 3 a 10
 
     // Monta un datagrama con los descriptores, el registro del receptor y los informes. Todos los informes llevan

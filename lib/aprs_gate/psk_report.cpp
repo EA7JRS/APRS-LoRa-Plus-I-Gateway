@@ -6,6 +6,7 @@
  * Informes de recepcion para PSK Reporter (ver psk_report.h).
  */
 #include "psk_report.h"
+#include "locator.h"
 #include <ctype.h>
 #include <math.h>
 #include <string.h>
@@ -18,17 +19,14 @@ namespace PskReport {
     enum { F_SENDER_CALL = 1, F_RECEIVER_CALL = 2, F_SENDER_LOC = 3, F_RECEIVER_LOC = 4, F_FREQUENCY = 5, F_SNR = 6,
            F_SOFTWARE = 8, F_ANTENNA = 9, F_MODE = 10, F_SOURCE = 11 };
 
+    // El localizador comun del ecosistema (locator.h, el mismo que el tracker; casos de vectors/locator.csv de aprs-core):
+    // la longitud da la vuelta en 180 y los polos tienen su casilla. Aqui solo se rechaza lo que no es una posicion; el que
+    // la estacion no tenga posicion (0, 0 de fabrica) lo decide quien llama.
     std::string locator(double lat, double lon) {
-        if (!(lat > -90.0 && lat < 90.0 && lon >= -180.0 && lon < 180.0)) return "";
-        if (fabs(lat) < 0.001 && fabs(lon) < 0.001) return "";
-        double x = lon + 180.0, y = lat + 90.0;
-        std::string l(6, ' ');
-        l[0] = (char)('A' + (int)(x / 20.0));       l[1] = (char)('A' + (int)(y / 10.0));
-        x = fmod(x, 20.0);                           y = fmod(y, 10.0);
-        l[2] = (char)('0' + (int)(x / 2.0));        l[3] = (char)('0' + (int)y);
-        x = fmod(x, 2.0);                            y = fmod(y, 1.0);
-        l[4] = (char)('a' + (int)(x * 12.0));       l[5] = (char)('a' + (int)(y * 24.0));
-        return l;
+        if (!isfinite(lat) || !isfinite(lon) || lat < -90.0 || lat > 90.0) return "";
+        char out[7];
+        Locator::format(lat, lon, 6, out, 'a');
+        return std::string(out);
     }
 
     bool validCall(const std::string& call) {

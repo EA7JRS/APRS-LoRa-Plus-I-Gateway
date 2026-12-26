@@ -5,6 +5,7 @@
  *   g++ -std=c++17 -Wall -Wextra -I lib/aprs_gate tools/tests/test_psk.cpp lib/aprs_gate/psk_report.cpp -o /tmp/test_psk && /tmp/test_psk
  */
 #include "psk_report.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 using namespace PskReport;
@@ -18,7 +19,9 @@ int main() {
     ok("locator Madrid", locator(40.4168, -3.7038) == "IN80dk");
     ok("locator Cadiz", locator(36.5298, -6.2927) == "IM66um");
     ok("locator Newington CT", locator(41.7147, -72.7272) == "FN31pr");
-    ok("locator none", locator(0, 0) == "" && locator(95, 0) == "");
+    ok("locator none", locator(95, 0) == "" && locator(NAN, 0) == "");
+    ok("locator 0 0 (the caller decides it is no position)", locator(0, 0) == "JJ00aa");
+    ok("locator wraps at 180", locator(-16.8, 180.1) == "AH03be" && locator(0, 180) == "AJ00aa");
     ok("call ok", validCall("EA7JRS") && validCall("EA8/EA7JRS") && validCall("N1DQ"));
     ok("call bad", !validCall("EA") && !validCall("TEST") && !validCall("12345") && !validCall("EA7 JRS") && !validCall("/EA7JRS"));
 

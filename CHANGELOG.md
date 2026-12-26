@@ -2,17 +2,21 @@
 
 ## 5.5.13 — 2026-12-26
 
-Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.13.md](docs/releases/RELEASE_5.5.13.md). Compila en la CI; **sin probar en el aire**.
+Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.13.md](docs/releases/RELEASE_5.5.13.md). Compila en la CI para las 54 placas y la FakeTec y pasa en PC las pruebas comunes del ecosistema (`aprs.tsv`, `locator.csv`, `rules.tsv`); **sin probar en el aire**.
 
+- **Lectura de tramas común con `aprs-core`**: lo que se recibe se lee con el lector común del ecosistema (`lib/aprs_core`, copia de `EA7JRS/aprs-core`; `aprs_rx`, el mismo archivo que el tracker) en lugar de APRSPacketLib, y pasa los mismos casos (`tools/tests/vectors/aprs.tsv`, 243 comprobaciones con las del iGate). Una trama se lee ya igual que en el tracker, WAVE-X+, la app y S.A.T.-APRS+: hemisferio en minúsculas, formatos de APRS 1.1 / 1.2, GPS en crudo. Lo que el resto del iGate espera se conserva (tramas de terceros, acuse de las consultas); una baliza meteorológica sin posición o un objeto ya no ponen a la estación en el mapa.
+  - Acuses, como el tracker 5.5.12: un mensaje con acuse incluido (`{12}34`) se confirma con «ack12» (antes «ack12}34»), y unas llaves dentro del texto («llaves {raras} aquí») son texto: antes se tomaban por un número y se confirmaba con uno falso. Un boletín o un mensaje a un grupo (`ALL`, `QST`, `CQ`) no se confirma.
+- **Localizador común** (`lib/aprs_gate/locator.h`, el mismo del tracker y la Display; `vectors/locator.csv`): el anterior daba vacío en los dos polos, en 0° / 0° y en 180° E. Lo usa el informe a PSK Reporter; sin posición de la estación sigue sin informar.
 - **IL2P se emite con la corrección de errores al máximo** (nivel 1 de IL2P, «max FEC», el que Dire Wolf usa de fábrica), como el tracker: 16 bytes de control por bloque, que corrigen 8 bytes erróneos, en lugar de 2 a 8 según el tamaño. Medido en el PC con 200 tramas y ruido, leyendo con el decodificador de la RT-880G: en FSK 9600 llegan 174 donde con el nivel anterior llegan 82 (leyendo con Dire Wolf, 101 en lugar de 11). Son de 8 a 14 bytes más por trama. **Lo leen todos los equipos sin actualizar**: la cabecera dice el nivel, y la recepción ya leía los dos. Las 12 tramas de prueba salen idénticas byte a byte a las de Dire Wolf en ese nivel (`tools/tests/il2p/vectors.txt`); las del nivel anterior se siguen leyendo (`vectors_fec0.txt`). Es un cambio común a todo el ecosistema (`aprs-core`). **Sin probar en el aire.**
 - **Reglas de configuración comunes** (`lib/aprs_gate/aprs_rules.c`, copia de `EA7JRS/aprs-core`; `tools/tests/vectors/rules.tsv` es su mismo archivo de casos): el passcode de APRS-IS, si un indicativo vale y qué pide una ruta se deciden igual que en los demás equipos.
   - El passcode sale de esa función (el mismo valor; ya no cuentan los espacios alrededor ni antes del guion).
   - `N0CALL` es de fábrica igual que `NOCALL`: ni entra en APRS-IS ni vale como indicativo del nodo (antes, un nodo con `N0CALL-1` pasaba la comprobación de formato).
   - Nodo digipeater (nRF52): la ruta de la baliza ya no admite lo que ningún digipeater repite (`RELAY`, `WIDE`, `TRACE`, `WIDE2` sin saltos) ni elementos de APRS-IS (`TCPIP`, `qAR`); una ruta de más de 2 saltos se acepta y `status` lo avisa.
+- **FakeTec**: el digipeater autónomo lleva también el número 5.5.13 (se había quedado en 5.5.6).
 
 ## 5.5.12 — 2026-12-25
 
-Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.12.md](docs/releases/RELEASE_5.5.12.md). La 5.5.11 no llegó a publicarse (su release no tenía archivos), así que esta es la primera versión instalable con todo lo de la 5.5.11. Compila en la CI para las 54 placas; **sin probar en el aire**.
+Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.12.md](docs/releases/RELEASE_5.5.12.md). La 5.5.11 no llegó a publicarse (su release no tenía archivos), así que esta es la primera versión instalable con todo lo de la 5.5.11. Compila en la CI para las 54 placas; **sin probar en el aire**. Las reglas de configuración comunes (PR #9) se unieron a `main` después de generar esta release, así que no van en sus archivos: están en la 5.5.13.
 
 - **PHGR**: la baliza lleva la barra tras la tasa (`PHG51324/`), como pide aprs.org/aprs12/probes.txt; sin ella, los demás equipos leían la tasa como la primera letra del comentario.
 
