@@ -8,7 +8,7 @@ Parte del firmware [LoRa APRS iGate](https://github.com/richonguzman/LoRa_APRS_i
 
 > **English:** APRS LoRa+ iGate is the iGate and digipeater of the APRS LoRa+ ecosystem, for ESP32 boards with a LoRa radio. It is based on Ricardo Guzman's (CA2RXU) LoRa APRS iGate firmware (GPL-3.0) and adds full APRS iGate and digipeater rules, its own Web UI in Spanish and English and up-to-date dependencies. See [English summary](#english).
 
-> **Versión 5.5.13** (mismo número que el tracker): IL2P con la corrección de errores al máximo (nivel 1, como Dire Wolf de fábrica), lectura de tramas y localizador comunes con `aprs-core` (los mismos que el tracker y WAVE-X+) y reglas de configuración comunes (passcode, indicativo y ruta). Compila para las 54 placas y pasa en PC las pruebas comunes del ecosistema. Ya probada en hardware (LoRa32 v2.1) en lo básico; **el resto, pendiente de probar en el aire**.
+> **Versión 5.5.13** (mismo número que el tracker): IL2P con la corrección de errores al máximo (nivel 1, como Dire Wolf de fábrica), lectura de tramas y localizador comunes con `aprs-core` (los mismos que el tracker y WAVE-X+) y reglas de configuración comunes (passcode, indicativo y ruta). De la 5.5.12: PHGR con la barra tras la tasa, IL2P+CRC (como exige Dire Wolf 1.8), digipeater de frecuencia cruzada con el motor New-N, selector de todos los símbolos APRS en la WebUI, presets de FSK 9600 y baliza CW, y mejoras de PHG / PHGR / DFS (baliza sin comprimir). Compila para las 54 placas y pasa en PC las pruebas comunes del ecosistema. Ya probada en hardware (LoRa32 v2.1) en lo básico; **el resto, pendiente de probar en el aire**.
 
 ## Instalar
 
@@ -82,7 +82,7 @@ GNU GPL v3 (ver [`LICENSE`](LICENSE)). Cadena de autoría y componentes de terce
 <a name="english"></a>
 ## English
 
-**Version 5.5.13** (same number as the tracker): IL2P sent with maximum error correction (level 1, Dire Wolf's default), received frames and locators read with the ecosystem's common code from `aprs-core` (the same as the tracker and WAVE-X+) and common configuration rules (passcode, callsign and path). It builds for all 54 boards and passes the ecosystem's common tests on the PC. The basics are tested on hardware (LoRa32 v2.1); **the rest is still to be tested on air**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
+**Version 5.5.13** (same number as the tracker): IL2P sent with maximum error correction (level 1, Dire Wolf's default), received frames and locators read with the ecosystem's common code from `aprs-core` (the same as the tracker and WAVE-X+) and common configuration rules (passcode, callsign and path). From 5.5.12: PHGR with the slash after the rate, IL2P+CRC (as Dire Wolf 1.8 requires), cross-frequency digipeater with the New-N engine, a full APRS symbol selector in the WebUI, FSK 9600 and CW beacon presets, and PHG / PHGR / DFS fixes (uncompressed beacon). It builds for all 54 boards and passes the ecosystem's common tests on the PC. The basics are tested on hardware (LoRa32 v2.1); **the rest is still to be tested on air**. Install it from the [web installer](https://ea7jrs.github.io/APRS-LoRa-Plus/install/#gateway), then see the [quick guide](docs/QUICK_GUIDE_EN.md) and the [manual](docs/MANUAL_EN.md).
 
 What it adds to the base firmware:
 
