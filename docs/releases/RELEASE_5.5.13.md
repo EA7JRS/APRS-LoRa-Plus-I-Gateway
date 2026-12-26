@@ -14,7 +14,8 @@ ecosistema (`aprs.tsv`, `locator.csv`, `rules.tsv` de `EA7JRS/aprs-core`); **sin
 - **Lectura de tramas común con `aprs-core`.** Lo que se recibe se lee con el lector común del ecosistema
   (`lib/aprs_core`; `aprs_rx`, el mismo archivo que el tracker) en lugar de APRSPacketLib, con los mismos casos que
   el resto de equipos. Se leen como en ellos el hemisferio en minúsculas, los formatos de APRS 1.1 / 1.2 y el GPS en
-  crudo. Una baliza meteorológica sin posición o un objeto ya no ponen a la estación en el mapa.
+  crudo. Una baliza meteorológica sin posición o un objeto ya no ponen a la estación en el mapa. Los acuses, como en el
+  tracker 5.5.12: `{12}34` se confirma con «ack12» (antes «ack12}34») y unas llaves dentro del texto son texto.
 - **Localizador común** (`locator.h`, el mismo del tracker y la Display). El anterior daba vacío en los polos, en
   0° / 0° y en 180° E.
 - **Reglas de configuración comunes** con `aprs-core`: passcode de APRS-IS, validez del indicativo y rutas, iguales en

@@ -93,6 +93,7 @@ unsigned long cadStartTime = 0;
 int rssi, freqError;
 float snr;
 APRSPacket lastAprsPacket;
+String     lastAprsMessageId;          // numero del ultimo mensaje recibido, para su acuse (EA7JRS)
 std::string lastRawFrame;                   // ultima trama LoRa recibida, sin los 3 bytes de cabecera y sin modificar
 
 #if defined(HAS_SX1278) || defined(HAS_SX1276)
@@ -789,7 +790,7 @@ namespace LoRa_Utils {
             String sender = packet.substring(3, packet.indexOf(">"));
             if (packet.substring(0,3) == "\x3c\xff\x01" && !STATION_Utils::isBlacklisted(sender)) {
                 Utils::println("<--- LoRa Packet Rx : " + packet.substring(3));
-                lastAprsPacket = readAprsPacket(packet.substring(3), 0, 0, 0);   // processLoRaPacket() relies on it (RSSI/SNR/FreqErr not used in UEM)
+                lastAprsPacket = readAprsPacket(packet.substring(3), 0, 0, 0, &lastAprsMessageId);   // processLoRaPacket() relies on it (RSSI/SNR/FreqErr not used in UEM)
             } else {
                 packet = "";    // not a LoRa-APRS packet, or blacklisted
             }
@@ -807,7 +808,7 @@ namespace LoRa_Utils {
         if (withQuality) Utils::println(String(label) + String(rssi) + " | SNR:" + String(snr) + " | FreqErr:" + String(freqError) + ") : " + packet.substring(3));
         else             Utils::println(String(label) + String(rssi) + ") : " + packet.substring(3));
 
-        lastAprsPacket = readAprsPacket(packet.substring(3), rssi, snr, freqError);
+        lastAprsPacket = readAprsPacket(packet.substring(3), rssi, snr, freqError, &lastAprsMessageId);
         lastRxMode     = mode;
         fmtCount[mode == SAT_MODE ? 4 : mode == RxModes::FSK ? 1 : (mode == RxModes::AIS ? 2 : 0)]++;
         if (Config.digi.ecoMode == 0) {

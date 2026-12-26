@@ -14,7 +14,8 @@
 #include "rx_fields.h"
 
 // text: la trama TNC2 (con o sin la cabecera de 3 bytes del LoRa)
-inline APRSPacket readAprsPacket(const String& text, int rssi, float snr, int freqError) {
+// msgId (si no es nullptr): el numero de un mensaje, para su acuse ("" si no lleva o no es un mensaje)
+inline APRSPacket readAprsPacket(const String& text, int rssi, float snr, int freqError, String* msgId = nullptr) {
     const String clean = APRSPacketLib::checkForStartingBytes(text);
     const RxFields f = readRxFields(std::string(clean.c_str(), clean.length()));
     APRSPacket r;
@@ -36,6 +37,7 @@ inline APRSPacket readAprsPacket(const String& text, int rssi, float snr, int fr
     r.rssi      = rssi;
     r.snr       = snr;
     r.freqError = freqError;
+    if (msgId) *msgId = f.msgId.c_str();
     return r;
 }
 

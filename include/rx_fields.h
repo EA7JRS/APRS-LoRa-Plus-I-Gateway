@@ -6,7 +6,8 @@
  * De lo que lee el lector comun (aprs_rx, lib/aprs_core de EA7JRS/aprs-core) a los campos que usa el iGate, con lo que
  * el iGate espera de ellos. Sin Arduino: se prueba en el PC (tools/tests/test_aprs_rx.cpp).
  *   - header no vacio = trama de terceros (sender, tocall y path son los de dentro);
- *   - mensaje: payload lleva el texto con su "{numero" (de ahi sale el acuse) y addressee sin espacios;
+ *   - mensaje: payload es el texto (sin "{numero"), msgId su numero para el acuse y addressee sin espacios; como en el
+ *     tracker, "{12}34" se confirma con "ack12" y unas llaves dentro del texto son texto;
  *   - type 0 / 4 solo con la posicion de quien emite: una baliza meteorologica sin posicion es type 6.
  */
 #ifndef RX_FIELDS_H_
@@ -16,7 +17,7 @@
 #include "aprs_rx.h"
 
 struct RxFields {
-    std::string header, sender, tocall, path, addressee, payload, symbol, overlay, miceType;
+    std::string header, sender, tocall, path, addressee, payload, msgId, symbol, overlay, miceType;
     int         type = APRS_Rx::T_UNKNOWN;
     double      latitude = 0, longitude = 0;
     int         course = 0, speed = 0, altitude = 0;
@@ -35,8 +36,7 @@ inline RxFields readRxFields(const std::string& tnc2) {
     r.addressee = p.addressee;
     r.payload   = p.payload;
     r.type      = p.type;
-    if (p.type == APRS_Rx::T_MESSAGE && !p.ack && !p.rej && !p.id.empty())
-        r.payload += "{" + p.id + (p.replyAck.empty() ? "" : "}" + p.replyAck);
+    if (p.type == APRS_Rx::T_MESSAGE && !p.ack && !p.rej) r.msgId = p.id;
     if ((p.type == APRS_Rx::T_GPS || p.type == APRS_Rx::T_MICE) && !p.hasPosition) r.type = APRS_Rx::T_UNKNOWN;
     if (r.type == APRS_Rx::T_GPS || r.type == APRS_Rx::T_MICE) {
         r.symbol  = std::string(1, d.sym_c);

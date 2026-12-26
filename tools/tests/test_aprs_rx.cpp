@@ -130,16 +130,18 @@ int main(int argc, char** argv) {
     // --- lo que el iGate espera de los campos (include/rx_fields.h), lo mismo que daba APRSPacketLib
     {
         RxFields f = readRxFields("EA7KDU-7>APLJRT,WIDE1-1::EA7JRS-10:?APRSP{12");
-        ok(f.type == APRS_Rx::T_MESSAGE && f.header.empty() && f.addressee == "EA7JRS-10" && f.payload == "?APRSP{12",
-           "iGate: consulta con numero (de ahi sale el acuse): " + f.payload);
+        ok(f.type == APRS_Rx::T_MESSAGE && f.header.empty() && f.addressee == "EA7JRS-10" && f.payload == "?APRSP" && f.msgId == "12",
+           "iGate: consulta con numero (el acuse sale de msgId): " + f.payload);
         f = readRxFields("EA7KDU-7>APLJRT::EA7JRS-10:hola{AB}3");
-        ok(f.payload == "hola{AB}3", "iGate: reply-ack conserva el numero y el acuse: " + f.payload);
+        ok(f.payload == "hola" && f.msgId == "AB", "iGate: reply-ack {AB}3 se confirma con ackAB, como el tracker: " + f.msgId);
+        f = readRxFields("EA7KDU-7>APLJRT::EA7JRS-10:llaves {raras} aqui");
+        ok(f.payload == "llaves {raras} aqui" && f.msgId.empty(), "iGate: llaves dentro del texto son texto, sin acuse falso");
         f = readRxFields("EA7KDU-7>APLJRT::EA7JRS-10:sin numero");
-        ok(f.payload == "sin numero", "iGate: mensaje sin numero: " + f.payload);
+        ok(f.payload == "sin numero" && f.msgId.empty(), "iGate: mensaje sin numero: " + f.payload);
         f = readRxFields("EA7KDU-7>APLJRT::EA7JRS-10:ack12");
-        ok(f.type == APRS_Rx::T_MESSAGE && f.payload == "ack12", "iGate: acuse: " + f.payload);
+        ok(f.type == APRS_Rx::T_MESSAGE && f.payload == "ack12" && f.msgId.empty(), "iGate: un acuse no se confirma: " + f.payload);
         f = readRxFields("EA7JRS-10>APLJRG,TCPIP,EA7JRS-10*:}EA1AAA>APRS,TCPIP,EA7JRS-10*::EA7KDU-7 :hi{5");
-        ok(!f.header.empty() && f.sender == "EA1AAA" && f.tocall == "APRS" && f.addressee == "EA7KDU-7" && f.payload == "hi{5",
+        ok(!f.header.empty() && f.sender == "EA1AAA" && f.tocall == "APRS" && f.addressee == "EA7KDU-7" && f.payload == "hi" && f.msgId == "5",
            "iGate: terceros, los campos de dentro y header no vacio");
         f = readRxFields("EA7KDU-7>APLJRT,WIDE1-1:!3632.11N/00617.40W[comentario");
         ok(f.type == APRS_Rx::T_GPS && f.overlay == "/" && f.symbol == "[" && fabs(f.latitude - 36.53517) < 1e-4 &&

@@ -33,6 +33,7 @@
 extern Configuration    Config;
 extern uint32_t         lastScreenOn;
 extern APRSPacket       lastAprsPacket;
+extern String           lastAprsMessageId;
 extern String           firstLine;
 extern String           secondLine;
 extern String           thirdLine;
@@ -112,8 +113,7 @@ namespace DIGI_Utils {
         bool queryMessage = false;
         if (lastAprsPacket.type == 1) {   // MESSAGE
             if (lastAprsPacket.addressee == stationCallsign) {     // it's a message for me!
-                String AddresseeAndMessage = lastAprsPacket.addressee + ":" + lastAprsPacket.payload;
-                queryMessage = APRS_IS_Utils::processReceivedLoRaMessage(lastAprsPacket.sender, APRSPacketLib::checkForStartingBytes(AddresseeAndMessage));
+                queryMessage = APRS_IS_Utils::processReceivedLoRaMessage(lastAprsPacket.sender, lastAprsPacket.payload, lastAprsMessageId);
             }
         }
         if (queryMessage) {                         // answer should not be repeated.
