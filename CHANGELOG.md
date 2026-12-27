@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- **Documentación: radio y normas** (`docs/CUMPLIMIENTO.md`, `docs/COMPLIANCE_EN.md`): qué norma toca a cada radio de la placa, límites con licencia y como dispositivo de corto alcance (ETSI EN 301 783 y EN 300 220-2) y cómo comprobar la emisión con un SDR. Orientación técnica, no asesoramiento legal. No cambia el firmware.
+
 ## 5.5.14 — 2026-12-26
 
 Mismo número que el tracker. Notas en [docs/releases/RELEASE_5.5.14.md](docs/releases/RELEASE_5.5.14.md). Compila en la CI y pasa las pruebas del PC; **sin probar en el aire**.
