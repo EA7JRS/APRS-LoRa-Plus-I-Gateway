@@ -242,9 +242,9 @@ function tblFreqOptions(tbl,v){ var reg=iaruRegion(), o=(tbl[reg]||tbl[1]).map(f
   if(v&&!o.some(function(x){return x[0]===+v;})) o.unshift([+v,(v/1e6).toFixed(4)+"  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]); return o; }
 function fskFreqOptions(v){ return tblFreqOptions(IARU_FSK_CH,v); }
 // APRS FSK (EA7JRS): velocidades del ecosistema (las del perfil FSK del tracker) y su desviacion / ancho RX tipicos.
-// 4800 = el mismo G3RUH a media velocidad, con la desviacion de 3 kHz de los trackers; ancho = Carson (10,8 kHz) mas
-// margen para emisoras FM sin TCXO (T-TWR, DM-32).
-var FSK_RATES={9600:{dev:3000,bw:39000},4800:{dev:3000,bw:23400}};
+// 4800 = el mismo G3RUH a media velocidad, con la desviacion de 1,2 kHz de la DM-32 (la que pone el tracker al elegir
+// 4800); ancho = Carson (7,2 kHz) mas margen para emisoras FM sin TCXO (T-TWR, DM-32).
+var FSK_RATES={9600:{dev:3000,bw:39000},4800:{dev:1200,bw:14600}};
 var FSK_BWS=[4800,5800,7300,9700,11700,14600,19500,23400,29300,39000,46900,58600,78200,93800,117300,156200,187200,234300,312000,373600,467000];
 function fskRateOptions(v){ var o=[[9600,["9600 bd (G3RUH)","9600 Bd (G3RUH)"]],[4800,["4800 bd (G3RUH a media velocidad)","4800 Bd (G3RUH at half speed)"]]];
   if(v&&!FSK_RATES[v]) o.push([+v,v+" bd  "+T(["(a mano, fuera de la lista)","(manual, not in the list)"])]); return o; }

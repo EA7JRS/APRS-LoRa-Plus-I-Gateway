@@ -25,7 +25,7 @@ int main() {
     eq(FskParams::snapRxBw(21450), 23400, "a igual distancia, el mas ancho");
     const FskParams::Rate* r = FskParams::rate(4800);
     eq(r != nullptr, 1, "4800 existe");
-    if (r) { eq(r->deviationHz, 3000, "4800 desviacion"); eq(r->rxBwHz, 23400, "4800 ancho"); eq(FskParams::snapRxBw(r->rxBwHz), r->rxBwHz, "4800 ancho admitido"); }
+    if (r) { eq(r->deviationHz, 1200, "4800 desviacion"); eq(r->rxBwHz, 14600, "4800 ancho"); eq(FskParams::snapRxBw(r->rxBwHz), r->rxBwHz, "4800 ancho admitido"); }
     r = FskParams::rate(9600);
     eq(r != nullptr, 1, "9600 existe");
     if (r) { eq(r->deviationHz, 3000, "9600 desviacion"); eq(r->rxBwHz, 39000, "9600 ancho"); }
