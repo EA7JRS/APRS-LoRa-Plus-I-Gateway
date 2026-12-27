@@ -25,9 +25,10 @@ namespace FskParams {
     }
 
     // Velocidades del perfil FSK del tracker: 9600 (G3RUH) y 4800 (el mismo formato a media velocidad: T-TWR Plus, DM-32).
-    // Desviacion de 3 kHz en las dos, como los trackers; ancho = Carson mas margen para emisoras FM sin TCXO.
+    // 9600: 3 kHz. 4800: 1,2 kHz, lo que emite y espera la DM-32 (FSK48_DEV de WAVE-X+) y lo que pone el tracker al elegir 4800.
+    // Ancho = Carson (7,2 kHz a 4800) mas margen para emisoras FM sin TCXO; con 14,6 kHz cabe tambien un emisor a 3 kHz.
     struct Rate { int baud; int deviationHz; long rxBwHz; };
-    static const Rate RATES[] = { { 9600, 3000, 39000 }, { 4800, 3000, 23400 } };
+    static const Rate RATES[] = { { 9600, 3000, 39000 }, { 4800, 1200, 14600 } };
 
     inline const Rate* rate(int baud) {
         for (const Rate& r : RATES) if (r.baud == baud) return &r;
