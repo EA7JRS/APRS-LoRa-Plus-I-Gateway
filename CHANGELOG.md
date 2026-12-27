@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+## 5.5.15 — 2026-12-27
+
+Mismo número que el tracker. Alinea el plan de bandas IARU con el plan oficial de 70 cm de R1 y con el tracker. Notas en [docs/releases/RELEASE_5.5.15.md](docs/releases/RELEASE_5.5.15.md). Compila en la CI y pasa las pruebas del PC; **sin probar en el aire**.
+
+- **432,500 MHz es la frecuencia APRS FSK de IARU R1**: verificado contra el plan de bandas IARU R1 de 70 cm (432,500 «New APRS frequency», balizas exclusivas en 432,400–432,490). El aviso del plan de bandas ya no marca 432,500 como balizas, y la frecuencia APRS FSK por defecto de R1 (`defaultHz`) es 432,500 (antes caía al canal LoRa común por no tener un caso propio; el canal FSK del iGate ya era 432,500).
+- **Baliza CW de R3 en 432,100**: R3 no define segmento de balizas en 70 cm; el iGate usaba 432,050, que es la frecuencia de llamada CW. Se alinea con el tracker (432,100). Cambios en `lib/aprs_gate/iaru_plan.cpp` con tres comprobaciones más en `test_iaru_plan`.
 - **Documentación: radio y normas** (`docs/CUMPLIMIENTO.md`, `docs/COMPLIANCE_EN.md`): qué norma toca a cada radio de la placa, límites con licencia y como dispositivo de corto alcance (ETSI EN 301 783 y EN 300 220-2) y cómo comprobar la emisión con un SDR. Orientación técnica, no asesoramiento legal. No cambia el firmware.
 
 ## 5.5.14 — 2026-12-26
