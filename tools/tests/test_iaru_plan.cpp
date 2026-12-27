@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
     CHECK(mapFrequency(CW, 2, 3, 902100000L) == 432050000L);
     CHECK(mapFrequency(CWB, 1, 2, 432410000L) == 432320000L);
     CHECK(mapFrequency(CWB, 2, 1, 432350000L) == 432410000L);
-    CHECK(mapFrequency(CWB, 1, 3, 432050000L) == 432050000L);
+    CHECK(mapFrequency(CWB, 1, 3, 432050000L) == 432100000L);         // R3 no define segmento de balizas: 432,050 (llamada CW) no es canal de baliza, se usa el de R3 (432,100, como el tracker)
     // 2 m APRS (T-TWR)
     CHECK(allowed(1, 144800000L) && !allowed(1, 147000000L) && allowed(2, 147000000L) && allowed(3, 145175000L));
     CHECK(mapFrequency(VHF, 1, 2, 144800000L) == 144390000L);         // Europa -> Norteamerica
