@@ -45,11 +45,12 @@ int main(int argc, char** argv) {
     CHECK(mapFrequency(LORA, 2, 1, 915000000L) == 433775000L);        // 33 cm no existe en R1
     CHECK(mapFrequency(LORA, 1, 3, 434123000L) == 434123000L);        // Custom valido en ambas
     CHECK(mapFrequency(FSK, 1, 2, 432500000L) == 433775000L);         // 432.500 es solo de R1
+    CHECK(defaultHz(FSK, 1) == 432500000L);                           // APRS FSK en R1 = 432,500 (plan de 70 cm IARU R1)
     CHECK(mapFrequency(CW, 1, 2, 432075000L) == 432050000L);
     CHECK(mapFrequency(CW, 2, 3, 902100000L) == 432050000L);
     CHECK(mapFrequency(CWB, 1, 2, 432410000L) == 432320000L);
     CHECK(mapFrequency(CWB, 2, 1, 432350000L) == 432410000L);
-    CHECK(mapFrequency(CWB, 1, 3, 432050000L) == 432050000L);
+    CHECK(mapFrequency(CWB, 1, 3, 432050000L) == 432100000L);         // R3 no define segmento de balizas: 432,050 (llamada CW) no es canal de baliza, se usa el de R3 (432,100, como el tracker)
     // 2 m APRS (T-TWR)
     CHECK(allowed(1, 144800000L) && !allowed(1, 147000000L) && allowed(2, 147000000L) && allowed(3, 145175000L));
     CHECK(mapFrequency(VHF, 1, 2, 144800000L) == 144390000L);         // Europa -> Norteamerica
@@ -79,6 +80,8 @@ int main(int argc, char** argv) {
     CHECK(channelCount(M17, 1) == 2 && channelHz(M17, 1, 0) == 433475000L && channelHz(M17, 1, 1) == 144875000L);
     // avisos del plan de bandas
     CHECK(txWarning(1, 432174000L) == WARN_OK);
+    CHECK(txWarning(1, 432450000L) == WARN_BEACON);             // dentro del segmento de balizas R1 (432,400-432,490)
+    CHECK(txWarning(1, 432500000L) == WARN_OK);                 // 432,500 es la frecuencia APRS FSK, no segmento de balizas
     CHECK(txWarning(1, 445000000L) == WARN_OUTSIDE);             // fuera de 430-440 en R1
     CHECK(txWarning(2, 445000000L) == WARN_OK);                  // dentro de 420-450 en R2
     CHECK(txWarning(1, 432450000L) == WARN_BEACON);              // R1 balizas 432,4-432,5

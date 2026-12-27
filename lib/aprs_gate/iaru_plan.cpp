@@ -32,7 +32,7 @@ namespace IARU_Plan {
         const long CW_3[]   = {432050000, 432100000};
         const long CWB_1[]  = {432410000, 432430000, 432450000, 432470000, 432025000, 432050000, 432075000, 432100000};
         const long CWB_2[]  = {432320000, 432350000, 432380000, 903050000, 432025000, 432050000, 432100000, 902100000, 903100000};
-        const long CWB_3[]  = {432050000, 432100000};
+        const long CWB_3[]  = {432100000};                   // R3 no define segmento de balizas en 70 cm; 432,100 queda fuera de la llamada CW (432,050), como en el tracker
         // APRS AFSK 1200 en 2 m (T-TWR, radio SA868), por pais: sigidwiki.com/wiki/APRS, VK2KFJ (Australia / Nueva Zelanda) y la
         // tabla japonesa de frecuencias APRS (144,660 MHz a 1200 baudios)
         const long VHF_1[]  = {144800000};
@@ -90,8 +90,9 @@ namespace IARU_Plan {
 
     long defaultHz(Kind kind, int region) {
         switch (kind) {
+            case FSK:    return region == 1 ? 432500000L : 433775000L;   // APRS FSK en R1: 432,500 (plan de 70 cm IARU R1); R2/R3 mantienen el canal LoRa APRS comun
             case CW:     return 432050000L;                       // centro de actividad de telegrafia (existe en las tres regiones)
-            case CWB:    return region == 1 ? 432410000L : (region == 2 ? 432320000L : 432050000L);
+            case CWB:    return region == 1 ? 432410000L : (region == 2 ? 432320000L : 432100000L);   // R3 sin segmento de balizas: 432,100 (fuera de la llamada CW 432,050), igual que el tracker
             case VHF:    return region == 1 ? 144800000L : 144390000L;   // R3: 144,390 (Indonesia, Malasia, Tailandia); Australia, Nueva Zelanda, China y Japon en la lista
             case UHF:    return region == 1 ? 432500000L : (region == 3 ? 439100000L : 0L);
             case FT8:    return 432174000L;                       // 70 cm, WSJT-X, las tres regiones
@@ -106,7 +107,7 @@ namespace IARU_Plan {
     int txWarning(int region, long hz) {
         if (!allowed(region, hz)) return WARN_OUTSIDE;
         if (hz >= 435000000L && hz <= 438000000L) return WARN_SATELLITE;     // 435-438 MHz: servicio de aficionados por satelite (evitar emision terrestre)
-        if (region == 1 && hz >= 432400000L && hz <= 432500000L) return WARN_BEACON;   // R1: 432,400-432,490 balizas exclusivas
+        if (region == 1 && hz >= 432400000L && hz <= 432490000L) return WARN_BEACON;   // R1: 432,400-432,490 balizas exclusivas (432,500 es la frecuencia APRS FSK, no se avisa)
         if (region == 2 && hz >= 432300000L && hz <= 432400000L) return WARN_BEACON;   // R2: 432,300-432,400 balizas de telegrafia
         return WARN_OK;
     }
