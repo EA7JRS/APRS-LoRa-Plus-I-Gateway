@@ -67,6 +67,7 @@ El motor de reglas (`lib/aprs_gate`) no depende de Arduino: digipeater, iGate, a
 - [Guía rápida](docs/GUIA_RAPIDA.md) · [Quick guide](docs/QUICK_GUIDE_EN.md)
 - [Notas de la versión 5.5.14 / Release notes](docs/releases/RELEASE_5.5.14.md) · [5.5.13](docs/releases/RELEASE_5.5.13.md) · [5.5.12](docs/releases/RELEASE_5.5.12.md) · [5.5.11](docs/releases/RELEASE_5.5.11.md) · [5.5.10](docs/releases/RELEASE_5.5.10.md) · [5.5.9](docs/releases/RELEASE_5.5.9.md) · [5.5.6](docs/releases/RELEASE_5.5.6.md) · [5.5.5](docs/releases/RELEASE_5.5.5.md) · [5.5.4](docs/releases/RELEASE_5.5.4.md) · [5.5.3](docs/releases/RELEASE_5.5.3.md)
 - [Servicios por mensaje APRS a través del iGate y órdenes de Winlink APRSLink](docs/SERVICIOS_APRS.md) · [English](docs/APRS_SERVICES_EN.md)
+- [Radio y normas: qué aplica con licencia y sin ella (ETSI), límites y cómo comprobar la emisión](docs/CUMPLIMIENTO.md) · [English](docs/COMPLIANCE_EN.md)
 
 ## Referencias
 
